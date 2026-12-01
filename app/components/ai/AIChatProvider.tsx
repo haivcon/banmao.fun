@@ -7,7 +7,7 @@ import { collectPageElements } from "../../../lib/ai/client/pageContext";
 import { fetchWithOneRetry } from "../../../lib/ai/client/recovery";
 import { retrieveSessionMemory } from "../../../lib/ai/client/memoryRetrieval";
 import { AI_CROSS_SESSION_MEMORY_TOKEN_BUDGET, AI_CURRENT_HISTORY_TOKEN_BUDGET } from "../../../lib/ai/client/tokenBudget";
-import { aiText, normalizeAILocale, type AILocale } from "../../../lib/ai/client/i18n";
+import { aiText, normalizeAILocale, type AILocale, type AIHealth } from "../../../lib/ai/client/i18n";
 import { createAILanguageSubscriber, readAILanguage } from "../../../lib/ai/client/locale";
 import { subscribeAIChatOpen } from "../../../lib/ai/client/openContract";
 import {
@@ -90,7 +90,7 @@ export default function AIChatProvider({ children }: { children?: ReactNode }) {
   const [pendingAction, setPendingAction] = useState<AIPageAction | null>(null);
   const [actionNotice, setActionNotice] = useState("");
   const [txCopilotEnabled, setTxCopilotEnabled] = useState(false);
-  const [health, setHealth] = useState<"online" | "degraded" | "offline">("offline");
+  const [health, setHealth] = useState<AIHealth>("offline");
   const [mascotVisible, setMascotVisibleState] = useState(true);
   const [reducedMotion, setReducedMotionState] = useState(false);
   const [state, dispatch] = useReducer(reduceClientState, initialClientState());
@@ -375,9 +375,9 @@ export default function AIChatProvider({ children }: { children?: ReactNode }) {
   const updateLauncherGeometry = useCallback((rect: FloatingRect) => setLauncherRect(rect), []);
 
   const persistenceAPI: AIChatPersistenceAPI = { sessions, currentSessionId, persistenceReady, persistenceError, persistenceEnabled, estimatedTokens: currentSession?.estimatedTokens || 0, quotaTokens: AI_SESSION_TOKEN_CAP, actionsDisabled: lifecycleBusy, listSessions, createSession, switchSession, renameSession, deleteSession, archiveSession, exportSession };
-  return <PersistenceContext.Provider value={persistenceAPI}><div className="banmao-ai-root">
+  return <PersistenceContext.Provider value={persistenceAPI}><div className="banmao-ai-root" data-ai-health={health}>
     <AIChatLauncher open={open} health={health} emotion={open ? emotionState.emotion : "idle"} mascotVisible={mascotVisible} reducedMotion={reducedMotion} language={language} onClick={openPanel} onGeometryChange={updateLauncherGeometry} />
-    {open && <AIChatPanel launcherRect={launcherRect} state={state} surface={surface} emotion={emotionState.emotion} language={language} input={input} setInput={setInput} onInputFocus={() => dispatchEmotion({ type: "input-focus" })} submit={submit} stop={stop} close={closePanel} retry={() => { if (state.lastPrompt) { dispatchEmotion({ type: "retry" }); void send(state.lastPrompt, true); } }} optIn={persistenceEnabled} setOptIn={setPersistenceEnabled} crossSessionMemory={crossSessionMemoryEnabled} setCrossSessionMemory={setCrossSessionMemoryEnabled} usedMemorySessions={usedMemorySessions} dismissMemorySession={dismissMemorySession} mascotVisible={mascotVisible} setMascotVisible={setMascotVisible} reducedMotion={reducedMotion} setReducedMotion={setReducedMotion} onAnimationComplete={finishAnimation} clear={() => void clear()} exportData={() => void exportData()} pendingAction={pendingAction} actionNotice={actionNotice} confirmAction={confirmPageAction} cancelAction={() => setPendingAction(null)} memoryTurns={currentSession?.messageCount || 0} persistenceReady={persistenceReady} persistenceError={persistenceError} persistenceToggleDisabled={lifecycleBusy}>{txCopilotEnabled ? <TransactionCopilot language={language} onEmotion={txEmotion} /> : null}</AIChatPanel>}
+    {open && <AIChatPanel health={health} launcherRect={launcherRect} state={state} surface={surface} emotion={emotionState.emotion} language={language} input={input} setInput={setInput} onInputFocus={() => dispatchEmotion({ type: "input-focus" })} submit={submit} stop={stop} close={closePanel} retry={() => { if (state.lastPrompt) { dispatchEmotion({ type: "retry" }); void send(state.lastPrompt, true); } }} optIn={persistenceEnabled} setOptIn={setPersistenceEnabled} crossSessionMemory={crossSessionMemoryEnabled} setCrossSessionMemory={setCrossSessionMemoryEnabled} usedMemorySessions={usedMemorySessions} dismissMemorySession={dismissMemorySession} mascotVisible={mascotVisible} setMascotVisible={setMascotVisible} reducedMotion={reducedMotion} setReducedMotion={setReducedMotion} onAnimationComplete={finishAnimation} clear={() => void clear()} exportData={() => void exportData()} pendingAction={pendingAction} actionNotice={actionNotice} confirmAction={confirmPageAction} cancelAction={() => setPendingAction(null)} memoryTurns={currentSession?.messageCount || 0} persistenceReady={persistenceReady} persistenceError={persistenceError} persistenceToggleDisabled={lifecycleBusy}>{txCopilotEnabled ? <TransactionCopilot language={language} onEmotion={txEmotion} /> : null}</AIChatPanel>}
     {children}
   </div></PersistenceContext.Provider>;
 }
