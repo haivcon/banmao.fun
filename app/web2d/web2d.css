@@ -1,13 +1,13 @@
 .web2d {
-    --scene-page: #151021;
-    --scene-shell: #20182d;
-    --scene-card: #2a2038;
-    --scene-card-hover: #352844;
-    --scene-text: #fff6ef;
-    --scene-muted: #d2bedc;
-    --scene-line: #544063;
-    --scene-accent: #ffd769;
-    --scene-focus: #b998ff;
+    --scene-page: var(--banmao-page);
+    --scene-shell: var(--banmao-surface);
+    --scene-card: var(--banmao-card);
+    --scene-card-hover: var(--banmao-hover);
+    --scene-text: var(--banmao-text);
+    --scene-muted: var(--banmao-muted);
+    --scene-line: var(--banmao-line);
+    --scene-accent: var(--banmao-gold);
+    --scene-focus: var(--banmao-focus);
     --scene-sky: #302047;
     --scene-haze: #734884;
     --scene-sun: #bd756055;
@@ -25,15 +25,6 @@
 }
 
 html[data-ui-theme="light"] .web2d {
-    --scene-page: #f5eef7;
-    --scene-shell: #fff9f4;
-    --scene-card: #fffcf8;
-    --scene-card-hover: #f4e8f3;
-    --scene-text: #36223f;
-    --scene-muted: #624d70;
-    --scene-line: #decbe5;
-    --scene-accent: #814710;
-    --scene-focus: #713bb0;
     --scene-sky: #e7d7f3;
     --scene-haze: #d3aee0;
     --scene-sun: #ffc878a0;

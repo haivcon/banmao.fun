@@ -1,5 +1,19 @@
 import type { AIPageElement } from "./pageContext";
 import type { AISurface } from "../contracts";
+
+export type AIHealth = "online" | "degraded" | "offline";
+const healthCopy: Record<AILocale, Record<AIHealth, string>> = {
+  en: { online: "Online", degraded: "Limited", offline: "Offline" },
+  vi: { online: "Trực tuyến", degraded: "Hoạt động hạn chế", offline: "Ngoại tuyến" },
+  zh: { online: "在线", degraded: "服务降级", offline: "离线" },
+  ko: { online: "온라인", degraded: "성능 저하", offline: "오프라인" },
+  ru: { online: "Онлайн", degraded: "Ограниченно", offline: "Офлайн" },
+  id: { online: "Daring", degraded: "Terbatas", offline: "Luring" },
+};
+
+export function aiHealthLabel(locale: string | undefined, health: AIHealth): string {
+  return healthCopy[normalizeAILocale(locale)][health];
+}
 export const AI_LOCALES=["en","vi","zh","ko","ru","id"] as const; export type AILocale=typeof AI_LOCALES[number];
 export function normalizeAILocale(value?:string):AILocale { const base=(value||"en").toLowerCase().split(/[-_]/)[0]; return AI_LOCALES.includes(base as AILocale)?base as AILocale:"en"; }
 export function detectInputLanguage(value:string):AILocale|undefined { if(/[\u4e00-\u9fff]/.test(value))return"zh";if(/[\uac00-\ud7af]/.test(value))return"ko";if(/[\u0400-\u04ff]/.test(value))return"ru";if(/[ăâđêôơưĂÂĐÊÔƠƯ]/.test(value))return"vi";if(/\b(yang|dan|untuk|dengan|saya|ini)\b/i.test(value))return"id";return undefined; }

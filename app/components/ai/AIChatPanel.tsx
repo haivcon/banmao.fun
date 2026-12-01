@@ -3,7 +3,7 @@
 import { ArrowDown, ArrowUp, CircleAlert, Compass, ShieldCheck, Sparkles, Square, TrendingUp, X } from "lucide-react";
 import { type CSSProperties, type FormEvent, type KeyboardEvent, type PointerEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ClientState } from "../../../lib/ai/client/state";
-import { aiPrompts, aiReliabilityError, aiText } from "../../../lib/ai/client/i18n";
+import { aiHealthLabel, aiPrompts, aiReliabilityError, aiText, type AIHealth } from "../../../lib/ai/client/i18n";
 import { getStatusPhrase, type BanmaoEmotion } from "../../../lib/ai/client/emotion";
 import type { AIPageAction } from "../../../lib/ai/client/actionBridge";
 import type { AISurface } from "../../../lib/ai/contracts";
@@ -22,6 +22,7 @@ import BanmaoAIMascot from "./mascot/BanmaoAIMascot";
 
 type Props = {
   launcherRect?: FloatingRect;
+  health: AIHealth;
   state: ClientState; surface: AISurface; emotion: BanmaoEmotion; language: string; input: string;
   setInput: (value: string) => void; onInputFocus: () => void; submit: (event: FormEvent) => void;
   stop: () => void; close: () => void; retry: () => void; optIn: boolean; setOptIn: (value: boolean) => void;
@@ -147,7 +148,7 @@ export default function AIChatPanel(props: Props) {
       <span className="banmao-ai-drag-handle" aria-hidden="true" />
       <div className="banmao-ai-brand">
         {props.mascotVisible && <div className="banmao-ai-header-mascot"><BanmaoAIMascot emotion={props.emotion} reducedMotion={props.reducedMotion} onAnimationComplete={props.onAnimationComplete} /></div>}
-        <div className="banmao-ai-heading"><span><h2>BANMAO AI</h2><i className="banmao-ai-live" aria-label={t("online")} /></span><p>{phrase}</p></div>
+        <div className="banmao-ai-heading"><h2>BANMAO AI</h2><p role="status"><i className="banmao-ai-live" aria-hidden="true" />{aiHealthLabel(props.language, props.health)}</p></div>
       </div>
       <div className="banmao-ai-header-actions"><SessionManager language={props.language} /><span className="banmao-ai-context">{surfaceLabel}</span><button className="banmao-ai-icon-button" type="button" aria-label={t("close")} onClick={props.close}><X size={18} /></button></div>
     </header>

@@ -1,5 +1,28 @@
 /* UI appearance is independent of body[data-theme] game palettes.
    Opt in audited surfaces only; never cascade palette changes into NFT SVGs. */
+:root {
+  --banmao-page: #151021;
+  --banmao-surface: #20182d;
+  --banmao-card: #2a2038;
+  --banmao-hover: #352844;
+  --banmao-text: #fff6ef;
+  --banmao-muted: #d2bedc;
+  --banmao-line: #544063;
+  --banmao-gold: #ffd769;
+  --banmao-focus: #b998ff;
+}
+html[data-ui-theme="light"] {
+  --banmao-page: #f5eef7;
+  --banmao-surface: #fff9f4;
+  --banmao-card: #fffcf8;
+  --banmao-hover: #f4e8f3;
+  --banmao-text: #36223f;
+  --banmao-muted: #624d70;
+  --banmao-line: #decbe5;
+  --banmao-gold: #814710;
+  --banmao-focus: #713bb0;
+}
+
 .ui-theme-toggle { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 44px; width: 44px; min-height: 44px; padding: 10px; border: 1px solid #7b879780; border-radius: 12px; background: #182030; color: #f4f6fb; cursor: pointer; }
 .ui-theme-toggle:focus-visible { outline: 3px solid #a77917; outline-offset: 3px; }
 .ui-theme-toggle .ui-theme-moon { display: none; }
