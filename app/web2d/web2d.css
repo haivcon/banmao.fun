@@ -1,39 +1,54 @@
 .web2d {
-    --scene-page: #10101b;
-    --scene-shell: #161624;
-    --scene-card: #1f1e30;
-    --scene-card-hover: #2a2840;
-    --scene-text: #fbf6ff;
-    --scene-muted: #bcb5d0;
-    --scene-line: #38354d;
+    --scene-page: #151021;
+    --scene-shell: #20182d;
+    --scene-card: #2a2038;
+    --scene-card-hover: #352844;
+    --scene-text: #fff6ef;
+    --scene-muted: #d2bedc;
+    --scene-line: #544063;
     --scene-accent: #ffd769;
     --scene-focus: #b998ff;
+    --scene-sky: #302047;
+    --scene-haze: #734884;
+    --scene-sun: #bd756055;
+    --scene-orbit: #e6b3e16b;
+    --scene-shadow: #10081f66;
+    --scene-wordmark: #fff0be;
+    --scene-wordmark-shadow: #70415e;
     position: relative;
     isolation: isolate;
     min-height: 100dvh;
     color: var(--scene-text);
-    background: radial-gradient(ellipse at 50% 10%, #201b32 0, transparent 34rem), var(--scene-page);
+    background: radial-gradient(ellipse at 50% 10%, var(--scene-sky), transparent 36rem), var(--scene-page);
     font-family: var(--font-sans, system-ui), sans-serif;
     color-scheme: dark;
 }
 
 html[data-ui-theme="light"] .web2d {
-    --scene-page: #f5f2fa;
-    --scene-shell: #fffaff;
-    --scene-card: #fcf9ff;
-    --scene-card-hover: #efebf9;
-    --scene-text: #211b35;
-    --scene-muted: #5d5374;
-    --scene-line: #dbd2e8;
-    --scene-accent: #705031;
-    --scene-focus: #7144be;
-    background: radial-gradient(ellipse at 50% 10%, #e9e0f7 0, transparent 35rem), var(--scene-page);
+    --scene-page: #f5eef7;
+    --scene-shell: #fff9f4;
+    --scene-card: #fffcf8;
+    --scene-card-hover: #f4e8f3;
+    --scene-text: #36223f;
+    --scene-muted: #624d70;
+    --scene-line: #decbe5;
+    --scene-accent: #814710;
+    --scene-focus: #713bb0;
+    --scene-sky: #e7d7f3;
+    --scene-haze: #d3aee0;
+    --scene-sun: #ffc878a0;
+    --scene-orbit: #78518d73;
+    --scene-shadow: #53366733;
+    --scene-wordmark: #874912;
+    --scene-wordmark-shadow: #ffdc92;
+    color-scheme: light;
 }
 
 .web2d *, .web2d *::before, .web2d *::after { box-sizing: border-box; }
 .web2d a { color: inherit; text-decoration: none; }
 .web2d button { color: inherit; font: inherit; }
-.web2d :focus-visible { outline: 3px solid var(--scene-focus); outline-offset: 4px; }
+/* The shared 3D scene suppresses outlines. Restore them inside the 2D view. */
+.web2d :focus-visible { outline: 3px solid var(--scene-focus) !important; outline-offset: 4px; }
 .web2d svg { display: block; flex: none; width: 20px; height: 20px; }
 
 .web2d-container {
@@ -71,21 +86,11 @@ html[data-ui-theme="light"] .web2d {
 
 .web2d-logo img { display: block; width: 34px; height: 34px; object-fit: contain; }
 
-.web2d .web2d-topbar__explore {
-    display: grid;
-    align-items: center;
-    min-height: 44px;
-    color: var(--scene-muted);
-    font-size: .85rem;
-    font-weight: 700;
-}
-
-.web2d .web2d-topbar__explore:hover { color: var(--scene-text); }
-
 .web2d-topbar__settings { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; }
 
 .web2d .web2d-topbar__settings .ui-theme-toggle,
-.web2d .web2d-topbar__control {
+.web2d .web2d-topbar__control,
+.web2d-extra {
     min-height: 44px;
     border: 1px solid var(--scene-line);
     border-radius: 12px;
@@ -111,9 +116,10 @@ html[data-ui-theme="light"] .web2d {
 .web2d-topbar__mode svg { width: 16px; height: 16px; color: var(--scene-accent); }
 .web2d-locale { position: relative; }
 .web2d-locale img { flex: none; border: 1px solid var(--scene-line); border-radius: 50%; object-fit: cover; }
-.web2d-locale__trigger svg { width: 14px; height: 14px; color: var(--scene-muted); }
+.web2d .web2d-locale__globe { width: 16px; height: 16px; color: var(--scene-accent); }
+.web2d .web2d-locale__chevron { width: 14px; height: 14px; color: var(--scene-muted); }
 .web2d .web2d-locale__trigger[aria-expanded="true"] { border-color: var(--scene-focus); background: var(--scene-card-hover); }
-.web2d-locale__trigger[aria-expanded="true"] svg { transform: rotate(180deg); }
+.web2d-locale__trigger[aria-expanded="true"] .web2d-locale__chevron { transform: rotate(180deg); }
 
 .web2d-locale__panel {
     position: absolute;
@@ -126,7 +132,7 @@ html[data-ui-theme="light"] .web2d {
     border: 1px solid var(--scene-line);
     border-radius: 17px;
     background: var(--scene-shell);
-    box-shadow: 0 14px 38px #130b2544, inset 0 1px #ffffff0d;
+    box-shadow: 0 14px 38px var(--scene-shadow);
 }
 
 .web2d-locale__heading {
@@ -171,23 +177,23 @@ html[data-ui-theme="light"] .web2d {
 .web2d-sprite__poster img, .web2d-sprite__canvas { display: block; width: 100%; height: 100%; }
 
 .web2d-world {
-    --world-pad: clamp(30px, 5.3vw, 76px);
+    --world-pad: clamp(14px, 2.15vw, 30px);
+    --world-art-height: clamp(238px, 25vw, 338px);
     position: relative;
     isolation: isolate;
     display: grid;
     grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
-    grid-template-rows: 1.09fr 1fr;
-    grid-template-areas: "title art" "actions art";
-    min-height: clamp(432px, 42vw, 542px);
+    grid-template-rows: var(--world-art-height) auto;
+    grid-template-areas: "title art" "portals portals";
     overflow: hidden;
-    border: 1px solid #63527c;
+    border: 1px solid var(--scene-line);
     border-radius: 32px;
-    color: #fff9ec;
+    color: var(--scene-text);
     background:
-        radial-gradient(ellipse at 72% 87%, #b8667b50 0, transparent 43%),
-        radial-gradient(ellipse at 85% 15%, #533a7870 0, transparent 51%),
-        linear-gradient(118deg, #18152b 14%, #251c3d 54%, #292045 100%);
-    box-shadow: 0 16px 46px #14102328, inset 0 1px #ffffff19;
+        radial-gradient(ellipse at 70% 29%, var(--scene-sun), transparent 47%),
+        radial-gradient(ellipse at 84% 58%, var(--scene-haze), transparent 62%),
+        linear-gradient(132deg, var(--scene-shell) 18%, var(--scene-sky) 100%);
+    box-shadow: 0 14px 38px color-mix(in srgb, var(--scene-shadow) 65%, transparent);
 }
 
 .web2d-world::before {
@@ -195,9 +201,9 @@ html[data-ui-theme="light"] .web2d {
     z-index: -1;
     inset: 0;
     background-image:
-        radial-gradient(circle, #fff6dfbc 0 1px, transparent 1.6px),
-        radial-gradient(circle, #e3caff78 0 1px, transparent 1.6px),
-        radial-gradient(circle, #ffdb8a80 0 1px, transparent 1.6px);
+        radial-gradient(circle, var(--scene-orbit) 0 1px, transparent 1.6px),
+        radial-gradient(circle, var(--scene-orbit) 0 1px, transparent 1.6px),
+        radial-gradient(circle, var(--scene-sun) 0 1px, transparent 1.6px);
     background-position: 18px 27px, 63px 8px, 32px 59px;
     background-size: 115px 95px, 141px 118px, 187px 159px;
     mask-image: linear-gradient(100deg, #0002, #000 64%, #0008);
@@ -209,7 +215,7 @@ html[data-ui-theme="light"] .web2d {
     position: absolute;
     z-index: -1;
     inset: auto 0 0;
-    height: 43%;
+    height: 59%;
     overflow: hidden;
     opacity: .5;
     perspective: 240px;
@@ -224,73 +230,39 @@ html[data-ui-theme="light"] .web2d {
     transform: rotateX(58deg);
     transform-origin: top;
     background:
-        repeating-linear-gradient(0deg, #e8b3e951 0 1px, transparent 1px 38px),
-        repeating-linear-gradient(90deg, #e8b3e951 0 1px, transparent 1px 48px);
+        repeating-linear-gradient(0deg, var(--scene-orbit) 0 1px, transparent 1px 38px),
+        repeating-linear-gradient(90deg, var(--scene-orbit) 0 1px, transparent 1px 48px);
     content: "";
 }
 
 .web2d-world__title {
     z-index: 2;
     grid-area: title;
-    align-self: end;
-    padding-inline-start: var(--world-pad);
+    align-self: center;
+    padding-inline-start: clamp(30px, 5.2vw, 76px);
 }
 
 .web2d-world__title h1 {
     margin: 0;
-    color: #fff3cf;
+    color: var(--scene-wordmark);
     font-family: var(--font-orbitron), system-ui, sans-serif;
-    font-size: clamp(3.1rem, 7.1vw, 6.6rem);
+    font-size: clamp(2.65rem, 6.55vw, 6.15rem);
     font-weight: 850;
     letter-spacing: -.063em;
     line-height: 1;
-    text-shadow: 0 5px #683159, 0 12px 26px #120a27a6;
+    text-shadow: 0 4px var(--scene-wordmark-shadow), 0 10px 24px var(--scene-shadow);
 }
 
 .web2d-world__title p {
     max-width: 28rem;
-    margin: 22px 0 0;
-    color: #e9deff;
+    margin: 15px 0 0;
+    color: var(--scene-muted);
     font-size: clamp(.87rem, 1.3vw, 1.08rem);
     font-weight: 650;
     line-height: 1.45;
 }
 
-.web2d-world__actions {
-    z-index: 2;
-    grid-area: actions;
-    align-self: start;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 9px;
-    margin-block-start: 29px;
-    padding-inline-start: var(--world-pad);
-}
-
-.web2d .web2d-action {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 9px;
-    min-height: 50px;
-    padding: 0 17px;
-    border: 1px solid #ffe9a1;
-    border-radius: 12px;
-    background: #ffdb6b;
-    color: #211528;
-    font-size: .86rem;
-    font-weight: 800;
-    box-shadow: 0 4px #aa632b, 0 9px 22px #130b2290;
-    cursor: pointer;
-    transition: background .2s ease, transform .2s ease, box-shadow .2s ease;
-}
-
-.web2d .web2d-action:hover { transform: translateY(-2px); background: #ffe79d; box-shadow: 0 6px #aa632b, 0 9px 22px #130b2290; }
-.web2d .web2d-action:active { transform: translateY(2px); box-shadow: 0 2px #aa632b; }
-.web2d .web2d-action svg { width: 17px; height: 17px; }
-.web2d .web2d-action svg:last-child { margin-inline-start: 9px; }
-.web2d-world__notice { flex-basis: 100%; margin-block-start: 7px; color: #e9deff; font-size: .75rem; }
+.web2d-world__notice { display: block; margin-block-start: 7px; color: var(--scene-muted); font-size: .75rem; }
 
 .web2d-world__art { position: relative; isolation: isolate; grid-area: art; }
 
@@ -298,25 +270,25 @@ html[data-ui-theme="light"] .web2d {
     position: absolute;
     z-index: -1;
     inset: 50% auto auto 48%;
-    width: min(74%, 420px);
+    width: min(63%, calc(var(--world-art-height) * .83));
     aspect-ratio: 1;
     transform: translate(-50%, -50%);
-    border: 1px solid #f8cadb5b;
+    border: 1px solid var(--scene-orbit);
     border-radius: 50%;
-    background: radial-gradient(circle, #cf75a94d 0, #87599621 47%, transparent 70%);
-    box-shadow: 0 0 60px #f498bd28, inset 0 0 35px #f498bd24;
+    background: radial-gradient(circle, var(--scene-sun), transparent 72%);
+    box-shadow: 0 0 52px var(--scene-sun);
 }
 
 .web2d-world__orbit::before,
 .web2d-world__orbit::after {
     position: absolute;
     inset: -5%;
-    border: 1px dashed #f8b5dc47;
+    border: 1px dashed var(--scene-orbit);
     border-radius: 50%;
     content: "";
 }
 
-.web2d-world__orbit::after { inset: 8%; border-style: solid; border-color: #ffda9e26; }
+.web2d-world__orbit::after { inset: 8%; border-style: solid; }
 .web2d-world[data-active="true"] .web2d-world__orbit::before { animation: web2d-orbit-reveal 1.6s ease-out both; }
 
 @keyframes web2d-orbit-reveal {
@@ -329,33 +301,32 @@ html[data-ui-theme="light"] .web2d {
     width: 15px;
     aspect-ratio: 1;
     transform: rotate(45deg);
-    background: #ffdb88;
-    box-shadow: 0 0 16px #ffbb6b9c;
+    background: var(--scene-accent);
     clip-path: polygon(50% 0%, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0% 50%, 40% 40%);
 }
 
 .web2d-world__spark--top { top: 17%; right: 15%; }
-.web2d-world__spark--bottom { bottom: 20%; left: 12%; width: 11px; background: #e5b1ff; }
+.web2d-world__spark--bottom { bottom: 20%; left: 12%; width: 11px; background: var(--scene-focus); }
 
 .web2d-world__art .web2d-world__mascot {
     position: absolute;
     top: 50%;
     left: 48%;
-    width: min(88%, 490px);
+    width: min(85%, var(--world-art-height));
     transform: translate(-50%, -50%);
-    filter: drop-shadow(0 12px 14px #170b2660);
+    filter: drop-shadow(0 12px 14px var(--scene-shadow));
 }
 
 .web2d-world__art .web2d-world__buddy {
     position: absolute;
-    right: 7%;
-    bottom: 10%;
-    width: clamp(50px, 6vw, 76px);
+    right: 8%;
+    bottom: 9%;
+    width: clamp(43px, 5.2vw, 67px);
     padding: 5px;
-    border: 1px solid #edcaff66;
+    border: 1px solid var(--scene-orbit);
     border-radius: 50%;
-    background: #2a204caa;
-    box-shadow: 0 8px 20px #10081669;
+    background: color-mix(in srgb, var(--scene-shell) 75%, transparent);
+    box-shadow: 0 8px 20px var(--scene-shadow);
 }
 
 .web2d-world__buddy .web2d-sprite__poster,
@@ -364,8 +335,6 @@ html[data-ui-theme="light"] .web2d {
     width: calc(100% - 10px);
     height: calc(100% - 10px);
 }
-
-.web2d-explore { margin-block-start: 46px; scroll-margin-top: 88px; }
 
 .web2d h2 {
     margin: 0 0 14px;
@@ -376,54 +345,63 @@ html[data-ui-theme="light"] .web2d {
     line-height: 1.15;
 }
 
-.web2d-portals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-
-.web2d [data-zone="gamefi"] {
-    --portal-color: #a3dcff;
-    --portal-glow: #3b83bd;
-    --portal-start: #1c3452;
-    --portal-end: #10192d;
-    --portal-ink: #174f7b;
+.web2d-world__select {
+    grid-area: portals;
+    min-width: 0;
+    padding: 0 var(--world-pad) var(--world-pad);
+    scroll-margin-top: 88px;
 }
 
+.web2d .web2d-world__select h2 {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-block-end: 11px;
+    color: var(--scene-text);
+    font-size: clamp(.95rem, 1.53vw, 1.18rem);
+    letter-spacing: 0;
+}
+
+.web2d-world__select h2::after { flex: 1; height: 1px; background: linear-gradient(90deg, var(--scene-orbit), transparent); content: ""; }
+
+.web2d-portals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+
+.web2d [data-zone] {
+    --zone-line: color-mix(in srgb, var(--zone-accent) 53%, var(--scene-line));
+    --zone-wash: color-mix(in srgb, var(--zone-accent) 12%, var(--scene-shell));
+    --zone-glow: color-mix(in srgb, var(--zone-accent) 30%, transparent);
+}
+
+.web2d [data-zone="gamefi"] { --zone-accent: light-dark(#185986, #9bd6fd); }
+.web2d [data-zone="defi"] { --zone-accent: light-dark(#16644f, #8be2bb); }
+.web2d [data-zone="collection"] { --zone-accent: light-dark(#842c68, #faade0); }
+
 .web2d .web2d-portal {
+    --portal-height: clamp(139px, 13.8vw, 177px);
+    --portal-caption-height: 47px;
     position: relative;
     isolation: isolate;
     display: grid;
     align-items: end;
     min-width: 0;
-    height: clamp(162px, 20.3vw, 264px);
+    height: var(--portal-height);
     padding: 0;
     overflow: hidden;
-    border: 1px solid color-mix(in srgb, var(--portal-color) 44%, #182035);
-    border-radius: 20px;
-    background: radial-gradient(ellipse at 52% 52%, var(--portal-glow) 0, transparent 70%), linear-gradient(var(--portal-start), var(--portal-end));
-    color: #fcf6ff;
+    border: 1px solid var(--zone-line);
+    border-radius: 15px;
+    background: radial-gradient(ellipse at 51% 40%, var(--zone-glow), transparent 78%), var(--zone-wash);
+    color: var(--scene-text);
     text-align: start;
     cursor: pointer;
     transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease;
 }
 
-.web2d [data-zone="defi"] {
-    --portal-color: #9ff1c9;
-    --portal-glow: #348870;
-    --portal-start: #193e41;
-    --portal-end: #112726;
-    --portal-ink: #175b48;
-}
+.web2d .web2d-portal:hover { border-color: var(--zone-accent); box-shadow: 0 0 17px var(--zone-glow); }
+.web2d .web2d-portal:focus-visible { outline-offset: 3px; }
+.web2d .web2d-portal[aria-selected="true"] { border-color: var(--zone-accent); box-shadow: 0 0 0 2px var(--zone-accent), 0 0 18px var(--zone-glow); }
+.web2d .web2d-portal[aria-selected="true"] .web2d-portal__caption { color: var(--zone-accent); background: var(--zone-wash); }
 
-.web2d [data-zone="collection"] {
-    --portal-color: #ffc1e4;
-    --portal-glow: #995688;
-    --portal-start: #473058;
-    --portal-end: #281c40;
-    --portal-ink: #782b67;
-}
-
-.web2d .web2d-portal:hover { transform: translateY(-3px); border-color: var(--portal-color); }
-.web2d .web2d-portal[aria-selected="true"] { border-color: var(--portal-color); box-shadow: 0 0 0 2px var(--portal-color); }
-
-.web2d-portal__art { position: absolute; z-index: -1; inset: 0 0 48px; display: grid; place-items: center; }
+.web2d-portal__art { position: absolute; z-index: -1; inset: 0 0 var(--portal-caption-height); display: grid; place-items: center; }
 
 .web2d-portal__art::before,
 .web2d-portal__art::after {
@@ -432,7 +410,7 @@ html[data-ui-theme="light"] .web2d {
     left: 50%;
     width: 49%;
     aspect-ratio: 2.9;
-    border: 1px solid color-mix(in srgb, var(--portal-color) 58%, transparent);
+    border: 1px solid var(--zone-line);
     border-radius: 50%;
     content: "";
 }
@@ -440,13 +418,13 @@ html[data-ui-theme="light"] .web2d {
 .web2d-portal__art::before {
     bottom: 5%;
     transform: translateX(-50%);
-    background: color-mix(in srgb, var(--portal-glow) 45%, var(--portal-end));
-    box-shadow: 0 0 19px color-mix(in srgb, var(--portal-color) 36%, transparent);
+    background: var(--zone-glow);
+    box-shadow: 0 0 19px var(--zone-glow);
 }
 
 .web2d-portal__art::after {
     top: 8%;
-    width: min(46%, 145px);
+    width: min(64%, calc(var(--portal-height) - var(--portal-caption-height) - 12px));
     aspect-ratio: 1;
     transform: translateX(-50%);
     border-style: dashed;
@@ -454,9 +432,8 @@ html[data-ui-theme="light"] .web2d {
 }
 
 .web2d-portal__art .web2d-portal__mascot {
-    width: min(75%, clamp(105px, 16vw, 205px));
-    max-height: 100%;
-    filter: drop-shadow(0 7px 8px #10131b6b);
+    width: min(83%, calc(var(--portal-height) - var(--portal-caption-height)));
+    filter: drop-shadow(0 5px 8px var(--scene-shadow));
 }
 
 .web2d-portal__caption {
@@ -464,56 +441,52 @@ html[data-ui-theme="light"] .web2d {
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 11px;
-    min-height: 56px;
-    padding: 8px 14px;
-    border-top: 1px solid #ffffff26;
-    background: color-mix(in srgb, var(--portal-end) 89%, var(--portal-start));
+    min-height: var(--portal-caption-height);
+    padding: 6px 12px;
+    border-top: 1px solid var(--zone-line);
+    background: var(--scene-card);
 }
 
-.web2d-portal__caption strong, .web2d-portal__caption small { display: block; overflow-wrap: anywhere; }
-.web2d-portal__caption strong { font-size: clamp(.95rem, 1.65vw, 1.25rem); line-height: 1.1; }
-.web2d-portal__caption small { margin-top: 3px; color: var(--portal-color); font-size: .75rem; line-height: 1.25; }
-.web2d-portal__caption > svg { color: var(--portal-color); }
-.web2d-portal__caption > svg:last-child { width: 15px; height: 15px; }
+.web2d-portal__caption strong { font-size: clamp(.91rem, 1.4vw, 1.13rem); line-height: 1.15; overflow-wrap: anywhere; }
+.web2d .web2d-portal__caption > svg { width: 17px; height: 17px; color: var(--zone-accent); }
+.web2d .web2d-portal__caption > svg:last-child { width: 15px; height: 15px; }
 .web2d-portal[aria-selected="true"] .web2d-portal__caption > svg:last-child { transform: rotate(180deg); }
 
-.web2d-selector__extras { display: flex; flex-wrap: wrap; gap: 7px; margin-block: 15px 12px; }
-
-.web2d .web2d-selector__chip {
-    display: inline-flex;
+.web2d-extras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 9px; margin-block-start: 18px; }
+.web2d-extra { min-width: 0; }
+.web2d-extra summary {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    justify-content: center;
-    gap: 6px;
+    gap: 8px;
     min-height: 44px;
     padding: 0 12px;
-    border: 1px solid var(--scene-line);
-    border-radius: 10px;
-    background: var(--scene-shell);
+    border-radius: 11px;
+    list-style: none;
     font-size: .82rem;
     font-weight: 700;
     cursor: pointer;
 }
 
-.web2d-selector__chip svg { width: 15px; height: 15px; }
-.web2d .web2d-selector__chip:hover { background: var(--scene-card-hover); }
-.web2d .web2d-selector__chip[aria-selected="true"] { border-color: var(--scene-accent); color: var(--scene-accent); }
+.web2d-extra summary::-webkit-details-marker { display: none; }
+.web2d-extra summary:hover { background: var(--scene-card-hover); }
+.web2d .web2d-extra summary svg { width: 16px; height: 16px; color: var(--scene-muted); }
+.web2d-extra[open] summary > svg:last-child { transform: rotate(180deg); }
+.web2d-extra__routes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin: 0; padding: 0 9px 9px; list-style: none; }
 
 .web2d-zone-panel {
-    --zone-ink: var(--portal-color, var(--scene-accent));
-    --zone-line: color-mix(in srgb, var(--portal-glow, var(--scene-line)) 57%, var(--scene-line));
-    --zone-wash: color-mix(in srgb, var(--portal-glow, var(--scene-shell)) 13%, var(--scene-shell));
+    margin-block-start: 12px;
     padding: clamp(12px, 2vw, 20px);
     scroll-margin-top: 87px;
     border: 1px solid var(--zone-line);
+    border-block-start: 3px solid var(--zone-accent);
     border-radius: 20px;
     background: linear-gradient(130deg, var(--zone-wash), var(--scene-shell) 62%);
 }
 
-html[data-ui-theme="light"] .web2d-zone-panel { --zone-ink: var(--portal-ink, var(--scene-accent)); }
-
 .web2d-zone-panel__heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 5px 14px; min-height: 40px; margin-bottom: 10px; }
-.web2d-zone-panel__heading h3 { display: flex; align-items: center; gap: 7px; margin: 0; color: var(--zone-ink); font-size: 1rem; font-weight: 800; }
-.web2d-zone-panel__heading h3 svg { width: 17px; height: 17px; }
+.web2d-zone-panel__heading h2 { display: flex; align-items: center; gap: 7px; margin: 0; color: var(--zone-accent); font-size: 1rem; font-weight: 800; }
+.web2d-zone-panel__heading h2 svg { width: 17px; height: 17px; }
 
 .web2d .web2d-zone-panel__open {
     display: inline-flex;
@@ -524,17 +497,17 @@ html[data-ui-theme="light"] .web2d-zone-panel { --zone-ink: var(--portal-ink, va
     border: 1px solid var(--zone-line);
     border-radius: 10px;
     background: var(--zone-wash);
-    color: var(--zone-ink);
+    color: var(--zone-accent);
     font-size: .82rem;
     font-weight: 800;
 }
 
-.web2d .web2d-zone-panel__open:hover { border-color: var(--zone-ink); }
+.web2d .web2d-zone-panel__open:hover { border-color: var(--zone-accent); }
 .web2d-zone-panel__open svg { width: 15px; height: 15px; }
 
 .web2d-zone-panel__routes {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
     gap: 7px;
     margin: 0;
     padding: 0;
@@ -561,7 +534,7 @@ html[data-ui-theme="light"] .web2d-zone-panel { --zone-ink: var(--portal-ink, va
 }
 
 .web2d a.web2d-route:hover { background: var(--scene-card-hover); border-color: var(--zone-line); }
-.web2d-route__icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--zone-wash); color: var(--zone-ink); }
+.web2d-route__icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--zone-wash, var(--scene-card-hover)); color: var(--zone-accent, var(--scene-accent)); }
 .web2d-route__icon svg, .web2d-route > svg { width: 14px; height: 14px; }
 .web2d-route > svg { color: var(--scene-muted); }
 .web2d-route__label { min-width: 0; overflow-wrap: anywhere; }
@@ -629,10 +602,11 @@ html[data-ui-theme="light"] .web2d-zone-panel { --zone-ink: var(--portal-ink, va
 .web2d-end__contract summary { padding-block: 13px; color: var(--scene-muted); font-size: .82rem; font-weight: 700; cursor: pointer; }
 .web2d-end__contract code { display: block; overflow-wrap: anywhere; padding: 7px; border: 1px solid var(--scene-line); border-radius: 7px; font-size: .72rem; }
 
+body:has(.web3d-view-layer--2d.is-active):has(.pwa-install-banner) .banmao-ai-launcher { display: none; }
+
 @media (max-width: 940px) {
     .web2d-container { width: calc(100% - 44px); }
-    .web2d-world { min-height: 430px; }
-    .web2d-zone-panel__routes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .web2d-zone-panel__routes { grid-template-columns: repeat(auto-fit, minmax(min(100%, 196px), 1fr)); }
 }
 
 @media (max-width: 640px) {
@@ -641,43 +615,41 @@ html[data-ui-theme="light"] .web2d-zone-panel { --zone-ink: var(--portal-ink, va
     .web2d-topbar__settings { gap: 5px; }
     .web2d .web2d-topbar__control { gap: 5px; padding-inline: 7px; }
     .web2d-topbar__mode svg { display: none; }
-    .web2d-locale__trigger svg { display: none; }
-    .web2d-topbar__explore { display: none !important; }
+    .web2d .web2d-locale__chevron { display: none; }
     .web2d-main { padding-block: 13px 40px; }
 
     .web2d-world {
+        --world-pad: 11px;
+        --world-art-height: clamp(154px, 47vw, 238px);
         grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: auto clamp(205px, 68vw, 295px) auto;
-        grid-template-areas: "title" "art" "actions";
-        min-height: initial;
+        grid-template-rows: auto var(--world-art-height) auto;
+        grid-template-areas: "title" "art" "portals";
         border-radius: 22px;
     }
 
-    .web2d-world__title { padding: 26px 12px 0; text-align: center; }
-    .web2d-world__title h1 { font-size: clamp(2.8rem, 10.7vw, 4.4rem); }
-    .web2d-world__title p { margin: 10px auto 0; font-size: .8rem; }
-    .web2d-world__actions { justify-content: center; margin: 0; padding: 0 12px 18px; }
-    .web2d .web2d-action { min-height: 44px; }
-    .web2d-world__notice { text-align: center; }
-    .web2d-world__orbit { left: 50%; width: min(59%, 232px); }
-    .web2d-world__art .web2d-world__mascot { left: 50%; width: min(77%, 280px, 65vw); }
-    .web2d-world__art .web2d-world__buddy { width: 48px; right: 7%; bottom: 10%; }
+    .web2d-world__title { padding: 19px 12px 0; text-align: center; }
+    .web2d-world__title h1 { font-size: clamp(2.45rem, 10.7vw, 4.1rem); }
+    .web2d-world__title p { margin: 7px auto 0; font-size: .8rem; }
+    .web2d-world__orbit { left: 50%; width: calc(var(--world-art-height) * .85); }
+    .web2d-world__art .web2d-world__mascot { left: 50%; width: var(--world-art-height); }
+    .web2d-world__art .web2d-world__buddy { width: 40px; right: 7%; bottom: 12%; }
     .web2d-world__spark--top { top: 16%; right: 18%; }
-    .web2d-world__floor { height: 43%; perspective-origin: center top; }
+    .web2d-world__floor { perspective-origin: center top; }
+    .web2d-world__select { scroll-margin-top: 76px; }
+    .web2d .web2d-world__select h2 { margin-block-end: 8px; }
 
-    .web2d-explore, .web2d-spirit { margin-block-start: 34px; }
-    .web2d-explore { scroll-margin-top: 76px; }
-    .web2d-zone-panel { scroll-margin-top: 76px; }
-    .web2d-portals, .web2d-spirit__grid { gap: 8px; }
-    .web2d .web2d-portal { height: clamp(120px, 36vw, 167px); border-radius: 13px; }
-    .web2d-portal__art { bottom: 40px; }
-    .web2d-portal__art .web2d-portal__mascot { width: min(90%, 104px); }
-    .web2d-portal__caption { grid-template-columns: minmax(0, 1fr) auto; gap: 3px; min-height: 42px; padding: 5px 7px; }
-    .web2d-portal__caption > svg:first-child, .web2d-portal__caption small { display: none; }
-    .web2d-portal__caption > svg:last-child { width: 12px; height: 12px; }
-    .web2d-portal__caption strong { font-size: clamp(.75rem, 2.55vw, .95rem); }
-    .web2d-selector__extras { gap: 5px; }
-    .web2d .web2d-selector__chip { padding-inline: 8px; font-size: .78rem; }
+    .web2d-spirit { margin-block-start: 32px; }
+    .web2d-zone-panel { margin-block-start: 8px; scroll-margin-top: 76px; }
+    .web2d-zone-panel__routes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .web2d-portals, .web2d-spirit__grid { gap: 7px; }
+    .web2d .web2d-portal { --portal-height: clamp(112px, 31vw, 156px); --portal-caption-height: 43px; border-radius: 11px; }
+    .web2d-portal__caption { grid-template-columns: minmax(0, 1fr) auto; gap: 3px; padding: 4px 6px; }
+    .web2d .web2d-portal__caption > svg:first-child { display: none; }
+    .web2d .web2d-portal__caption > svg:last-child { width: 11px; height: 11px; }
+    .web2d-portal__caption strong { font-size: clamp(.71rem, 2.8vw, .92rem); }
+    .web2d-extras { gap: 7px; margin-block-start: 11px; }
+    .web2d-extra summary { padding-inline: 9px; }
+    .web2d-extra__routes { grid-template-columns: minmax(0, 1fr); }
     .web2d-route__icon { width: 26px; height: 26px; }
     .web2d-route { grid-template-columns: auto minmax(0, 1fr); gap: 5px; }
     .web2d-route > svg { display: none; }
@@ -686,6 +658,10 @@ html[data-ui-theme="light"] .web2d-zone-panel { --zone-ink: var(--portal-ink, va
     .web2d-end__contract, .web2d-end__tools { grid-column: 1 / -1; }
     body[data-banmao-ai-enabled="true"] .web2d .web2d-end__assistant { display: inline-flex; }
     body:has(.web3d-view-layer--2d.is-active) .banmao-ai-launcher { display: none; }
+}
+
+@media (max-width: 359px) {
+    .web2d-logo strong { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

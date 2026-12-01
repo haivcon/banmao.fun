@@ -24,6 +24,8 @@ type SpriteProps = {
     enabled?: boolean;
     eager?: boolean;
     className?: string;
+    idlePauseMs?: number;
+    playCue?: number;
 };
 
 const SPRITE_ROOT = "/web2d/sprites";
@@ -34,9 +36,15 @@ function SpriteCanvas({
     mobileName,
     playing,
     poster,
-}: Pick<SpriteProps, "name" | "mobileName"> & { playing: boolean; poster: ReactNode }) {
+    idlePauseMs,
+    playCue,
+}: Pick<SpriteProps, "name" | "mobileName"> & { playing: boolean; poster: ReactNode; idlePauseMs: number; playCue: number }) {
     const canvasRef = useRef<HTMLCanvasElement>(null);
+    const requestedCue = useRef(playCue);
+    const playedCue = useRef(0);
     const [ready, setReady] = useState(false);
+
+    useEffect(() => { requestedCue.current = playCue; }, [playCue]);
 
     useEffect(() => {
         if (!playing) return;
@@ -69,13 +77,27 @@ function SpriteCanvas({
                     context.drawImage(sheet, 0, index * size, size, size, 0, 0, size, size);
                 };
 
-                const cycleMs = frames * frameMs + holdMs;
+                const idleCycleMs = frames * frameMs + holdMs + idlePauseMs;
+                const responseFrameMs = frameMs * .75;
+                const responseMs = frames * responseFrameMs + holdMs;
                 let start: number | undefined;
                 let previous = 0;
+                let responding = false;
                 function tick(now: number) {
-                    start ??= now;
-                    const elapsed = (now - start) % cycleMs;
-                    const index = Math.min(frames - 1, Math.floor(elapsed / frameMs));
+                    start ??= now + idlePauseMs / 2;
+                    if (requestedCue.current !== playedCue.current) {
+                        playedCue.current = requestedCue.current;
+                        responding = playedCue.current > 0;
+                        start = responding ? now : now + idlePauseMs / 2;
+                    }
+                    if (responding && now - start >= responseMs) {
+                        responding = false;
+                        start = now + idlePauseMs / 2;
+                    }
+
+                    const elapsed = Math.max(0, now - start);
+                    const frame = responding ? elapsed / responseFrameMs : (elapsed % idleCycleMs) / frameMs;
+                    const index = Math.min(frames - 1, Math.floor(frame));
                     if (index !== previous) {
                         draw(index);
                         previous = index;
@@ -98,7 +120,7 @@ function SpriteCanvas({
             cancelAnimationFrame(request);
             mobileView?.removeEventListener("change", loadSheet);
         };
-    }, [name, mobileName, playing]);
+    }, [name, mobileName, playing, idlePauseMs]);
 
     const showCanvas = playing && ready;
 
@@ -121,19 +143,22 @@ export function KawaiiSprite({
     enabled = true,
     eager = false,
     className,
+    idlePauseMs = 0,
+    playCue = 0,
 }: SpriteProps) {
     const spriteRef = useRef<HTMLSpanElement>(null);
     const [inView, setInView] = useState(false);
     const { size } = SPRITES[name];
 
     useEffect(() => {
-        if (!enabled || !spriteRef.current) return;
+        const sprite = spriteRef.current;
+        if (!enabled || !sprite) return;
 
         const observer = new IntersectionObserver(([entry]) => {
             setInView((entry?.intersectionRatio ?? 0) >= 0.15);
         }, { threshold: 0.15 });
 
-        observer.observe(spriteRef.current);
+        observer.observe(sprite);
         return () => observer.disconnect();
     }, [enabled]);
 
@@ -144,6 +169,8 @@ export function KawaiiSprite({
                 name={name}
                 mobileName={mobileName}
                 playing={enabled && inView}
+                idlePauseMs={idlePauseMs}
+                playCue={playCue}
                 poster={
                     <picture className="web2d-sprite__poster">
                         {mobileName && <source media={MOBILE_VIEW} srcSet={`${SPRITE_ROOT}/${mobileName}-still.webp`} />}
