@@ -87,9 +87,9 @@ export function Web2DLanguageMenu({ language, label, onChange }: {
                     }
                 }}
             >
-                <Image src={`/flags/${language}.png`} alt="" width={20} height={20} />
-                <span>{language.toUpperCase()}</span>
-                <ChevronDown aria-hidden="true" />
+                <Globe2 className="web2d-locale__globe" aria-hidden="true" />
+                <span lang={language}>{LANGUAGES[current].name}</span>
+                <ChevronDown className="web2d-locale__chevron" aria-hidden="true" />
             </button>
 
             {open && (
@@ -115,7 +115,7 @@ export function Web2DLanguageMenu({ language, label, onChange }: {
                                     closeAndFocus();
                                 }}
                             >
-                                <Image src={`/flags/${code}.png`} alt="" width={27} height={27} />
+                                <Image src={`/flags/${code}.png`} alt="" width={27} height={27} loading="eager" />
                                 <span>{name}</span>
                                 {code === language && <Check className="web2d-locale__check" aria-hidden="true" />}
                             </button>

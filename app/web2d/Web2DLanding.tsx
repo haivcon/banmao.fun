@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Box, MessageCircleMore } from "lucide-react";
-import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import { HomeShare } from "../../components/sharing/ShareProject";
 import { aiText } from "../../lib/ai/client/i18n";
 import { requestAIChatOpen } from "../../lib/ai/client/openContract";
@@ -11,7 +11,7 @@ import ThemeToggle from "../components/theme/ThemeToggle";
 import { KawaiiSprite, type SpriteName } from "./KawaiiSprite";
 import { Web2DLanguageMenu } from "./Web2DLanguageMenu";
 import { Web2DIcon } from "./icons";
-import { web2dFallbackCopies, web2dSceneCopies, type Language, type Web2DFallbackCard, type Web2DTabKey } from "./locals";
+import { web2dFallbackCopies, web2dSceneCopies, type Language, type Web2DFallbackCard } from "./locals";
 
 export type Web2DLandingProps = {
     reason?: string;
@@ -29,9 +29,11 @@ const ZONES = {
 } satisfies Record<string, { icon: string; sprite: SpriteName; href: string }>;
 
 const ZONE_TABS = ["gamefi", "defi", "collection"] as const;
-const OTHER_TABS = { overview: "compass", community: "chat", token: "chart-bar" } as const;
-const OTHER_TAB_ORDER = ["overview", "community", "token"] as const;
-const TAB_ORDER: readonly Web2DTabKey[] = [...ZONE_TABS, ...OTHER_TAB_ORDER];
+type Zone = typeof ZONE_TABS[number];
+const EXTRAS = [
+    { key: "community", icon: "chat" },
+    { key: "token", icon: "chart-bar" },
+] as const;
 const SPIRIT_SPRITES = ["spirit_humor", "spirit_unity", "spirit_create"] as const;
 
 const SOCIAL_LINKS = [
@@ -40,10 +42,6 @@ const SOCIAL_LINKS = [
 ];
 
 const CONTRACT_ADDRESS = "0x16d91d1615fc55b76d5f92365bd60c069b46ef78";
-
-function isZone(tab: Web2DTabKey): tab is keyof typeof ZONES {
-    return Object.hasOwn(ZONES, tab);
-}
 
 function RouteLink({ card }: { card: Web2DFallbackCard }) {
     const external = card.href.startsWith("http");
@@ -76,64 +74,42 @@ export function Web2DLanding({
     onLanguageChange,
     onSwitchTo3D,
 }: Web2DLandingProps) {
-    const [activeTab, setActiveTab] = useState<Web2DTabKey>("overview");
-    const tabRefs = useRef<Partial<Record<Web2DTabKey, HTMLButtonElement | null>>>({});
+    const [selection, setSelection] = useState<{ zone: Zone; cue: number }>({ zone: "gamefi", cue: 0 });
+    const tabRefs = useRef<Partial<Record<Zone, HTMLButtonElement | null>>>({});
     const panelRef = useRef<HTMLDivElement>(null);
 
     const copy = web2dFallbackCopies[lang] ?? web2dFallbackCopies.en;
     const scene = web2dSceneCopies[lang] ?? web2dSceneCopies.en;
-    const zone = isZone(activeTab) ? activeTab : undefined;
+    const { zone, cue } = selection;
 
-    function selectTab(tab: Web2DTabKey, initiatedByPointer: boolean) {
-        setActiveTab(tab);
+    function selectZone(nextZone: Zone, initiatedByPointer = false) {
+        setSelection(({ cue }) => ({ zone: nextZone, cue: cue + 1 }));
 
         const panel = panelRef.current;
-        if (!initiatedByPointer || !panel || !window.matchMedia("(max-width: 640px)").matches) return;
+        if (!initiatedByPointer || !panel) return;
 
-        // Keep the user's place when the panel heading and first row are already visible.
-        if (panel.getBoundingClientRect().top < window.innerHeight - 132) return;
-        panel.scrollIntoView({
-            block: "start",
-            behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-        });
+        const overflow = panel.getBoundingClientRect().top + 136 - window.innerHeight;
+        if (overflow <= 0) return;
+        // Reveal the first route while keeping the portal row in view.
+        const scrollArea = panel.closest(".web3d-view-layer--2d") ?? window;
+        scrollArea.scrollBy({ top: overflow + 12, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
     }
 
-    function handleTabKey(event: KeyboardEvent<HTMLButtonElement>, tab: Web2DTabKey) {
-        const index = TAB_ORDER.indexOf(tab);
-        const last = TAB_ORDER.length - 1;
+    function handleTabKey(event: KeyboardEvent<HTMLButtonElement>, tab: Zone) {
+        const index = ZONE_TABS.indexOf(tab);
+        const last = ZONE_TABS.length - 1;
         let next = index;
 
-        if (event.key === "ArrowRight" || event.key === "ArrowDown") next = (index + 1) % TAB_ORDER.length;
-        else if (event.key === "ArrowLeft" || event.key === "ArrowUp") next = (index + last) % TAB_ORDER.length;
+        if (event.key === "ArrowRight") next = (index + 1) % ZONE_TABS.length;
+        else if (event.key === "ArrowLeft") next = (index + last) % ZONE_TABS.length;
         else if (event.key === "Home") next = 0;
         else if (event.key === "End") next = last;
         else return;
 
         event.preventDefault();
-        const nextTab = TAB_ORDER[next];
-        setActiveTab(nextTab);
+        const nextTab = ZONE_TABS[next];
+        selectZone(nextTab);
         tabRefs.current[nextTab]?.focus();
-    }
-
-    function renderTab(tab: Web2DTabKey, className: string, content: ReactNode) {
-        return (
-            <button
-                key={tab}
-                type="button"
-                role="tab"
-                id={`web2d-tab-${tab}`}
-                className={className}
-                data-zone={tab}
-                aria-selected={activeTab === tab}
-                aria-controls="web2d-zone-panel"
-                tabIndex={activeTab === tab ? 0 : -1}
-                ref={(element) => { tabRefs.current[tab] = element; }}
-                onClick={(event) => selectTab(tab, event.detail > 0)}
-                onKeyDown={(event) => handleTabKey(event, tab)}
-            >
-                {content}
-            </button>
-        );
     }
 
     return (
@@ -144,7 +120,6 @@ export function Web2DLanding({
                         <Image src="/branding/banmao_logo.png" alt="" width={34} height={34} />
                         <strong>BANMAO</strong>
                     </Link>
-                    <a className="web2d-topbar__explore" href="#web2d-explore">{scene.explore}</a>
                     <div className="web2d-topbar__settings">
                         {onSwitchTo3D && (
                             <button
@@ -188,66 +163,79 @@ export function Web2DLanding({
                     <div className="web2d-world__title">
                         <h1 id="web2d-world-title">BANMAO</h1>
                         <p>{scene.tagline}</p>
-                    </div>
-                    <div className="web2d-world__actions">
-                        <a className="web2d-action" href="#web2d-explore">
-                            <Web2DIcon name="compass" />{scene.explore}<Web2DIcon name="arrow-right" />
-                        </a>
                         {reason && <small className="web2d-world__notice">{reason}</small>}
                     </div>
-                </section>
-
-                <section className="web2d-explore" id="web2d-explore" aria-labelledby="web2d-explore-title">
-                    <h2 id="web2d-explore-title">{scene.chooseZone}</h2>
-                    <div className="web2d-selector" role="tablist" aria-labelledby="web2d-explore-title">
-                        <div className="web2d-portals" role="presentation">
-                            {ZONE_TABS.map((tab) => renderTab(tab, "web2d-portal", (
-                                <>
+                    <div className="web2d-world__select" id="web2d-explore">
+                        <h2 id="web2d-explore-title">{scene.chooseZone}</h2>
+                        <div className="web2d-portals" role="tablist" aria-labelledby="web2d-explore-title">
+                            {ZONE_TABS.map((tab) => (
+                                <button
+                                    key={tab}
+                                    type="button"
+                                    role="tab"
+                                    id={`web2d-tab-${tab}`}
+                                    className="web2d-portal"
+                                    data-zone={tab}
+                                    aria-selected={zone === tab}
+                                    aria-controls="web2d-zone-panel"
+                                    tabIndex={zone === tab ? 0 : -1}
+                                    ref={(element) => { tabRefs.current[tab] = element; }}
+                                    onClick={(event) => selectZone(tab, event.detail > 0)}
+                                    onKeyDown={(event) => handleTabKey(event, tab)}
+                                >
                                     <span className="web2d-portal__art" aria-hidden="true">
                                         <KawaiiSprite
                                             name={ZONES[tab].sprite}
                                             enabled={active}
                                             className="web2d-portal__mascot"
+                                            idlePauseMs={650}
+                                            playCue={zone === tab ? cue : 0}
                                         />
                                     </span>
                                     <span className="web2d-portal__caption">
                                         <Web2DIcon name={ZONES[tab].icon} />
-                                        <span><strong>{copy.tabs[tab]}</strong><small>{scene.zones[tab]}</small></span>
+                                        <strong>{scene.zones[tab]}</strong>
                                         <Web2DIcon name="chevron-down" />
                                     </span>
-                                </>
-                            )))}
-                        </div>
-                        <div className="web2d-selector__extras" role="presentation">
-                            {OTHER_TAB_ORDER.map((tab) => renderTab(tab, "web2d-selector__chip", (
-                                <><Web2DIcon name={OTHER_TABS[tab]} />{copy.tabs[tab]}</>
-                            )))}
-                        </div>
-                    </div>
-
-                    <div
-                        className="web2d-zone-panel"
-                        data-zone={activeTab}
-                        id="web2d-zone-panel"
-                        ref={panelRef}
-                        role="tabpanel"
-                        aria-labelledby={`web2d-tab-${activeTab}`}
-                    >
-                        <div className="web2d-zone-panel__heading">
-                            <h3><Web2DIcon name={isZone(activeTab) ? ZONES[activeTab].icon : OTHER_TABS[activeTab]} />{copy.tabs[activeTab]}</h3>
-                            {zone && (
-                                <Link href={ZONES[zone].href} className="web2d-zone-panel__open" prefetch={false}>
-                                    {scene.openZone[zone]} <Web2DIcon name="arrow-right" />
-                                </Link>
-                            )}
-                        </div>
-                        <ul className="web2d-zone-panel__routes" key={activeTab}>
-                            {copy.cards[activeTab].map((card) => (
-                                <li key={`${card.href}-${card.label}`}><RouteLink card={card} /></li>
+                                </button>
                             ))}
-                        </ul>
+                        </div>
                     </div>
                 </section>
+
+                <div
+                    className="web2d-zone-panel"
+                    data-zone={zone}
+                    id="web2d-zone-panel"
+                    ref={panelRef}
+                    role="tabpanel"
+                    aria-labelledby={`web2d-tab-${zone}`}
+                >
+                    <div className="web2d-zone-panel__heading">
+                        <h2><Web2DIcon name={ZONES[zone].icon} />{copy.tabs[zone]}</h2>
+                        <Link href={ZONES[zone].href} className="web2d-zone-panel__open" prefetch={false}>
+                            {scene.openZone[zone]} <Web2DIcon name="arrow-right" />
+                        </Link>
+                    </div>
+                    <ul className="web2d-zone-panel__routes" key={zone}>
+                        {copy.cards[zone].filter(({ statusType }) => statusType === "live").map((card) => (
+                            <li key={`${card.href}-${card.label}`}><RouteLink card={card} /></li>
+                        ))}
+                    </ul>
+                </div>
+
+                <div className="web2d-extras">
+                    {EXTRAS.map(({ key, icon }) => (
+                        <details className="web2d-extra" key={key}>
+                            <summary><Web2DIcon name={icon} />{copy.tabs[key]}<Web2DIcon name="chevron-down" /></summary>
+                            <ul className="web2d-extra__routes">
+                                {copy.cards[key].map((card) => (
+                                    <li key={`${card.href}-${card.label}`}><RouteLink card={card} /></li>
+                                ))}
+                            </ul>
+                        </details>
+                    ))}
+                </div>
 
                 <section className="web2d-spirit" aria-labelledby="web2d-spirit-title">
                     <h2 id="web2d-spirit-title">{scene.valuesTitle}</h2>

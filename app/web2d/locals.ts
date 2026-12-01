@@ -607,7 +607,6 @@ export const web2dFallbackCopies: Record<Language, Web2DFallbackCopy> = {
 };
 type SceneCopy = {
     tagline: string;
-    explore: string;
     chooseZone: string;
     appearance: string;
     switchTo3D: string;
@@ -621,8 +620,7 @@ type SceneCopy = {
 
 export const web2dSceneCopies: Record<Language, SceneCopy> = {
     en: {
-        tagline: "Play games · Explore DeFi · Collect NFTs",
-        explore: "Explore",
+        tagline: "Games, DeFi and NFTs on X Layer",
         chooseZone: "Choose a zone",
         appearance: "Switch between light and dark themes",
         switchTo3D: "Switch to 3D",
@@ -630,12 +628,11 @@ export const web2dSceneCopies: Record<Language, SceneCopy> = {
         openZone: { gamefi: "Open GameFi", defi: "Open DeFi", collection: "Open collection" },
         valuesTitle: "The Banmao spirit",
         contract: "Token contract",
-        zones: { gamefi: "Play games", defi: "Stake & explore", collection: "Discover NFTs" },
+        zones: { gamefi: "Play games", defi: "Explore DeFi", collection: "View NFTs" },
         values: ["Humor", "Unity", "Creativity"],
     },
     vi: {
-        tagline: "Chơi game · Khám phá DeFi · Sưu tầm NFT",
-        explore: "Khám phá",
+        tagline: "Game, DeFi và NFT trên X Layer",
         chooseZone: "Chọn khu",
         appearance: "Đổi giao diện sáng hoặc tối",
         switchTo3D: "Chuyển sang 3D",
@@ -643,12 +640,11 @@ export const web2dSceneCopies: Record<Language, SceneCopy> = {
         openZone: { gamefi: "Mở GameFi", defi: "Mở DeFi", collection: "Mở bộ sưu tập" },
         valuesTitle: "Tinh thần Banmao",
         contract: "Hợp đồng token",
-        zones: { gamefi: "Chơi game", defi: "Staking và tiện ích", collection: "Khám phá NFT" },
+        zones: { gamefi: "Chơi game", defi: "Khám phá DeFi", collection: "Xem NFT" },
         values: ["Hài hước", "Đoàn kết", "Sáng tạo"],
     },
     zh: {
-        tagline: "玩游戏 · 探索 DeFi · 收藏 NFT",
-        explore: "开始探索",
+        tagline: "X Layer 上的游戏、DeFi 与 NFT",
         chooseZone: "选择区域",
         appearance: "切换浅色或深色主题",
         switchTo3D: "切换到 3D",
@@ -656,12 +652,11 @@ export const web2dSceneCopies: Record<Language, SceneCopy> = {
         openZone: { gamefi: "打开 GameFi", defi: "打开 DeFi", collection: "打开收藏" },
         valuesTitle: "Banmao 精神",
         contract: "代币合约",
-        zones: { gamefi: "玩游戏", defi: "质押与探索", collection: "发现 NFT" },
+        zones: { gamefi: "玩游戏", defi: "探索 DeFi", collection: "查看 NFT" },
         values: ["幽默", "团结", "创意"],
     },
     ko: {
-        tagline: "게임 플레이 · DeFi 탐색 · NFT 수집",
-        explore: "탐험하기",
+        tagline: "X Layer의 게임, DeFi, NFT",
         chooseZone: "구역 선택",
         appearance: "라이트 또는 다크 테마 전환",
         switchTo3D: "3D 모드로 전환",
@@ -669,12 +664,11 @@ export const web2dSceneCopies: Record<Language, SceneCopy> = {
         openZone: { gamefi: "GameFi 열기", defi: "DeFi 열기", collection: "컬렉션 열기" },
         valuesTitle: "Banmao 정신",
         contract: "토큰 컨트랙트",
-        zones: { gamefi: "게임 플레이", defi: "스테이킹과 탐색", collection: "NFT 둘러보기" },
+        zones: { gamefi: "게임 하기", defi: "DeFi 탐색", collection: "NFT 보기" },
         values: ["유머", "단결", "창의성"],
     },
     ru: {
-        tagline: "Игры · DeFi · Коллекция NFT",
-        explore: "Исследовать",
+        tagline: "Игры, DeFi и NFT в сети X Layer",
         chooseZone: "Выберите зону",
         appearance: "Переключить светлую или тёмную тему",
         switchTo3D: "Переключиться на 3D",
@@ -682,12 +676,11 @@ export const web2dSceneCopies: Record<Language, SceneCopy> = {
         openZone: { gamefi: "Открыть GameFi", defi: "Открыть DeFi", collection: "Открыть коллекцию" },
         valuesTitle: "Дух Banmao",
         contract: "Контракт токена",
-        zones: { gamefi: "Играть", defi: "Стейкинг и сервисы", collection: "Открыть NFT" },
+        zones: { gamefi: "Играть", defi: "Обзор DeFi", collection: "Смотреть NFT" },
         values: ["Юмор", "Единство", "Творчество"],
     },
     id: {
-        tagline: "Main gim · Jelajahi DeFi · Koleksi NFT",
-        explore: "Jelajahi",
+        tagline: "Gim, DeFi, dan NFT di X Layer",
         chooseZone: "Pilih zona",
         appearance: "Ganti tema terang atau gelap",
         switchTo3D: "Beralih ke 3D",
@@ -695,7 +688,7 @@ export const web2dSceneCopies: Record<Language, SceneCopy> = {
         openZone: { gamefi: "Buka GameFi", defi: "Buka DeFi", collection: "Buka koleksi" },
         valuesTitle: "Semangat Banmao",
         contract: "Kontrak token",
-        zones: { gamefi: "Main gim", defi: "Staking & layanan", collection: "Temukan NFT" },
+        zones: { gamefi: "Main gim", defi: "Jelajahi DeFi", collection: "Lihat NFT" },
         values: ["Humor", "Persatuan", "Kreativitas"],
     },
 };
