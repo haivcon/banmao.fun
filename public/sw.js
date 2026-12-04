@@ -38,8 +38,8 @@ self.addEventListener('install', (event) => {
                 console.log('[SW] Precaching static assets');
                 return cache.addAll(PRECACHE_ASSETS);
             })
-            .then(() => self.skipWaiting())
             .catch((err) => console.error('[SW] Precache failed:', err))
+            .then(() => self.skipWaiting())
     );
 });
 
@@ -99,6 +99,25 @@ self.addEventListener('notificationclick', (event) => {
     );
 });
 
+function isCacheable(response) {
+    return response?.ok && response.status !== 206;
+}
+
+async function matchSuccessful(request, cacheName) {
+    const response = await caches.match(request, { cacheName }).catch(() => undefined);
+    return isCacheable(response) ? response : undefined;
+}
+
+function cacheResponse(event, cacheName, response) {
+    if (!isCacheable(response)) return;
+    const clone = response.clone();
+    event.waitUntil(
+        caches.open(cacheName)
+            .then((cache) => cache.put(event.request, clone))
+            .catch(() => { /* Storage limits must not interrupt requests. */ })
+    );
+}
+
 // ─── Fetch: Route-Based Caching ────────────────────────────
 self.addEventListener('fetch', (event) => {
     const { request } = event;
@@ -115,14 +134,13 @@ self.addEventListener('fetch', (event) => {
     // ── Cloudinary thumbnail cache (cache-first) ──
     if (CLOUDINARY_THUMB.test(request.url)) {
         event.respondWith(
-            caches.match(request).then((cached) => {
+            matchSuccessful(request, COLLECTION_CACHE).then((cached) => {
                 if (cached) return cached;
                 return fetch(request).then((response) => {
                     if (!response || response.status !== 200 || (response.type !== 'basic' && response.type !== 'cors')) {
                         return response;
                     }
-                    const clone = response.clone();
-                    caches.open(COLLECTION_CACHE).then((cache) => cache.put(request, clone));
+                    cacheResponse(event, COLLECTION_CACHE, response);
                     return response;
                 }).catch(() => new Response());
             })
@@ -144,15 +162,16 @@ self.addEventListener('fetch', (event) => {
         event.respondWith(
             fetch(request)
                 .then((response) => {
-                    const clone = response.clone();
-                    caches.open(MAIN_CACHE).then((cache) => cache.put(request, clone));
+                    cacheResponse(event, MAIN_CACHE, response);
                     return response;
                 })
-                .catch(() => {
-                    return caches.match(request).then((cached) => {
-                        return cached || caches.match(fallbackPage);
-                    });
-                })
+                .catch(async () =>
+                    (await matchSuccessful(request, MAIN_CACHE))
+                    || (await matchSuccessful(request, STATIC_CACHE))
+                    || (await matchSuccessful(fallbackPage, MAIN_CACHE))
+                    || (await matchSuccessful(fallbackPage, STATIC_CACHE))
+                    || Response.error()
+                )
         );
         return;
     }
@@ -165,20 +184,19 @@ self.addEventListener('fetch', (event) => {
         request.destination === 'script'
     ) {
         event.respondWith(
-            caches.match(request).then((cached) => {
+            matchSuccessful(request, STATIC_CACHE).then((cached) => {
                 if (cached) {
                     // Stale-while-revalidate: serve cache, update in background
-                    fetch(request)
-                        .then((response) => {
-                            caches.open(STATIC_CACHE).then((cache) => cache.put(request, response));
-                        })
-                        .catch(() => { });
+                    event.waitUntil(
+                        fetch(request)
+                            .then((response) => cacheResponse(event, STATIC_CACHE, response))
+                            .catch(() => { })
+                    );
                     return cached;
                 }
 
                 return fetch(request).then((response) => {
-                    const clone = response.clone();
-                    caches.open(STATIC_CACHE).then((cache) => cache.put(request, clone));
+                    cacheResponse(event, STATIC_CACHE, response);
                     return response;
                 });
             })
@@ -190,7 +208,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
         fetch(request)
             .then((response) => response)
-            .catch(() => caches.match(request))
+            .catch(async () => (await matchSuccessful(request)) || Response.error())
     );
 });
 

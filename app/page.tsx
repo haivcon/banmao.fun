@@ -73,9 +73,9 @@ import { DexWindowProvider } from "./contexts/DexWindowContext";
 import { useResponsiveLayout } from "./web3d/layouts";
 import { SoundManager } from "./web3d/effects/SharedEffects";
 import { Web2DLanding } from "./web2d/Web2DLanding";
-import { HomeShare } from "../components/sharing/ShareProject";
 import { web2dSceneCopies } from "./web2d/locals";
 import { useWeb3DQualityMode } from "./web3d/hooks/useWeb3DQualityMode";
+import { readLocalPreference, saveLocalPreference } from "../lib/localPreferences";
 import { type Web3DQualityConfig, type Web3DQualityMode } from "./web3d/config/performanceConfig";
 import { type Web3DQualityPreference } from "./web3d/hooks/useWeb3DQualityMode";
 
@@ -246,9 +246,7 @@ type ViewMode = "2d" | "3d";
 const VIEW_MODE_STORAGE_KEY = "banmao_landing_view_mode";
 
 function readSavedViewMode(): ViewMode {
-    if (typeof window === "undefined") return "3d";
-
-    const savedMode = window.localStorage.getItem(VIEW_MODE_STORAGE_KEY);
+    const savedMode = readLocalPreference(VIEW_MODE_STORAGE_KEY);
     return savedMode === "2d" || savedMode === "3d" ? savedMode : "3d";
 }
 
@@ -258,8 +256,8 @@ function persistViewModeAndReload(nextMode: ViewMode) {
     const currentMode = readSavedViewMode();
     if (currentMode === nextMode) return;
 
-    window.localStorage.setItem(VIEW_MODE_STORAGE_KEY, nextMode);
-    window.location.reload();
+    // The state change still applies if the browser blocks persistence.
+    if (saveLocalPreference(VIEW_MODE_STORAGE_KEY, nextMode)) window.location.reload();
 }
 
 const interfaceCopy: Record<Language, {
@@ -2517,9 +2515,7 @@ export default function BanmaoWebsite() {
     const setLang = useCallback((newLang: Language) => {
         setLangState(newLang);
         if (typeof window !== "undefined") {
-            try {
-                localStorage.setItem("banmao_language", newLang);
-            } catch { /* The current view can still switch languages. */ }
+            saveLocalPreference("banmao_language", newLang);
             window.dispatchEvent(new CustomEvent<Language>("banmao:language-change", { detail: newLang }));
         }
     }, []);
@@ -2539,7 +2535,7 @@ export default function BanmaoWebsite() {
 
 
             // Priority: 1. localStorage, 2. browser language
-            const savedLang = localStorage.getItem("banmao_language") as Language | null;
+            const savedLang = readLocalPreference("banmao_language") as Language | null;
             if (savedLang && ["en", "vi", "zh", "ko", "ru", "id"].includes(savedLang)) {
                 setLangState(savedLang);
             } else {
@@ -2547,7 +2543,7 @@ export default function BanmaoWebsite() {
                 const browserLang = getBrowserLanguage();
                 setLangState(browserLang);
                 // Save detected language to localStorage
-                localStorage.setItem("banmao_language", browserLang);
+                saveLocalPreference("banmao_language", browserLang);
             }
 
             // Reset UI scale and theme when landing page loads (in case coming from game page)
@@ -2638,7 +2634,6 @@ export default function BanmaoWebsite() {
                     )}
 
                     {activeViewMode === "3d" && qualityConfig.enableScanlines && <div className="scanlines" />}
-                    {isClient && activeViewMode === "3d" && <HomeShare language={lang} />}
 
                     {/* PWA Components */}
                     <OfflineIndicator position="top" lang={lang} />

@@ -1,5 +1,6 @@
 // lib/pwa/pwaConfig.ts
 // Centralized PWA configuration for all apps
+import { readLocalPreference } from "../localPreferences";
 
 export type AppId = 'main' | 'gamefi' | 'rps' | 'snake' | 'slots';
 
@@ -504,7 +505,7 @@ export function getTranslation(appId: AppId, lang: string): PWATranslation {
 // Helper to get browser language code
 export function getBrowserLanguage(): string {
     if (typeof navigator === 'undefined') return 'en';
-    const savedLang = typeof localStorage !== 'undefined' ? localStorage.getItem('banmao_language') : null;
+    const savedLang = readLocalPreference('banmao_language');
     if (savedLang && ['en', 'vi', 'zh', 'ko', 'id', 'ru'].includes(savedLang)) {
         return savedLang;
     }

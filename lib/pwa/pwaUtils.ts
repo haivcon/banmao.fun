@@ -2,6 +2,7 @@
 // Shared PWA utilities for standalone detection, version management, and localStorage cleanup
 
 import { AppId, PWA_APPS, getStorageKey, STORAGE_KEYS } from './pwaConfig';
+import { readLocalPreference, removeLocalPreference, saveLocalPreference } from '../localPreferences';
 
 const DISMISS_DURATION_MS = 24 * 60 * 60 * 1000; // 24 hours
 
@@ -42,7 +43,7 @@ export function checkInstalled(appId: AppId): boolean {
     // If not in standalone mode, clear the installed flag
     // This handles the case when user uninstalls the PWA
     if (!inStandalone) {
-        localStorage.removeItem(installedKey);
+        removeLocalPreference(installedKey);
         return false;
     }
 
@@ -60,9 +61,9 @@ export function setInstalled(appId: AppId): void {
     const versionKey = getStorageKey(appId, STORAGE_KEYS.VERSION);
     const dismissedKey = getStorageKey(appId, STORAGE_KEYS.DISMISSED);
 
-    localStorage.setItem(installedKey, 'true');
-    localStorage.setItem(versionKey, config.version);
-    localStorage.removeItem(dismissedKey); // Clear dismissed flag when installed
+    saveLocalPreference(installedKey, 'true');
+    saveLocalPreference(versionKey, config.version);
+    removeLocalPreference(dismissedKey);
 }
 
 /**
@@ -73,7 +74,7 @@ export function checkForUpdate(appId: AppId): boolean {
 
     const config = PWA_APPS[appId];
     const versionKey = getStorageKey(appId, STORAGE_KEYS.VERSION);
-    const storedVersion = localStorage.getItem(versionKey);
+    const storedVersion = readLocalPreference(versionKey);
 
     if (!storedVersion) return false;
 
@@ -88,7 +89,7 @@ export function getAppVersion(appId: AppId): string | null {
     if (typeof window === 'undefined') return null;
 
     const versionKey = getStorageKey(appId, STORAGE_KEYS.VERSION);
-    return localStorage.getItem(versionKey);
+    return readLocalPreference(versionKey);
 }
 
 /**
@@ -99,7 +100,7 @@ export function updateVersion(appId: AppId): void {
 
     const config = PWA_APPS[appId];
     const versionKey = getStorageKey(appId, STORAGE_KEYS.VERSION);
-    localStorage.setItem(versionKey, config.version);
+    saveLocalPreference(versionKey, config.version);
 }
 
 /**
@@ -109,7 +110,7 @@ export function wasDismissed(appId: AppId): boolean {
     if (typeof window === 'undefined') return true;
 
     const dismissedKey = getStorageKey(appId, STORAGE_KEYS.DISMISSED);
-    const dismissedAt = localStorage.getItem(dismissedKey);
+    const dismissedAt = readLocalPreference(dismissedKey);
 
     if (!dismissedAt) return false;
 
@@ -126,7 +127,7 @@ export function setDismissed(appId: AppId): void {
     if (typeof window === 'undefined') return;
 
     const dismissedKey = getStorageKey(appId, STORAGE_KEYS.DISMISSED);
-    localStorage.setItem(dismissedKey, Date.now().toString());
+    saveLocalPreference(dismissedKey, Date.now().toString());
 }
 
 /**
@@ -140,15 +141,17 @@ export function cleanupLocalStorage(appId: AppId): void {
     const keysToRemove: string[] = [];
 
     // Find all keys with this prefix
-    for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key && key.startsWith(prefix)) {
-            keysToRemove.push(key);
+    try {
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key && key.startsWith(prefix)) {
+                keysToRemove.push(key);
+            }
         }
-    }
+    } catch { return; }
 
     // Remove them
-    keysToRemove.forEach(key => localStorage.removeItem(key));
+    keysToRemove.forEach(removeLocalPreference);
 
     console.log(`[PWA ${appId}] Cleaned up ${keysToRemove.length} localStorage keys`);
 }

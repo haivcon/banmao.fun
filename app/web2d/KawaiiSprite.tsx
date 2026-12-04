@@ -42,9 +42,13 @@ function SpriteCanvas({
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const requestedCue = useRef(playCue);
     const playedCue = useRef(0);
+    const wakeForCue = useRef<(() => void) | null>(null);
     const [ready, setReady] = useState(false);
 
-    useEffect(() => { requestedCue.current = playCue; }, [playCue]);
+    useEffect(() => {
+        requestedCue.current = playCue;
+        wakeForCue.current?.();
+    }, [playCue]);
 
     useEffect(() => {
         if (!playing) return;
@@ -55,7 +59,13 @@ function SpriteCanvas({
 
         const mobileView = mobileName ? window.matchMedia(MOBILE_VIEW) : undefined;
         let request = 0;
+        let timer = 0;
         let generation = 0;
+
+        function cancelTick() {
+            window.clearTimeout(timer);
+            cancelAnimationFrame(request);
+        }
 
         function loadSheet() {
             const selected = mobileName && mobileView?.matches ? mobileName : name;
@@ -67,7 +77,7 @@ function SpriteCanvas({
             void sheet.decode().then(() => {
                 if (current !== generation || sheet.naturalWidth !== size || sheet.naturalHeight !== size * frames) return;
 
-                cancelAnimationFrame(request);
+                cancelTick();
                 canvas.width = size;
                 canvas.height = size;
 
@@ -96,15 +106,27 @@ function SpriteCanvas({
                     }
 
                     const elapsed = Math.max(0, now - start);
-                    const frame = responding ? elapsed / responseFrameMs : (elapsed % idleCycleMs) / frameMs;
-                    const index = Math.min(frames - 1, Math.floor(frame));
+                    const phase = responding ? elapsed : elapsed % idleCycleMs;
+                    const step = responding ? responseFrameMs : frameMs;
+                    const index = Math.min(frames - 1, Math.floor(phase / step));
                     if (index !== previous) {
                         draw(index);
                         previous = index;
                     }
-                    request = requestAnimationFrame(tick);
+                    const boundary = index === frames - 1
+                        ? (responding ? responseMs : idleCycleMs)
+                        : (index + 1) * step;
+                    // Sleep until the next frame or the end of the hold.
+                    const delay = Math.max(1, Math.ceil(Math.max(0, start - now) + boundary - phase));
+                    timer = window.setTimeout(() => {
+                        request = requestAnimationFrame(tick);
+                    }, delay);
                 }
 
+                wakeForCue.current = () => {
+                    cancelTick();
+                    request = requestAnimationFrame(tick);
+                };
                 draw(0);
                 setReady(true);
                 request = requestAnimationFrame(tick);
@@ -117,7 +139,8 @@ function SpriteCanvas({
         mobileView?.addEventListener("change", loadSheet);
         return () => {
             generation++;
-            cancelAnimationFrame(request);
+            cancelTick();
+            wakeForCue.current = null;
             mobileView?.removeEventListener("change", loadSheet);
         };
     }, [name, mobileName, playing, idlePauseMs]);

@@ -558,7 +558,7 @@ html[data-ui-theme="light"] .web2d {
 
 .web2d-end__inner {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     align-items: center;
     gap: 18px;
     padding-block: 12px max(20px, env(safe-area-inset-bottom));
@@ -573,7 +573,6 @@ html[data-ui-theme="light"] .web2d {
 .web2d-end__social a { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--scene-line); border-radius: 10px; background: var(--scene-card); }
 .web2d-end__social a:hover { background: var(--scene-card-hover); }
 .web2d-end__social svg { width: 16px; height: 16px; }
-.web2d-end__tools { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
 .web2d .web2d-end__assistant {
     display: none;
     align-items: center;
@@ -646,7 +645,8 @@ body:has(.web3d-view-layer--2d.is-active):has(.pwa-install-banner) .banmao-ai-la
     .web2d-route > svg { display: none; }
 
     .web2d-end__inner { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
-    .web2d-end__contract, .web2d-end__tools { grid-column: 1 / -1; }
+    .web2d-end__contract, .web2d-end__assistant { grid-column: 1 / -1; }
+    .web2d-end__assistant { justify-self: start; }
     body[data-banmao-ai-enabled="true"] .web2d .web2d-end__assistant { display: inline-flex; }
     body:has(.web3d-view-layer--2d.is-active) .banmao-ai-launcher { display: none; }
 }

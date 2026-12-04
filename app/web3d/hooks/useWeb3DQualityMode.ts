@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { readLocalPreference, saveLocalPreference } from "../../../lib/localPreferences";
 import {
     getWeb3DQualityConfig,
     type Web3DQualityConfig,
@@ -70,10 +71,9 @@ function detectInitialQuality(reducedMotion: boolean, lowPower: boolean): Web3DQ
     return "high";
 }
 
-function readSavedPreference(): Web3DQualityPreference {
-    if (typeof window === "undefined") return "medium";
-    const saved = window.localStorage.getItem(STORAGE_KEY);
-    return saved === "low" || saved === "medium" || saved === "high" || saved === "auto" ? saved : "medium";
+function readSavedPreference(): Web3DQualityPreference | null {
+    const saved = readLocalPreference(STORAGE_KEY);
+    return saved === "low" || saved === "medium" || saved === "high" || saved === "auto" ? saved : null;
 }
 
 export function useWeb3DQualityMode(): Web3DQualityState {
@@ -81,12 +81,13 @@ export function useWeb3DQualityMode(): Web3DQualityState {
     // the 2D/3D view layer to flicker on every page load.
     const [quality, setQuality] = useState<Web3DQualityMode>(() => {
         if (typeof window === "undefined") return "medium";
-        const pref = readSavedPreference();
+        const pref = readSavedPreference() ?? "medium";
         const rm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         const lp = detectLowPowerDevice();
         return pref === "auto" ? detectInitialQuality(rm, lp) : pref;
     });
-    const [preference, setPreferenceState] = useState<Web3DQualityPreference>(() => readSavedPreference());
+    const [preference, setPreferenceState] = useState<Web3DQualityPreference>(() => readSavedPreference() ?? "medium");
+    const sessionPreference = useRef<Web3DQualityPreference | null>(null);
     const [reducedMotion, setReducedMotion] = useState(() =>
         typeof window !== "undefined" ? window.matchMedia("(prefers-reduced-motion: reduce)").matches : false,
     );
@@ -96,7 +97,7 @@ export function useWeb3DQualityMode(): Web3DQualityState {
     const applyDetection = useCallback(() => {
         const shouldReduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         const lowPower = detectLowPowerDevice();
-        const savedPreference = readSavedPreference();
+        const savedPreference = sessionPreference.current ?? readSavedPreference() ?? "medium";
         const autoQuality = detectInitialQuality(shouldReduceMotion, lowPower);
 
         setPreferenceState(savedPreference);
@@ -132,18 +133,18 @@ export function useWeb3DQualityMode(): Web3DQualityState {
     const setPreference = useCallback((nextPreference: Web3DQualityPreference) => {
         if (typeof window === "undefined") return;
 
-        const currentPref = window.localStorage.getItem(STORAGE_KEY) ?? "medium";
-        const nextPrefStr = nextPreference === "auto" ? "auto" : nextPreference;
-
-        if (nextPrefStr === currentPref) return;
+        const currentPref = sessionPreference.current ?? readSavedPreference() ?? "medium";
+        if (nextPreference === currentPref) return;
 
         // Persist every explicit choice, including Auto, so the latest
         // user preference is restored consistently on future visits.
-        window.localStorage.setItem(STORAGE_KEY, nextPreference);
-
-        // Reload the page so the new quality setting takes full effect
-        window.location.reload();
-    }, []);
+        if (saveLocalPreference(STORAGE_KEY, nextPreference)) {
+            window.location.reload();
+        } else {
+            sessionPreference.current = nextPreference;
+            applyDetection();
+        }
+    }, [applyDetection]);
 
     const config = useMemo(() => getWeb3DQualityConfig(quality), [quality]);
 

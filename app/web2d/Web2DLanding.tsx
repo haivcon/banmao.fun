@@ -4,7 +4,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { Box, MessageCircleMore } from "lucide-react";
 import { useRef, useState, type KeyboardEvent } from "react";
-import { HomeShare } from "../../components/sharing/ShareProject";
 import { aiText } from "../../lib/ai/client/i18n";
 import { requestAIChatOpen } from "../../lib/ai/client/openContract";
 import ThemeToggle from "../components/theme/ThemeToggle";
@@ -263,18 +262,15 @@ export function Web2DLanding({
                             </a>
                         ))}
                     </nav>
-                    <div className="web2d-end__tools">
-                        {active && <HomeShare language={lang} inline />}
-                        <button
-                            type="button"
-                            className="web2d-end__assistant"
-                            aria-haspopup="dialog"
-                            aria-label={aiText(lang, "ask")}
-                            onClick={() => requestAIChatOpen(window)}
-                        >
-                            <MessageCircleMore aria-hidden="true" /> BANMAO AI
-                        </button>
-                    </div>
+                    <button
+                        type="button"
+                        className="web2d-end__assistant"
+                        aria-haspopup="dialog"
+                        aria-label={aiText(lang, "ask")}
+                        onClick={() => requestAIChatOpen(window)}
+                    >
+                        <MessageCircleMore aria-hidden="true" /> BANMAO AI
+                    </button>
                     <details className="web2d-end__contract">
                         <summary>{scene.contract}</summary>
                         <code>{CONTRACT_ADDRESS}</code>
