@@ -3,12 +3,11 @@
 import { usePathname } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import { Share2, X } from "lucide-react";
-import type { Language } from "../../lib/landingI18n";
 import { formatShareText, getShareIntroduction, getShareUrl, getSharingPath, sharingPages, type SharingPath } from "../../lib/sharing/content";
 import { shareCopies } from "../../lib/sharing/labels";
 import styles from "./ShareProject.module.css";
 
-function ShareControl({ path, language = "en", inline = false }: { path: SharingPath; language?: Language; inline?: boolean }) {
+function ShareControl({ path }: { path: Exclude<SharingPath, "/"> }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const textArea = useRef<HTMLTextAreaElement>(null);
@@ -18,9 +17,8 @@ function ShareControl({ path, language = "en", inline = false }: { path: Sharing
   const [canShare, setCanShare] = useState(false);
   const id = useId();
   const url = getShareUrl(path);
-  const copyLabels = shareCopies[language];
-  const isHome = path === "/";
-  const introduction = draft ?? (isHome ? copyLabels.homeIntroduction : getShareIntroduction(path));
+  const copyLabels = shareCopies.en;
+  const introduction = draft ?? getShareIntroduction(path);
 
   async function copy(withIntroduction: boolean) {
     setBusy(true);
@@ -39,7 +37,7 @@ function ShareControl({ path, language = "en", inline = false }: { path: Sharing
   async function share() {
     setBusy(true);
     try {
-      const title = isHome ? copyLabels.homeIntroduction.split("\n")[0] : sharingPages[path].title;
+      const title = sharingPages[path].title;
       await navigator.share({ title, text: introduction.trim(), url });
       setStatus(copyLabels.shared);
     } catch (error) {
@@ -49,7 +47,7 @@ function ShareControl({ path, language = "en", inline = false }: { path: Sharing
     }
   }
 
-  return <div className={inline ? `${styles.root} ${styles.inline}` : styles.root} lang={language}>
+  return <div className={styles.root} lang="en">
     <button ref={trigger} className={styles.trigger} type="button" aria-haspopup="dialog" onClick={() => {
       setStatus("");
       setCanShare(typeof navigator.share === "function");
@@ -57,7 +55,7 @@ function ShareControl({ path, language = "en", inline = false }: { path: Sharing
     }}><Share2 size={16} aria-hidden="true" />{copyLabels.trigger}</button>
     <dialog ref={dialog} className={styles.dialog} aria-labelledby={`${id}-title`} aria-describedby={`${id}-help`} onClose={() => trigger.current?.focus()}>
       <div className={styles.heading}>
-        <h2 id={`${id}-title`}>{isHome ? copyLabels.title : "Share this project"}</h2>
+        <h2 id={`${id}-title`}>Share this project</h2>
         <button type="button" className={styles.close} aria-label={copyLabels.close} onClick={() => dialog.current?.close()}><X size={20} aria-hidden="true" /></button>
       </div>
       <p id={`${id}-help`}>{copyLabels.help}</p>
@@ -74,10 +72,6 @@ function ShareControl({ path, language = "en", inline = false }: { path: Sharing
       <small>{copyLabels.note}</small>
     </dialog>
   </div>;
-}
-
-export function HomeShare({ language, inline }: { language: Language; inline?: boolean }) {
-  return <ShareControl path="/" language={language} inline={inline} />;
 }
 
 export default function ShareProject() {

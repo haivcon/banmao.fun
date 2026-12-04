@@ -8,6 +8,7 @@ import { fetchWithOneRetry } from "../../../lib/ai/client/recovery";
 import { retrieveSessionMemory } from "../../../lib/ai/client/memoryRetrieval";
 import { AI_CROSS_SESSION_MEMORY_TOKEN_BUDGET, AI_CURRENT_HISTORY_TOKEN_BUDGET } from "../../../lib/ai/client/tokenBudget";
 import { aiText, normalizeAILocale, type AILocale, type AIHealth } from "../../../lib/ai/client/i18n";
+import { readLocalPreference } from "../../../lib/localPreferences";
 import { createAILanguageSubscriber, readAILanguage } from "../../../lib/ai/client/locale";
 import { subscribeAIChatOpen } from "../../../lib/ai/client/openContract";
 import {
@@ -175,7 +176,7 @@ export default function AIChatProvider({ children }: { children?: ReactNode }) {
     }
   }, [refreshSessions, restore]);
 
-  useEffect(() => createAILanguageSubscriber({ events: window, read: () => readAILanguage(localStorage, document.documentElement.lang, navigator.language), onChange: setLanguage }), []);
+  useEffect(() => createAILanguageSubscriber({ events: window, read: () => readAILanguage({ getItem: readLocalPreference }, document.documentElement.lang, navigator.language), onChange: setLanguage }), []);
   useEffect(() => {
     let cancelled = false;
     const onInvalidation = (event: MessageEvent<SessionInvalidation> | StorageEvent) => {
@@ -193,7 +194,7 @@ export default function AIChatProvider({ children }: { children?: ReactNode }) {
     try { channel.current = new BroadcastChannel(CHANNEL_NAME); channel.current.onmessage = onInvalidation; } catch { /* storage event fallback below */ }
     window.addEventListener("storage", onInvalidation as EventListener);
     (async () => {
-      let enabled = localStorage.getItem(AI_PERSISTENCE_ENABLED_KEY) === "true";
+      let enabled = readLocalPreference(AI_PERSISTENCE_ENABLED_KEY) === "true";
       let adapter = createMemoryPersistenceAdapter();
       if (enabled) {
         try { adapter = await createIndexedDBPersistenceAdapter(); }
