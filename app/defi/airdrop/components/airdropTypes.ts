@@ -1,5 +1,5 @@
 // Shared types, constants, and utilities for Airdrop components
-import { isAddress } from "viem";
+import { isAddress, parseAbi } from "viem";
 
 // ===================== CONSTANTS =====================
 export const BANMAO_TOKEN = "0x16d91d1615fc55b76d5f92365bd60c069b46ef78" as `0x${string}`;
@@ -62,10 +62,12 @@ export const ERC20_ABI = [
     { name: "allowance", type: "function" as const, inputs: [{ name: "owner", type: "address" }, { name: "spender", type: "address" }], outputs: [{ type: "uint256" }] },
 ] as const;
 
-export const BATCH_ABI = [
-    { name: "batchTransferEqual", type: "function" as const, inputs: [{ name: "token", type: "address" }, { name: "recipients", type: "address[]" }, { name: "amount", type: "uint256" }], outputs: [] },
-    { name: "batchTransfer", type: "function" as const, inputs: [{ name: "token", type: "address" }, { name: "recipients", type: "address[]" }, { name: "amounts", type: "uint256[]" }], outputs: [] },
-] as const;
+export const BATCH_ABI = parseAbi([
+    "function batchTransferEqual(address token, address[] recipients, uint256 amount)",
+    "function batchTransfer(address token, address[] recipients, uint256[] amounts)",
+    "event BatchAirdrop(address indexed sender, address indexed token, uint256 recipientCount, uint256 totalAmount)",
+    "event TransferSkipped(address indexed sender, address indexed recipient, uint256 amount, string reason)",
+]);
 
 // ===================== TYPES =====================
 export interface AirdropTemplate {
@@ -99,6 +101,7 @@ export interface SendResult {
     amount: string;
     success: boolean;
     txHash?: string;
+    unconfirmed?: boolean;
     error?: string;
 }
 

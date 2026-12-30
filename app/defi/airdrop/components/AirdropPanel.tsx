@@ -3,16 +3,16 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import Image from "next/image";
 import { useAccount, useWriteContract, useBalance, useReadContract, usePublicClient } from "wagmi";
-import { parseUnits, isAddress, formatUnits } from "viem";
+import { type Address, type Hash, erc20Abi, maxUint256, parseUnits, isAddress, formatUnits } from "viem";
 import AIcon from "./AirdropIcons";
 import confetti from "canvas-confetti";
 import GasOracleWidget from "./GasOracle";
 import ProgressDashboard from "./ProgressDashboard";
-import { useAutoResume } from "../hooks/useAutoResume";
+import { AIRDROP_CONTRACT, type RecipientEntry, type SendResult } from "./airdropTypes";
+import { batchResults, prepareBatch, unconfirmedResults } from "./batchTransfer";
 
 // ===================== CONSTANTS =====================
 const BANMAO_TOKEN = "0x16d91d1615fc55b76d5f92365bd60c069b46ef78" as `0x${string}`;
-const AIRDROP_CONTRACT = "0xf2d471711D24646b2C50E1F74a063caA7a6863a0" as `0x${string}`;
 const XLAYER_EXPLORER = "https://web3.okx.com/explorer/x-layer";
 const GAS_PER_TRANSFER = 65000; // gas for single ERC20 transfer
 const GAS_PER_BATCH_RECIPIENT = 45000; // gas per recipient in batch contract
@@ -34,59 +34,6 @@ const MAX_RETRIES = 3;
 const MAX_BATCH_SIZE = 200; // OKX Wallet limit: can't decode calldata > ~200 recipients
 const BATCH_SIZE_OPTIONS = [25, 50, 100, 150, 200] as const;
 const STORAGE_CONFIG = "banmao_airdrop_config";
-
-const ERC20_ABI = [
-    {
-        name: "transfer",
-        type: "function",
-        inputs: [
-            { name: "to", type: "address" },
-            { name: "amount", type: "uint256" },
-        ],
-        outputs: [{ type: "bool" }],
-    },
-    {
-        name: "approve",
-        type: "function",
-        inputs: [
-            { name: "spender", type: "address" },
-            { name: "amount", type: "uint256" },
-        ],
-        outputs: [{ type: "bool" }],
-    },
-    {
-        name: "allowance",
-        type: "function",
-        inputs: [
-            { name: "owner", type: "address" },
-            { name: "spender", type: "address" },
-        ],
-        outputs: [{ type: "uint256" }],
-    },
-] as const;
-
-const BATCH_ABI = [
-    {
-        name: "batchTransferEqual",
-        type: "function",
-        inputs: [
-            { name: "token", type: "address" },
-            { name: "recipients", type: "address[]" },
-            { name: "amount", type: "uint256" },
-        ],
-        outputs: [],
-    },
-    {
-        name: "batchTransfer",
-        type: "function",
-        inputs: [
-            { name: "token", type: "address" },
-            { name: "recipients", type: "address[]" },
-            { name: "amounts", type: "uint256[]" },
-        ],
-        outputs: [],
-    },
-] as const;
 
 // ===================== ERROR I18N =====================
 const ERROR_PATTERNS: [RegExp, string][] = [
@@ -159,13 +106,6 @@ interface ScannedWallet {
     balances: { OKB: string; USDT: string; BANMAO?: string };
     hasBalance: boolean;
 }
-interface SendResult {
-    address: string;
-    amount: string;
-    success: boolean;
-    txHash?: string;
-    error?: string;
-}
 interface HistoryEntry {
     id: string;
     timestamp: number;
@@ -180,10 +120,6 @@ interface AddressGroup {
     name: string;
     addresses: string[];
     createdAt: number;
-}
-interface RecipientEntry {
-    address: string;
-    amount: string;
 }
 interface AirdropPanelProps {
     t: (key: string) => string;
@@ -244,7 +180,7 @@ function parseCSVContent(text: string): { address: string; amount?: string }[] {
 
 function generateResultCSV(results: SendResult[]): string {
     return "Address,Amount,Status,TxHash,Error\n" + results.map(r =>
-        `${r.address},${r.amount},${r.success ? "Success" : "Failed"},${r.txHash || ""},${r.error || ""}`
+        `${r.address},${r.amount},${r.success ? "Success" : r.unconfirmed ? "Unconfirmed" : "Failed"},${r.txHash || ""},${r.error || ""}`
     ).join("\n");
 }
 
@@ -300,7 +236,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
     const [currentCsvFile, setCurrentCsvFile] = useState<{name: string, size: string} | null>(null);
 
     const [batchSizeConfig, setBatchSizeConfig] = useState(() => {
-        try { const v = JSON.parse(localStorage.getItem(STORAGE_CONFIG) || "{}").batchSize; return typeof v === 'number' ? Math.min(v, MAX_BATCH_SIZE) : MAX_BATCH_SIZE; } catch { return MAX_BATCH_SIZE; }
+        try { const v = JSON.parse(localStorage.getItem(STORAGE_CONFIG) || "{}").batchSize; return Number.isInteger(v) && v > 0 ? Math.min(v, MAX_BATCH_SIZE) : MAX_BATCH_SIZE; } catch { return MAX_BATCH_SIZE; }
     });
     const [resultFilter, setResultFilter] = useState<"all" | "success" | "failed">("all");
     const [customAmounts, setCustomAmounts] = useState<Map<string, string>>(() => { try { return new Map(Object.entries(saved.current?.customAmounts || {})); } catch { return new Map(); } });
@@ -372,7 +308,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
     const [newTemplateName, setNewTemplateName] = useState("");
     // Flagged address prompt — uses direct DOM to bypass React render issues in async loops
     // Supports MULTI-SELECT: user can check multiple addresses and delete them all at once
-    // Returns: single address string, "AUTO", comma-separated multi addresses ("MULTI:0x...,0x..."), or null
+    // Returns: single address string, comma-separated multi addresses ("MULTI:0x...,0x..."), or null
     const askFlaggedAddress = (batchSize: number, labels: Record<string, string>, batchAddrs?: string[]): Promise<string | null> => {
         return new Promise((resolve) => {
             document.getElementById("okx-flag-overlay")?.remove();
@@ -414,7 +350,6 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                     </div>
                     <div style="display:flex;gap:10px;flex-wrap:wrap;">
                         <button id="okx-flag-cancel" style="flex:1;min-width:90px;padding:11px 0;background:#333;border:1px solid #555;border-radius:10px;color:#aaa;font-size:14px;cursor:pointer;font-weight:600;">❌ ${labels.stop}</button>
-                        <button id="okx-flag-auto" style="flex:1;min-width:90px;padding:11px 0;background:linear-gradient(135deg,#0f7b6c,#4ecdc4);border:none;border-radius:10px;color:#fff;font-size:14px;cursor:pointer;font-weight:700;">🔍 ${labels.autoDetect}</button>
                         <button id="okx-flag-submit" style="flex:1;min-width:90px;padding:11px 0;background:linear-gradient(135deg,#ff4444,#cc0000);border:none;border-radius:10px;color:#fff;font-size:14px;cursor:pointer;font-weight:700;">🚫 ${labels.remove} (<span id="okx-flag-del-count">0</span>)</button>
                     </div>
                 </div>
@@ -499,7 +434,6 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                 };
             });
             document.getElementById("okx-flag-cancel")!.onclick = () => { overlay.remove(); resolve(null); };
-            document.getElementById("okx-flag-auto")!.onclick = () => { overlay.remove(); resolve("AUTO"); };
             document.getElementById("okx-flag-submit")!.onclick = () => {
                 const inp = document.getElementById("okx-flag-input") as HTMLInputElement;
                 // Multi-select mode: if checkboxes are selected, return them all
@@ -699,7 +633,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
     // Batch mode: real-time allowance check
     const { data: currentAllowance, refetch: refetchAllowance } = useReadContract({
         address: tokenAddress as `0x${string}`,
-        abi: ERC20_ABI,
+        abi: erc20Abi,
         functionName: "allowance",
         args: address ? [address, AIRDROP_CONTRACT] : undefined,
         query: { enabled: !!address && !!tokenAddress },
@@ -832,7 +766,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
         try {
             const prog = JSON.parse(localStorage.getItem(STORAGE_PROGRESS) || "null");
             if (prog && prog.results && prog.entries && prog.entries.length > 0) {
-                const successAddrs = new Set(prog.results.filter((r: SendResult) => r.success).map((r: SendResult) => r.address.toLowerCase()));
+                const successAddrs = new Set(prog.results.filter((r: SendResult) => r.success || r.unconfirmed).map((r: SendResult) => r.address.toLowerCase()));
                 const remaining = prog.entries.filter((e: RecipientEntry) => !successAddrs.has(e.address.toLowerCase()));
                 if (remaining.length > 0) {
                     setResumeData(prog);
@@ -915,13 +849,13 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
         showToast(`🗑️ ${addr.slice(0, 8)}...${addr.slice(-4)} — ${t("autoRemoved")}`);
     };
 
-    // Gas estimation
+    // Preview only. Estimate the exact call after approval, before each signature.
     useEffect(() => {
         if (recipients.length > 0) {
             let gasUnits: number;
             if (sendMode === "batch") {
                 // Batch mode: base overhead + per-recipient cost, split into chunks
-                const chunks = Math.ceil(recipients.length / MAX_BATCH_SIZE);
+                const chunks = Math.ceil(recipients.length / batchSizeConfig);
                 const avgPerChunk = Math.ceil(recipients.length / chunks);
                 gasUnits = chunks * (GAS_BATCH_BASE + avgPerChunk * GAS_PER_BATCH_RECIPIENT);
             } else if (typeof sendMode === "number" && sendMode > 1) {
@@ -934,7 +868,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
             const cost = (gasUnits * GAS_PRICE_GWEI) / 1e9;
             setEstimatedGas(`~${cost.toFixed(8).replace(/0+$/, '').replace(/\.$/, '')} OKB`);
         } else setEstimatedGas("");
-    }, [recipients.length, sendMode]);
+    }, [recipients.length, sendMode, batchSizeConfig]);
 
     // -- Handlers --
     // Cursor for paginated XLayer scanning
@@ -1199,13 +1133,36 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
         }
     };
 
-    // Auto-retry helper with exponential backoff
+    const approveBatch = async (needed: bigint) => {
+        if (!publicClient || !address) throw new Error(t("errNetwork"));
+        const hash = await writeContractAsync({
+            address: tokenAddress as Address, account: address, chain: publicClient.chain, chainId: publicClient.chain.id,
+            abi: erc20Abi, functionName: "approve", args: [AIRDROP_CONTRACT, maxUint256],
+        });
+        const receipt = await publicClient.waitForTransactionReceipt({ hash });
+        if (receipt.status !== "success") throw new Error(t("errReverted"));
+        const allowance = await refetchAllowance();
+        if (allowance.isError || BigInt(allowance.data?.toString() || "0") < needed) throw new Error(t("batchNotApproved"));
+    };
+
+    // Auto-retry nonce errors only before a transaction hash is available.
     const sendWithRetry = async (entry: RecipientEntry, retries = MAX_RETRIES): Promise<SendResult> => {
         const wei = parseUnits(entry.amount || "0", tokenDecimals);
         for (let attempt = 0; attempt <= retries; attempt++) {
             try {
-                const hash = await writeContractAsync({ address: tokenAddress as `0x${string}`, abi: ERC20_ABI, functionName: "transfer", args: [entry.address as `0x${string}`, wei] } as any);
-                return { address: entry.address, amount: entry.amount, success: true, txHash: hash };
+                if (!publicClient || !address) throw new Error(t("errNetwork"));
+                const hash = await writeContractAsync({
+                    address: tokenAddress as Address, account: address, chain: publicClient.chain, chainId: publicClient.chain.id,
+                    abi: erc20Abi, functionName: "transfer", args: [entry.address as Address, wei],
+                });
+                try {
+                    const receipt = await publicClient.waitForTransactionReceipt({ hash });
+                    if (receipt.status === "reverted") return { ...entry, success: false, txHash: receipt.transactionHash, error: t("errReverted") };
+                    if (receipt.to?.toLowerCase() !== tokenAddress.toLowerCase()) return unconfirmedResults([entry], receipt.transactionHash, t)[0];
+                    return { ...entry, success: true, txHash: receipt.transactionHash };
+                } catch {
+                    return unconfirmedResults([entry], hash, t)[0];
+                }
             } catch (err: any) {
                 const msg = err?.shortMessage || err?.message || "Failed";
                 // Auto-detect OKX "Legal risk" flagged address
@@ -1228,7 +1185,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
     };
 
     // Execute
-    const executeAirdrop = async (retryEntries?: RecipientEntry[]) => {
+    const executeAirdrop = async (retryEntries?: RecipientEntry[], priorResults = sendResults) => {
         if (!isConnected || !address) return;
         const fresh = await refetchBalance();
         const freshBal = fresh.data ? parseFloat(formatUnits(fresh.data.value, fresh.data.decimals)) : 0;
@@ -1238,11 +1195,10 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
 
         // OKB gas check
         const gasUnits = sendMode === "batch"
-            ? (GAS_BATCH_BASE + entries.length * GAS_PER_BATCH_RECIPIENT) * Math.ceil(entries.length / MAX_BATCH_SIZE)
+            ? GAS_BATCH_BASE * Math.ceil(entries.length / batchSizeConfig) + entries.length * GAS_PER_BATCH_RECIPIENT
             : entries.length * GAS_PER_TRANSFER;
         const gasNeeded = (gasUnits * GAS_PRICE_GWEI) / 1e9;
         if (okbNum < gasNeeded) {
-            // Hard bypass: We only warn, and force execution. Viem Wagmi estimation will be bypassed below by supplying gas explicitly.
             showToast(`⚠ ${t("errInsufficientGas")} (${okbNum.toFixed(8)} < ${gasNeeded.toFixed(8)} OKB)`);
         }
 
@@ -1252,280 +1208,102 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
         // #2: Save progress for resume
         try { localStorage.setItem(STORAGE_PROGRESS, JSON.stringify({ entries, results: [], timestamp: Date.now() })); } catch {}
         if (!retryEntries) setSendResults([]);
-        const results: SendResult[] = retryEntries ? [...sendResults.filter(r => r.success)] : [];
+        const results: SendResult[] = retryEntries ? priorResults.filter(r => r.success || r.unconfirmed) : [];
+        const previousCount = results.length;
         let stopped = false;
 
         // ========== BATCH MODE (1 TX via smart contract) ==========
         if (sendMode === "batch") {
             setCurrentSendingAddress(t("batchApproving") || "Approving contract...");
             try {
-                // Step 1: Calculate totalWei precisely using BigInt
-                let totalWei = BigInt(0);
-                if (amountMode === "equal") {
-                    const perWei = parseUnits(amountPerWallet || "0", tokenDecimals);
-                    totalWei = perWei * BigInt(entries.length);
-                } else {
-                    for (const e of entries) {
-                        totalWei += parseUnits(e.amount || "0", tokenDecimals);
-                    }
-                }
-
+                if (!publicClient) throw new Error(t("errNetwork"));
+                const totalWei = entries.reduce((sum, e) => sum + parseUnits(e.amount || "0", tokenDecimals), 0n);
                 // Smart Approve: check reactive allowance (already approved from UI step)
                 const currentAllow = BigInt(currentAllowance?.toString() || "0");
                 if (currentAllow < totalWei) {
                     // Shouldn't reach here if user followed 2-step UI, but handle edge case
                     setCurrentSendingAddress(t("batchApproving") || "Approving contract...");
                     showToast(t("batchApprovePrompt") || "Please approve the contract...");
-                    await writeContractAsync({
-                        address: tokenAddress as `0x${string}`,
-                        abi: ERC20_ABI,
-                        functionName: "approve",
-                        args: [AIRDROP_CONTRACT, BigInt("0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff")],
-                        // Force bypass local estimate to let user wallet handle approval errors 
-                        gas: BigInt(60000) 
-                    } as any);
-                    await refetchAllowance();
+                    await approveBatch(totalWei);
                 } else {
                     showToast(t("batchAllowanceSufficient") || "Allowance verified ✓");
                 }
 
-                // Step 2: Send batch
-                setCurrentSendingAddress(t("batchSending") || "Sending batch transaction...");
-                setSendProgress(Math.floor(entries.length / 2));
-
-                // Split into chunks of MAX_BATCH_SIZE
-                for (let chunk = 0; chunk < entries.length; chunk += batchSizeConfig) {
-                    let batch = entries.slice(chunk, chunk + batchSizeConfig);
-                    // #5: Real-time balance check per batch
-                    const chunkNeeded = batch.reduce((s, e) => s + (parseFloat(e.amount) || (parseFloat(amountPerWallet) || 0)), 0);
-                    try {
-                        const freshBal2 = await refetchBalance();
-                        const curBal = freshBal2.data ? parseFloat(formatUnits(freshBal2.data.value, freshBal2.data.decimals)) : 0;
-                        if (curBal < chunkNeeded) {
-                            playAlert();
-                            showToast(`⚠️ ${t("airdropInsufficientBalance")}: ${formatNum(curBal)} < ${formatNum(chunkNeeded)}`);
-                            break;
-                        }
-                    } catch {}
-                    const isEqual = amountMode === "equal";
-                    let hash: string | null = null;
-                    let retries = 0;
-                    const MAX_FLAG_RETRIES = 20; // max flagged addresses to skip per chunk
-                    let consecutiveRejects = 0;
-
-                    while (!hash && retries < MAX_FLAG_RETRIES) {
+                const token = tokenAddress as Address;
+                const { gasLimit: blockGasLimit } = await publicClient.getBlock();
+                const excluded = new Set(blacklist);
+                const saveProgress = (pending: SendResult[] = []) => {
+                    saveStorage(STORAGE_PROGRESS, { entries, results: [...results, ...pending], timestamp: Date.now() });
+                };
+                for (let start = 0; start < entries.length; start += batchSizeConfig) {
+                    let remaining = entries.slice(start, start + batchSizeConfig);
+                    while (remaining.length) {
+                        setCurrentSendingAddress(t("batchSending"));
+                        const { batch, request } = await prepareBatch({
+                            account: address, token, entries: remaining, decimals: tokenDecimals,
+                            equal: amountMode === "equal", blockGasLimit,
+                            // Narrow the ABI overload so viem checks each argument tuple.
+                            estimate: request => request.functionName === "batchTransferEqual"
+                                ? publicClient.estimateContractGas(request)
+                                : publicClient.estimateContractGas(request),
+                        });
+                        let hash: Hash;
                         try {
-                            const addrs = batch.map(e => e.address as `0x${string}`);
-                            if (isEqual) {
-                                const amtWei = parseUnits(amountPerWallet || "0", tokenDecimals);
-                                hash = await writeContractAsync({
-                                    address: AIRDROP_CONTRACT,
-                                    abi: BATCH_ABI,
-                                    functionName: "batchTransferEqual",
-                                    args: [tokenAddress as `0x${string}`, addrs, amtWei],
-                                    gas: BigInt(GAS_BATCH_BASE + addrs.length * GAS_PER_BATCH_RECIPIENT),
-                                } as any);
-                            } else {
-                                const amts = batch.map(e => parseUnits(e.amount || "0", tokenDecimals));
-                                hash = await writeContractAsync({
-                                    address: AIRDROP_CONTRACT,
-                                    abi: BATCH_ABI,
-                                    functionName: "batchTransfer",
-                                    args: [tokenAddress as `0x${string}`, addrs, amts],
-                                    gas: BigInt(GAS_BATCH_BASE + addrs.length * GAS_PER_BATCH_RECIPIENT),
-                                } as any);
-                            }
-                        } catch (batchErr: any) {
-                            const errMsg = batchErr?.shortMessage || batchErr?.message || "";
-                            const errDetails = batchErr?.details || batchErr?.cause?.message || batchErr?.cause?.shortMessage || batchErr?.cause?.details || batchErr?.info?.error?.message || "";
-                            const allErrText = errMsg + " " + errDetails;
-                            console.log("[Airdrop] errMsg:", errMsg, "| errDetails:", errDetails);
-                            // Auto-detect OKX "Legal risk" flagged addresses — multiple patterns
-                            const flagPatterns = [
-                                /(?:legal\s*risk|risk\s*associated)[\s\S]*?(0x[a-fA-F0-9]{40})/i,
-                                /receiving\s*address\s*\(?(0x[a-fA-F0-9]{40})\)?/i,
-                                /Unable\s*to\s*initiate[\s\S]*?(0x[a-fA-F0-9]{40})/i,
-                            ];
-                            let flaggedAddr: string | null = null;
-                            for (const pattern of flagPatterns) {
-                                const m = allErrText.match(pattern);
-                                if (m) { flaggedAddr = m[1].toLowerCase(); break; }
-                            }
-                            const isLegalRisk = /legal\s*risk|risk\s*associated|unable\s*to\s*initiate/i.test(allErrText);
-                            const isUserReject = /rejected|denied/i.test(errMsg);
-
-                            // Strategy 1: Auto-detected flagged address from error
-                            if (flaggedAddr) {
-                                setBlacklist(prev => { const next = new Set(prev); next.add(flaggedAddr!); return next; });
-                                batch = batch.filter(e => e.address.toLowerCase() !== flaggedAddr);
-                                results.push({ address: flaggedAddr, amount: amountPerWallet || "0", success: false, error: `⚠️ OKX Legal Risk — ${t("autoBlacklisted") || "auto-blacklisted"}` });
-                                setSendResults([...results]);
-                                showToast(`🚫 ${flaggedAddr.slice(0, 8)}...${flaggedAddr.slice(-4)} — ${t("legalRiskDetected") || "Legal risk detected, auto-removed"}`);
-                                // Save blacklist to storage
-                                saveStorage(STORAGE_BLACKLIST, [...blacklist, flaggedAddr]);
-                                consecutiveRejects = 0;
-                                retries++;
-                                if (batch.length === 0) break;
-                                continue;
-                            }
-
-                            // Strategy 2: User rejected — show modal with paste OR auto-detect options
-                            if (isUserReject || isLegalRisk) {
-                                console.log("[Airdrop] STRATEGY 2: Showing modal (batch=" + batch.length + ")");
-                                playAlert(); // Sound notification for user attention
-                                const flagLabels = {
+                            const network = { chain: publicClient.chain, chainId: publicClient.chain.id };
+                            hash = request.functionName === "batchTransferEqual"
+                                ? await writeContractAsync({ ...request, ...network })
+                                : await writeContractAsync({ ...request, ...network });
+                        } catch (err) {
+                            // Wallet risk checks must never send real transfers as probes.
+                            const error = err as { shortMessage?: string; message?: string; details?: string; cause?: Error };
+                            const message = [error.shortMessage, error.details, error.cause?.message, error.message].join(" ");
+                            const match = message.match(/(?:legal\s*risk|risk\s*associated|receiving\s*address|unable\s*to\s*initiate)[\s\S]*?(0x[a-fA-F0-9]{40})/i);
+                            let flagged = match && batch.some(e => e.address.toLowerCase() === match[1].toLowerCase())
+                                ? [match[1].toLowerCase()] : [];
+                            if (!flagged.length && /legal\s*risk|risk\s*associated|unable\s*to\s*initiate|rejected|denied/i.test(message)) {
+                                playAlert();
+                                const input = await askFlaggedAddress(batch.length, {
                                     title: t("flagModalTitle"), desc: t("flagModalDesc"),
                                     batch: t("flagModalBatch"), addresses: t("flagModalAddresses"),
-                                    stop: t("flagModalStop"), autoDetect: t("flagModalAutoDetect"), remove: t("flagModalRemove"),
+                                    stop: t("flagModalStop"), remove: t("flagModalRemove"),
                                     search: t("searchWallet"), selectAll: t("flagSelectAll"), flagSelected: t("flagSelected"),
-                                };
-                                const userInput = await askFlaggedAddress(entries.length, flagLabels, entries.map(e => e.address));
-                                console.log("[Airdrop] Modal result:", userInput);
-
-                                // Option A-1: Multi-select mode — user checked multiple addresses via checkboxes
-                                if (userInput && userInput.startsWith("MULTI:")) {
-                                    const multiAddrs = userInput.slice(6).split(",").map(a => a.toLowerCase().trim()).filter(a => /^0x[a-fA-F0-9]{40}$/i.test(a));
-                                    if (multiAddrs.length > 0) {
-                                        const newBlacklist = new Set(blacklist);
-                                        try {
-                                            const stored: string[] = JSON.parse(localStorage.getItem(STORAGE_BLACKLIST) || "[]");
-                                            for (const addr of multiAddrs) {
-                                                newBlacklist.add(addr);
-                                                if (!stored.includes(addr)) stored.push(addr);
-                                                results.push({ address: addr, amount: amountPerWallet || "0", success: false, error: `⚠️ OKX Legal Risk — ${t("autoBlacklisted") || "auto-blacklisted"}` });
-                                            }
-                                            localStorage.setItem(STORAGE_BLACKLIST, JSON.stringify(stored));
-                                        } catch(e) {}
-                                        setBlacklist(newBlacklist);
-                                        const multiSet = new Set(multiAddrs);
-                                        batch = batch.filter(e => !multiSet.has(e.address.toLowerCase()));
-                                        setSendResults([...results]);
-                                        showToast(`🚫 ${t("multiDeletedCount") || "Removed"}: ${multiAddrs.length} ${t("airdropWallets") || "wallets"}`);
-                                        consecutiveRejects = 0;
-                                        retries++;
-                                        if (batch.length === 0) break;
-                                        continue;
-                                    }
-                                }
-
-                                // Option A-2: User pasted a specific single address
-                                if (userInput && userInput !== "AUTO" && !userInput.startsWith("MULTI:")) {
-                                    const addrMatch = userInput.match(/(0x[a-fA-F0-9]{40})/);
-                                    if (addrMatch) {
-                                        const pastedAddr = addrMatch[1].toLowerCase();
-                                        const inBatch = batch.some(e => e.address.toLowerCase() === pastedAddr);
-                                        if (inBatch) {
-                                            setBlacklist(prev => { const next = new Set(prev); next.add(pastedAddr); return next; });
-                                            try {
-                                                const stored = JSON.parse(localStorage.getItem(STORAGE_BLACKLIST) || "[]");
-                                                if (!stored.includes(pastedAddr)) stored.push(pastedAddr);
-                                                localStorage.setItem(STORAGE_BLACKLIST, JSON.stringify(stored));
-                                            } catch(e) {}
-                                            batch = batch.filter(e => e.address.toLowerCase() !== pastedAddr);
-                                            results.push({ address: pastedAddr, amount: amountPerWallet || "0", success: false, error: `⚠️ OKX Legal Risk — ${t("autoBlacklisted") || "auto-blacklisted"}` });
-                                            setSendResults([...results]);
-                                            showToast(`🚫 ${pastedAddr.slice(0, 8)}...${pastedAddr.slice(-4)} — ${t("autoRemoved")}`);
-                                            consecutiveRejects = 0;
-                                            retries++;
-                                            if (batch.length === 0) break;
-                                            continue;
-                                        } else {
-                                            showToast(`❌ ${t("addressNotInBatch")}`);
-                                        }
-                                    }
-                                }
-
-                                // Option B: Auto-detect via binary search
-                                if (userInput === "AUTO") {
-                                    showToast(`🔍 ${t("autoDetecting")}... (${batch.length} ${t("flagModalAddresses")})`);
-                                    // Binary search: recursively split batch until we find the single flagged address
-                                    const isolateFlagged = async (candidates: typeof batch): Promise<string | null> => {
-                                        if (candidates.length === 0) return null;
-                                        if (candidates.length === 1) return candidates[0].address.toLowerCase();
-                                        const mid = Math.ceil(candidates.length / 2);
-                                        const firstHalf = candidates.slice(0, mid);
-                                        const secondHalf = candidates.slice(mid);
-                                        // Try first half
-                                        try {
-                                            const addrs = firstHalf.map(e => e.address as `0x${string}`);
-                                            if (isEqual) {
-                                                const amtWei = parseUnits(amountPerWallet || "0", tokenDecimals);
-                                                await writeContractAsync({
-                                                    address: AIRDROP_CONTRACT, abi: BATCH_ABI,
-                                                    functionName: "batchTransferEqual",
-                                                    args: [tokenAddress as `0x${string}`, addrs, amtWei],
-                                                    gas: BigInt(GAS_BATCH_BASE + addrs.length * GAS_PER_BATCH_RECIPIENT),
-                                                } as any);
-                                            } else {
-                                                const amts = firstHalf.map(e => parseUnits(e.amount, tokenDecimals));
-                                                await writeContractAsync({
-                                                    address: AIRDROP_CONTRACT, abi: BATCH_ABI,
-                                                    functionName: "batchTransfer",
-                                                    args: [tokenAddress as `0x${string}`, addrs, amts],
-                                                    gas: BigInt(GAS_BATCH_BASE + addrs.length * GAS_PER_BATCH_RECIPIENT),
-                                                } as any);
-                                            }
-                                            // First half succeeded → flagged is in second half
-                                            showToast(`✅ ${t("firstHalfOK")} (${firstHalf.length}/${secondHalf.length})...`);
-                                            return await isolateFlagged(secondHalf);
-                                        } catch (e: any) {
-                                            const msg = e?.shortMessage || e?.message || "";
-                                            if (/rejected|denied/i.test(msg)) {
-                                                // First half rejected → flagged is in first half
-                                                showToast(`⚠️ ${t("flaggedInFirstHalf")} (${firstHalf.length})...`);
-                                                return await isolateFlagged(firstHalf);
-                                            }
-                                            // Other error → try second half
-                                            return await isolateFlagged(secondHalf);
-                                        }
-                                    };
-                                    const foundAddr = await isolateFlagged(batch);
-                                    if (foundAddr) {
-                                        setBlacklist(prev => { const next = new Set(prev); next.add(foundAddr); return next; });
-                                        try {
-                                            const stored = JSON.parse(localStorage.getItem(STORAGE_BLACKLIST) || "[]");
-                                            if (!stored.includes(foundAddr)) stored.push(foundAddr);
-                                            localStorage.setItem(STORAGE_BLACKLIST, JSON.stringify(stored));
-                                        } catch(e) {}
-                                        batch = batch.filter(e => e.address.toLowerCase() !== foundAddr);
-                                        results.push({ address: foundAddr, amount: amountPerWallet || "0", success: false, error: `⚠️ ${t("autoDetected")} — ${t("autoBlacklistedResult")}` });
-                                        setSendResults([...results]);
-                                        showToast(`🚫 ${t("autoDetected")}: ${foundAddr.slice(0, 8)}...${foundAddr.slice(-4)} — ${t("autoBlacklistedResult")}!`);
-                                        consecutiveRejects = 0;
-                                        retries++;
-                                        if (batch.length === 0) break;
-                                        continue;
-                                    }
-                                }
-
-                                // Option C: User cancelled → stop
-                                showToast(`⚠️ ${t("airdropStoppedByUser") || "Airdrop paused"}`);
-                                throw batchErr;
+                                }, batch.map(e => e.address));
+                                flagged = input?.match(/0x[a-fA-F0-9]{40}/g)?.map(a => a.toLowerCase()) ?? [];
                             }
-
-                            // Unknown error — retry once, then fail this chunk
-                            if (retries < 2) {
-                                retries++;
-                                await new Promise(r => setTimeout(r, 2000));
-                                continue;
+                            const removed = batch.filter(e => flagged.includes(e.address.toLowerCase()));
+                            if (!removed.length) throw err;
+                            for (const entry of removed) {
+                                excluded.add(entry.address.toLowerCase());
+                                results.push({ ...entry, success: false, error: t("autoBlacklisted") });
                             }
-                            for (const e of batch) {
-                                results.push({ address: e.address, amount: e.amount, success: false, error: translateError(errMsg, t) });
-                            }
+                            setBlacklist(new Set(excluded));
+                            saveStorage(STORAGE_BLACKLIST, [...excluded]);
+                            showToast(t("autoRemoved") + " (" + removed.length + ")");
+                            remaining = remaining.filter(e => !removed.includes(e));
                             setSendResults([...results]);
-                            showToast(`❌ ${t("batchChunkFailed") || "Batch chunk failed"} — ${batch.length} ${t("airdropWallets") || "wallets"}`);
-                            break;
+                            saveProgress();
+                            continue;
                         }
-                    }
 
-                    // Record results for successfully sent batch
-                    if (hash) {
-                        for (const e of batch) {
-                            results.push({ address: e.address, amount: e.amount, success: true, txHash: hash });
+                        // Never retry a broadcast transaction on RPC timeout or missing logs.
+                        const pending = unconfirmedResults(batch, hash, t);
+                        saveProgress(pending);
+                        setCurrentSendingAddress(t("waitingReceipt"));
+                        let settled: SendResult[];
+                        try {
+                            const receipt = await publicClient.waitForTransactionReceipt({ hash });
+                            settled = batchResults(receipt, batch, address, token, tokenDecimals, t);
+                        } catch {
+                            settled = pending;
                         }
+                        results.push(...settled);
+                        remaining = remaining.slice(batch.length);
+                        setSendResults([...results]);
+                        setSendProgress(results.length - previousCount);
+                        saveProgress();
+                        if (settled.some(r => r.unconfirmed)) throw new Error(t("batchChunkFailed"));
+                        if (!settled.some(r => r.success)) throw new Error(t("errReverted"));
                     }
-                    setSendResults([...results]);
-                    setSendProgress(Math.min(chunk + MAX_BATCH_SIZE, entries.length));
                 }
             } catch (err: any) {
                 const msg = err?.shortMessage || err?.message || "Batch failed";
@@ -1577,35 +1355,36 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
         try { localStorage.removeItem(STORAGE_PROGRESS); } catch {}
         const sc = results.filter(r => r.success).length;
         const ts = results.filter(r => r.success).reduce((s, r) => s + (parseFloat(r.amount) || 0), 0);
-        const he: HistoryEntry = { id: Date.now().toString(), timestamp: Date.now(), totalRecipients: entries.length, successCount: sc, failCount: results.filter(r => !r.success).length, totalSent: formatNum(ts), amountPerWallet: amountMode === "equal" ? amountPerWallet : "custom", results };
+        const he: HistoryEntry = { id: Date.now().toString(), timestamp: Date.now(), totalRecipients: results.length, successCount: sc, failCount: results.filter(r => !r.success && !r.unconfirmed).length, totalSent: formatNum(ts), amountPerWallet: amountMode === "equal" ? amountPerWallet : "custom", results };
         const uh = [he, ...history].slice(0, 50); setHistory(uh); saveStorage(STORAGE_HISTORY, uh);
         localStorage.removeItem("banmao_airdrop_temp");
-        if (sc > 0) {
+        if (results.slice(previousCount).some(r => r.success)) {
             playSuccess();
             confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 }, colors: ["#f97316", "#a855f7", "#22c55e", "#3b82f6"] });
             // Save to backend for leaderboard
             try {
                 // Group results by txHash for accurate per-TX counts
-                const txMap = new Map<string, { count: number; amount: number; failed: number }>();
-                for (const r of results) {
-                    if (r.txHash) {
-                        const existing = txMap.get(r.txHash) || { count: 0, amount: 0, failed: 0 };
+                const txMap = new Map<string, { count: number; amount: bigint; failed: number }>();
+                for (const r of results.slice(previousCount)) {
+                    if (r.txHash && !r.unconfirmed) {
+                        const existing = txMap.get(r.txHash) || { count: 0, amount: 0n, failed: 0 };
                         if (r.success) {
                             existing.count++;
-                            existing.amount += parseFloat(r.amount) || 0;
+                            existing.amount += parseUnits(r.amount || "0", tokenDecimals);
                         } else {
                             existing.failed++;
                         }
                         txMap.set(r.txHash, existing);
                     }
                 }
-                const txBreakdown = Array.from(txMap.entries()).map(([hash, data]) => ({
+                const txBreakdown = Array.from(txMap.entries()).filter(([, data]) => data.count > 0).map(([hash, data]) => ({
                     txHash: hash,
                     recipientCount: data.count + data.failed,
                     successCount: data.count,
                     failedCount: data.failed,
-                    totalAmount: String(BigInt(Math.floor(data.amount * 1e18))),
+                    totalAmount: data.amount.toString(),
                 }));
+                if (!txBreakdown.length) return;
                 fetch("/api/airdrop-records", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
@@ -1638,11 +1417,10 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
         } else playError();
     };
 
+    const retryable = sendResults.filter(r => !r.success && !r.unconfirmed && !blacklist.has(r.address.toLowerCase()));
     const retryFailed = () => {
-        // Filter out blacklisted addresses from retry list — ensures deleted wallets never come back
-        const f = sendResults.filter(r => !r.success && !blacklist.has(r.address.toLowerCase()));
-        if (f.length) {
-            executeAirdrop(f.map(r => ({ address: r.address, amount: r.amount })));
+        if (retryable.length) {
+            executeAirdrop(retryable.map(r => ({ address: r.address, amount: r.amount })));
         } else {
             showToast(t("retryAllBlacklisted") || "All failed addresses are blacklisted. Nothing to retry.");
         }
@@ -1650,9 +1428,9 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
     const exportResults = () => { playClick(); downloadFile(generateResultCSV(sendResults), `banmao_airdrop_${Date.now()}.csv`); showToast("CSV exported!"); };
     const shareResults = () => {
         playClick();
-        const sc = sendResults.filter(r => r.success).length, fc = sendResults.filter(r => !r.success).length;
+        const sc = sendResults.filter(r => r.success).length, fc = sendResults.filter(r => !r.success && !r.unconfirmed).length;
         const ts = sendResults.filter(r => r.success).reduce((s, r) => s + (parseFloat(r.amount) || 0), 0);
-        const txHashes = sendResults.filter(r => r.success && r.txHash).map(r => r.txHash!);
+        const txHashes = [...new Set(sendResults.filter(r => r.success && r.txHash).map(r => r.txHash!))];
         const dateStr = new Date().toLocaleString();
         const modeStr = sendMode === "batch" ? "Batch 1TX" : `x${sendMode}`;
 
@@ -2352,15 +2130,15 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
             </div>
             <button onClick={() => {
                 playClick();
-                const successAddrs = new Set(resumeData.results.filter(r => r.success).map(r => r.address.toLowerCase()));
+                const successAddrs = new Set(resumeData.results.filter(r => r.success || r.unconfirmed).map(r => r.address.toLowerCase()));
                 const remaining = resumeData.entries.filter(e => !successAddrs.has(e.address.toLowerCase()));
-                setSendResults(resumeData.results.filter(r => r.success));
+                setSendResults(resumeData.results.filter(r => r.success || r.unconfirmed));
                 setShowResumePrompt(false);
-                executeAirdrop(remaining);
+                executeAirdrop(remaining, resumeData.results);
             }} style={{
                 padding: "8px 16px", borderRadius: 8, border: "none", cursor: "pointer",
                 background: "linear-gradient(135deg, #f97316, #a855f7)", color: "#fff", fontWeight: 700, fontSize: 13,
-            }}>{t("resumeAirdrop") || "Resume"} ({resumeData.entries.length - resumeData.results.filter(r => r.success).length})</button>
+            }}>{t("resumeAirdrop") || "Resume"} ({resumeData.entries.length - resumeData.results.filter(r => r.success || r.unconfirmed).length})</button>
             <button onClick={() => { setShowResumePrompt(false); try { localStorage.removeItem(STORAGE_PROGRESS); } catch {} }} style={{
                 padding: "8px 12px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.15)",
                 background: "transparent", color: "#888", cursor: "pointer", fontSize: 12,
@@ -2542,7 +2320,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                         </div>
                     )}
                     <div className="mode-info-stats">
-                        <span className="mode-stat"><AIcon name="bolt" size={11} /> {t("modeTxCount") || "TX"}: {sendMode === "batch" ? Math.ceil(recipients.length / MAX_BATCH_SIZE) || 1 : sendMode === 1 ? recipients.length : Math.ceil(recipients.length / (sendMode as number))}</span>
+                        <span className="mode-stat"><AIcon name="bolt" size={11} /> {t("modeTxCount") || "TX"}: {sendMode === "batch" ? Math.ceil(recipients.length / batchSizeConfig) || 1 : sendMode === 1 ? recipients.length : Math.ceil(recipients.length / (sendMode as number))}</span>
                         <span className="mode-stat"><AIcon name="wallet" size={11} /> {t("modeConfirms") || "Confirms"}: {sendMode === "batch" ? 2 : sendMode === 1 ? recipients.length : Math.ceil(recipients.length / (sendMode as number))}</span>
                     </div>
                 </div>
@@ -2563,18 +2341,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                                             playClick();
                                             setBatchStep("approving");
                                             try {
-                                                const txHash = await writeContractAsync({
-                                                    address: tokenAddress as `0x${string}`,
-                                                    abi: ERC20_ABI,
-                                                    functionName: "approve",
-                                                    args: [AIRDROP_CONTRACT, BigInt("0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff")],
-                                                    gas: BigInt(60000) // Force Metamask popup
-                                                } as any);
-                                                // Wait for TX to be mined before refreshing allowance
-                                                if (publicClient && txHash) {
-                                                    await publicClient.waitForTransactionReceipt({ hash: txHash as `0x${string}` });
-                                                }
-                                                await refetchAllowance();
+                                                await approveBatch(neededWei);
                                                 playSuccess();
                                                 setBatchStep("approved");
                                                 showToast(t("batchApproveSuccess") || "Approved! Now click Send.");
@@ -2616,7 +2383,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
     // ---- SENDING ----
     if (step === "sending") {
         const pct = sendTotal > 0 ? Math.round((sendProgress / sendTotal) * 100) : 0;
-        const sc = sendResults.filter(r => r.success).length, fc = sendResults.filter(r => !r.success).length;
+        const sc = sendResults.filter(r => r.success).length, fc = sendResults.filter(r => !r.success && !r.unconfirmed).length;
         const elapsed = (Date.now() - sendStartTimeRef.current) / 1000;
         const speed = elapsed > 0 && sendProgress > 0 ? (sendProgress / elapsed).toFixed(1) : "—";
         const etaSeconds = sendProgress > 0 ? Math.round(((sendTotal - sendProgress) / (sendProgress / elapsed))) : 0;
@@ -2670,9 +2437,9 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                 <div className="airdrop-results-list">
                     {sendResults.slice(-10).reverse().map((r, i) => (
                         <div key={i} className={`airdrop-result-row ${r.success ? "success" : "error"}`}>
-                            <span className="airdrop-result-icon">{r.success ? <AIcon name="check" size={14} /> : <AIcon name="xCircle" size={14} />}</span>
+                            <span className="airdrop-result-icon">{r.unconfirmed ? "⏳" : r.success ? <AIcon name="check" size={14} /> : <AIcon name="xCircle" size={14} />}</span>
                             <span className="airdrop-result-full-addr">{r.address}</span>
-                            {r.success && r.txHash && <a href={`${XLAYER_EXPLORER}/tx/${r.txHash}`} target="_blank" rel="noopener noreferrer" className="airdrop-result-link"><AIcon name="link" size={12} /></a>}
+                            {r.txHash && <a href={`${XLAYER_EXPLORER}/tx/${r.txHash}`} target="_blank" rel="noopener noreferrer" className="airdrop-result-link"><AIcon name="link" size={12} /></a>}
                             {!r.success && <span className="airdrop-result-error">{r.error?.slice(0, 30)}</span>}
                         </div>
                     ))}
@@ -2683,8 +2450,10 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
 
     // ---- DONE ----
     if (step === "done") {
-        const sc = sendResults.filter(r => r.success).length, fc = sendResults.filter(r => !r.success).length;
+        const unconfirmed = sendResults.filter(r => r.unconfirmed).length;
+        const sc = sendResults.filter(r => r.success).length, fc = sendResults.filter(r => !r.success && !r.unconfirmed).length;
         const ts = sendResults.filter(r => r.success).reduce((s, r) => s + (parseFloat(r.amount) || 0), 0);
+        const hashes = [...new Set(sendResults.filter(r => r.success && r.txHash).map(r => r.txHash!))];
         return (
             <div className={`airdrop-panel ${sc > 0 ? "airdrop-confetti" : ""}`}>
                 {toastEl}
@@ -2692,8 +2461,9 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                 <div className="airdrop-panel-header"><h3 className="airdrop-panel-title">{sc > 0 ? <AIcon name="check" size={20} className="title-icon text-green" /> : <AIcon name="xCircle" size={20} className="title-icon text-red" />} {t("airdropResults")}</h3></div>
                 <div className="airdrop-done-summary">
                     <div className="airdrop-done-icon">{sc > 0 ? <AIcon name="check" size={48} className="text-green" /> : <AIcon name="xCircle" size={48} className="text-red" />}</div>
-                    <h4 className="airdrop-done-title">{sc > 0 ? t("airdropSuccess") : t("airdropFailed")}</h4>
+                    <h4 className="airdrop-done-title">{unconfirmed ? t("txUnconfirmed") : sc > 0 && !fc ? t("airdropSuccess") : sc > 0 ? t("airdropResults") : t("airdropFailed")}</h4>
                     <div className="airdrop-done-stats">
+                        {unconfirmed > 0 && <div className="airdrop-done-stat">⏳ {unconfirmed}</div>}
                         <div className="airdrop-done-stat"><span className="airdrop-done-stat-label"><AIcon name="check" size={13} /> {t("airdropSuccessful")}</span><span className="airdrop-done-stat-value success">{sc}</span></div>
                         {fc > 0 && <div className="airdrop-done-stat"><span className="airdrop-done-stat-label"><AIcon name="xCircle" size={13} /> {t("airdropFailedCount")}</span><span className="airdrop-done-stat-value error">{fc}</span></div>}
                         <div className="airdrop-done-stat"><span className="airdrop-done-stat-label"><AIcon name="coins" size={13} /> {t("airdropTotalSent")}</span><span className="airdrop-done-stat-value">{formatNum(ts)}</span></div>
@@ -2733,20 +2503,20 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                 <div className="airdrop-results-list full">
                     {(() => {
                         const q = recipientSearch.toLowerCase().trim();
-                        const byTab = resultFilter === "all" ? sendResults : resultFilter === "success" ? sendResults.filter(r => r.success) : sendResults.filter(r => !r.success);
+                        const byTab = resultFilter === "all" ? sendResults : resultFilter === "success" ? sendResults.filter(r => r.success) : sendResults.filter(r => !r.success && !r.unconfirmed);
                         const filtered = q ? byTab.filter(r => r.address.toLowerCase().includes(q)) : byTab;
                         return (
                             <>
                                 {filtered.map((r, i) => (
                                     <div key={i} className={`airdrop-result-card ${r.success ? "success" : "error"}`}>
                                         <div className="airdrop-result-card-top">
-                                            <span className="airdrop-result-icon">{r.success ? <AIcon name="check" size={14} /> : <AIcon name="xCircle" size={14} />}</span>
+                                            <span className="airdrop-result-icon">{r.unconfirmed ? "⏳" : r.success ? <AIcon name="check" size={14} /> : <AIcon name="xCircle" size={14} />}</span>
                                             <span className="airdrop-result-full-addr">{r.address}</span>
                                             <button className="airdrop-wallet-action-btn" title={t("airdropCopyAddress")} onClick={() => { copyText(r.address); showToast(t("airdropAddressCopied")); }}><AIcon name="copy" size={11} /></button>
                                         </div>
                                         <div className="airdrop-result-card-bottom">
                                             <span className="airdrop-result-amount">{r.amount} ${tokenSymbol}</span>
-                                            {r.success && r.txHash && (
+                                            {r.txHash && (
                                                 <div className="airdrop-result-tx-group">
                                                     <a href={`${XLAYER_EXPLORER}/tx/${r.txHash}`} target="_blank" rel="noopener noreferrer" className="airdrop-result-tx-link"><AIcon name="link" size={11} /> TX</a>
                                                     <button className="airdrop-wallet-action-btn" title={t("airdropCopyTxHash")} onClick={() => { copyText(r.txHash!); showToast(t("airdropTxCopied")); }}><AIcon name="copy" size={11} /></button>
@@ -2763,7 +2533,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                     })()}
                 </div>
                 <div className="airdrop-action-buttons">
-                    {fc > 0 && <button className="airdrop-action-btn retry" onClick={retryFailed} onMouseEnter={() => playHover()}><AIcon name="refresh" size={13} /> {t("airdropRetryFailed") || "Retry"} ({fc})</button>}
+                    {retryable.length > 0 && <button className="airdrop-action-btn retry" onClick={retryFailed} onMouseEnter={() => playHover()}><AIcon name="refresh" size={13} /> {t("airdropRetryFailed") || "Retry"} ({retryable.length})</button>}
                     <button className="airdrop-action-btn export" onClick={exportResults} onMouseEnter={() => playHover()}><AIcon name="download" size={13} /> {t("airdropExportCsv") || "Export"}</button>
                     <button className="airdrop-action-btn share" onClick={shareResults} onMouseEnter={() => playHover()}><AIcon name="share" size={13} /> {t("airdropShareResults") || "Share"}</button>
                 </div>
@@ -2779,12 +2549,12 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                             <div className="airdrop-receipt-row"><span>{t("receiptMode") || "Mode"}</span><span>{sendMode === "batch" ? "Batch 1TX" : `x${sendMode}`}</span></div>
                             <div className="airdrop-receipt-row"><span>Chain</span><span>XLayer (196)</span></div>
                             <div className="airdrop-receipt-row"><span>{t("receiptDate") || "Date"}</span><span>{new Date().toLocaleString()}</span></div>
-                            {sendResults.filter(r => r.success && r.txHash).slice(0, 5).map((r, i) => (
-                                <div key={i} className="airdrop-receipt-row"><span>TX #{i + 1}</span><a href={`${XLAYER_EXPLORER}/tx/${r.txHash}`} target="_blank" rel="noopener noreferrer" className="receipt-tx-link">{r.txHash!.slice(0, 10)}...{r.txHash!.slice(-6)}</a></div>
+                            {hashes.slice(0, 5).map((hash, i) => (
+                                <div key={i} className="airdrop-receipt-row"><span>TX #{i + 1}</span><a href={`${XLAYER_EXPLORER}/tx/${hash}`} target="_blank" rel="noopener noreferrer" className="receipt-tx-link">{hash.slice(0, 10)}...{hash.slice(-6)}</a></div>
                             ))}
                         </div>
                         <button className="airdrop-receipt-copy" onClick={() => {
-                            const txList = sendResults.filter(r => r.success && r.txHash).map(r => r.txHash).join('\n');
+                            const txList = hashes.join('\n');
                             const receipt = `🪂 ${t("receiptTitle") || "Airdrop Receipt"}\n━━━━━━━━━━━━━━━━\n${t("receiptSender") || "Sender"}: ${address}\nToken: $${tokenSymbol}\n${t("receiptTotalSent") || "Total"}: ${formatNum(ts)} $${tokenSymbol}\n${t("receiptRecipients") || "Recipients"}: ${sc} ${t("airdropWallets") || "wallets"}\n${t("receiptMode") || "Mode"}: ${sendMode === "batch" ? "Batch 1TX" : `x${sendMode}`}\nChain: XLayer\n${t("receiptDate") || "Date"}: ${new Date().toLocaleString()}\n\nTransactions:\n${txList}\n━━━━━━━━━━━━━━━━\n🐱 banmao.fun/defi/airdrop`;
                             copyText(receipt); showToast(t("airdropCopiedClipboard")); playClick();
                         }}><AIcon name="copy" size={12} /> {t("receiptCopy") || "Copy Receipt"}</button>
