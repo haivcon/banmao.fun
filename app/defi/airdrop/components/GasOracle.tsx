@@ -13,9 +13,9 @@ export default function GasOracleWidget({ t, compact = false }: GasOracleWidgetP
     const { gasPriceGwei, history, level, isLoading, lastUpdate, refresh } = useGasOracle();
 
     const levelColors = {
-        low: { bg: "rgba(34,197,94,0.12)", border: "rgba(34,197,94,0.3)", text: "#4ade80", label: "🟢" },
-        medium: { bg: "rgba(234,179,8,0.12)", border: "rgba(234,179,8,0.3)", text: "#fbbf24", label: "🟡" },
-        high: { bg: "rgba(239,68,68,0.12)", border: "rgba(239,68,68,0.3)", text: "#f87171", label: "🔴" },
+        low: { bg: "rgba(34,197,94,0.12)", border: "rgba(34,197,94,0.3)", text: "var(--drop-success,#4ade80)", label: "🟢" },
+        medium: { bg: "rgba(234,179,8,0.12)", border: "rgba(234,179,8,0.3)", text: "var(--drop-warning,#fbbf24)", label: "🟡" },
+        high: { bg: "rgba(239,68,68,0.12)", border: "rgba(239,68,68,0.3)", text: "var(--drop-danger,#f87171)", label: "🔴" },
     };
     const c = levelColors[level];
 
@@ -73,7 +73,7 @@ export default function GasOracleWidget({ t, compact = false }: GasOracleWidgetP
                 <span style={{ color: c.text, fontWeight: 700, fontFamily: "monospace" }}>
                     {isLoading ? "..." : `${gasPriceGwei.toFixed(3)}`}
                 </span>
-                <span style={{ color: "#888", fontSize: 10 }}>Gwei</span>
+                <span style={{ color: "var(--drop-muted,#888)", fontSize: 10 }}>Gwei</span>
                 {sparkline()}
             </div>
         );
@@ -92,9 +92,9 @@ export default function GasOracleWidget({ t, compact = false }: GasOracleWidgetP
                     <span style={{ color: c.text, fontWeight: 700, fontSize: 18, fontFamily: "monospace" }}>
                         {isLoading ? "..." : gasPriceGwei.toFixed(4)}
                     </span>
-                    <span style={{ color: "#888", fontSize: 12 }}>Gwei</span>
+                    <span style={{ color: "var(--drop-muted,#888)", fontSize: 12 }}>Gwei</span>
                 </div>
-                <div style={{ color: "#888", fontSize: 11 }}>
+                <div style={{ color: "var(--drop-muted,#888)", fontSize: 11 }}>
                     {level === "low" ? (t("gasLevelLow") || "✅ Good time to send") :
                      level === "high" ? (t("gasLevelHigh") || "⚠️ Consider waiting — gas is high") :
                      (t("gasLevelMedium") || "Gas is moderate")}
@@ -108,7 +108,7 @@ export default function GasOracleWidget({ t, compact = false }: GasOracleWidgetP
                 onClick={refresh}
                 style={{
                     background: "transparent", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 6,
-                    color: "#888", cursor: "pointer", padding: "4px 8px", fontSize: 11,
+                    color: "var(--drop-muted,#888)", cursor: "pointer", padding: "4px 8px", fontSize: 11,
                 }}
                 title={t("gasOracleRefresh") || "Refresh"}
             >

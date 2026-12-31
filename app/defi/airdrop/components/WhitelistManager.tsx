@@ -81,7 +81,7 @@ export default function WhitelistManager({ t, playClick, onWhitelistChange, whit
                     <textarea
                         value={input}
                         onChange={e => { setInput(e.target.value); parseAndSave(e.target.value); }}
-                        placeholder={t("whitelistPlaceholder") || "Paste whitelisted addresses, one per line...\n0x1234...abcd\n0x5678...efgh"}
+                        placeholder={t("whitelistPlaceholder") || "Paste whitelisted addresses, one per line...\n0x1111111111111111111111111111111111111111\n0x2222222222222222222222222222222222222222"}
                         rows={4}
                         style={{
                             width: "100%", padding: "10px", background: "rgba(0,0,0,0.3)",

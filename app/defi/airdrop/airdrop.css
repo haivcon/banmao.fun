@@ -4623,8 +4623,8 @@ html:has(.defi-airdrop-page) body::-webkit-scrollbar-thumb:hover {
 
 /* ===================== Comprehensive Light Mode Fixes ===================== */
 
-/* -- DEEP RESET: Force all text inside light page to be readable -- */
-.defi-airdrop-page.light * {
+/* Inherited colors for legacy panels. */
+.defi-airdrop-page.light {
     --light-text: #3a3545;
     --light-text-dim: #6a6575;
     --light-bg-card: rgba(60, 50, 40, 0.04);
@@ -4636,12 +4636,7 @@ html:has(.defi-airdrop-page) body::-webkit-scrollbar-thumb:hover {
 .defi-airdrop-page.light .airdrop-panel {
     color: #3a3545;
 }
-.defi-airdrop-page.light .airdrop-panel * {
-    color: #3a3545 !important;
-}
-.defi-airdrop-page.light .airdrop-side-panel * {
-    color: #3a3545 !important;
-}
+
 /* Keep specific accent colors */
 .defi-airdrop-page.light .airdrop-panel .airdrop-panel-title { color: #2d2a35 !important; }
 .defi-airdrop-page.light .airdrop-panel .airdrop-panel-subtitle { color: #5a5565 !important; }
@@ -4674,20 +4669,6 @@ html:has(.defi-airdrop-page) body::-webkit-scrollbar-thumb:hover {
 /* Green scan hint text */
 .defi-airdrop-page.light .airdrop-scan-multi-hint { color: #166534 !important; }
 
-/* -- All sub-panels, cards, sections inside panel -- */
-.defi-airdrop-page.light .airdrop-panel div[class*="panel"],
-.defi-airdrop-page.light .airdrop-panel div[class*="card"],
-.defi-airdrop-page.light .airdrop-panel div[class*="info"],
-.defi-airdrop-page.light .airdrop-panel div[class*="history"],
-.defi-airdrop-page.light .airdrop-panel div[class*="summary"],
-.defi-airdrop-page.light .airdrop-panel div[class*="group"],
-.defi-airdrop-page.light .airdrop-panel div[class*="row"],
-.defi-airdrop-page.light .airdrop-panel div[class*="display"],
-.defi-airdrop-page.light .airdrop-panel div[class*="selector"],
-.defi-airdrop-page.light .airdrop-panel div[class*="stats"] {
-    color: #3a3545;
-}
-
 /* -- Force all inputs inside light panel -- */
 .defi-airdrop-page.light .airdrop-panel input,
 .defi-airdrop-page.light .airdrop-panel textarea,
@@ -4712,7 +4693,6 @@ html:has(.defi-airdrop-page) body::-webkit-scrollbar-thumb:hover {
 .defi-airdrop-page.light .airdrop-panel button {
     color: #4a4555;
 }
-.defi-airdrop-page.light .airdrop-panel button.active,
 .defi-airdrop-page.light .airdrop-panel button[class*="execute"],
 .defi-airdrop-page.light .airdrop-panel button[class*="scan-btn"],
 .defi-airdrop-page.light .airdrop-panel .airdrop-tab.active {
@@ -8383,3 +8363,110 @@ html:has(.defi-airdrop-page) body::-webkit-scrollbar-thumb:hover {
     .lb-profile-modal button { min-height: 44px; }
 }
 
+/* Keep the original token pill, with separate controls for copy and Explorer. */
+.airdrop-panel .airdrop-token-current { min-width: 0; padding: 3px 8px 3px 12px; gap: 4px; }
+.airdrop-token-toggle, .token-entry-row, .token-entry-meta, .airdrop-distributor-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.airdrop-token-toggle {
+    min-width: 0;
+    flex: 1;
+    min-height: 36px;
+    color: inherit;
+    font: inherit;
+    background: none;
+    border: 0;
+    text-align: left;
+    padding: 0;
+    cursor: pointer;
+}
+.airdrop-token-toggle .airdrop-token-symbol { max-width: 35%; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+.token-change-label { flex: none; font-size: 12px; font-weight: 600; color: #c4b5fd; }
+.airdrop-token-current :is(.airdrop-token-copy-btn,.airdrop-token-explorer-link) {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    width: 30px;
+    height: 30px;
+    color: inherit;
+    background: transparent;
+}
+.airdrop-panel .token-entry { margin: 0 0 12px; padding: 12px; }
+.token-entry-row .airdrop-book-input { min-width: 0; flex: 1; margin: 0; font-family: monospace; }
+.token-entry-row .airdrop-book-btn, .token-draft-warning button {
+    border: 0;
+    border-radius: 9px;
+    background: #7035af;
+    color: white;
+    padding: 9px 14px;
+    font-size: 13px;
+    cursor: pointer;
+}
+.token-entry-meta { flex-wrap: wrap; margin-top: 8px; font-size: 12px; }
+.token-entry-error, .token-draft-warning, .token-resume-asset {
+    color: #fdba74;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+    margin: 6px 0;
+}
+.token-draft-warning button { display: block; margin-top: 6px; }
+.airdrop-panel .amount-expand { color: #d5bcff; border-color: #aa81e777; }
+.airdrop-distributor-option {
+    font-size: 13px;
+    font-weight: 600;
+    width: 100%;
+    justify-content: center;
+    color: #ceb2ff;
+    border-radius: 12px;
+    border: 1px solid #aa81e74d;
+    background: #a855f70f;
+    padding: 10px;
+    cursor: pointer;
+    margin: 8px 0;
+}
+.airdrop-distributor-option:hover:not(:disabled) { background: #a855f71f; }
+.airdrop-distributor-option:disabled, .token-entry button:disabled { opacity: .6; cursor: not-allowed; }
+.defi-airdrop-page.light :is(.token-change-label, .airdrop-distributor-option, .amount-expand) { color: #6b21a8; }
+.defi-airdrop-page.light :is(.token-entry-error, .token-draft-warning, .token-resume-asset) { color: #9a3412; }
+@media (max-width: 600px) {
+    .airdrop-panel .airdrop-token-toggle, .airdrop-panel .airdrop-quick-amounts { gap: 4px; }
+    .airdrop-panel .airdrop-quick-btn { min-height: 32px; padding: 4px 8px; }
+    .airdrop-token-toggle .token-change-label { font-size: 11px; }
+    .airdrop-distributor-option { min-height: 44px; }
+}
+
+
+/* Use the original Banmao panel palette for MultiSender controls. */
+.defi-airdrop-page {
+    color-scheme: dark;
+    --drop-surface: #17192e;
+    --drop-field: rgba(255,255,255,.055);
+    --drop-ink: #f1edf9;
+    --drop-muted: #bdb9ce;
+    --drop-outline: rgba(192,132,252,.23);
+    --drop-focus: #fdba74;
+    --drop-tint: rgba(249,115,22,.12);
+    --drop-success: #74e3b0;
+    --drop-danger: #ffaaa5;
+    --drop-warning: #ffcc85;
+    --drop-action: linear-gradient(135deg,#a855f7 0%,#7c3aed 50%,#f97316 100%);
+    --drop-panel: linear-gradient(145deg,rgba(15,23,42,.85),rgba(30,27,75,.85));
+    --drop-selected: linear-gradient(135deg,rgba(168,85,247,.35),rgba(249,115,22,.25));
+}
+.defi-airdrop-page.light {
+    color-scheme: light;
+    --drop-surface: #f5f0e9;
+    --drop-field: rgba(60,50,40,.045);
+    --drop-ink: #2d2a35;
+    --drop-muted: #605868;
+    --drop-outline: rgba(67,43,28,.16);
+    --drop-focus: #a6440a;
+    --drop-tint: rgba(249,115,22,.10);
+    --drop-success: #076349;
+    --drop-danger: #a52822;
+    --drop-warning: #8a4607;
+    --drop-panel: rgba(245,240,233,.85);
+    --drop-selected: linear-gradient(135deg,rgba(249,115,22,.16),rgba(168,85,247,.09));
+}

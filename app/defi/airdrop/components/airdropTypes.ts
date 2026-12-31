@@ -1,9 +1,8 @@
 // Shared types, constants, and utilities for Airdrop components
-import { isAddress, parseAbi } from "viem";
+import { isAddress } from "viem";
 
 // ===================== CONSTANTS =====================
 export const BANMAO_TOKEN = "0x16d91d1615fc55b76d5f92365bd60c069b46ef78" as `0x${string}`;
-export const AIRDROP_CONTRACT = "0xf2d471711D24646b2C50E1F74a063caA7a6863a0" as `0x${string}`;
 export const XLAYER_EXPLORER = "https://web3.okx.com/explorer/x-layer";
 export const GAS_PER_TRANSFER = 65000;
 export const GAS_PER_BATCH_RECIPIENT = 45000;
@@ -20,14 +19,6 @@ export const STORAGE_BLACKLIST = "banmao_airdrop_blacklist";
 export const STORAGE_TEMPLATES = "banmao_airdrop_templates";
 export const STORAGE_CONFIG = "banmao_airdrop_config";
 export const STORAGE_PROGRESS = "banmao_airdrop_progress";
-
-// Preset popular tokens on XLayer
-export const PRESET_TOKENS: {address: string; symbol: string; name: string; decimals: number; logo: string}[] = [
-    { address: "0x16d91d1615fc55b76d5f92365bd60c069b46ef78", symbol: "banmao", name: "banmao", decimals: 18, logo: "/tokens/0x16d91d1615fc55b76d5f92365bd60c069b46ef78.png" },
-    { address: "0x87669801a1fad6dad9db70d27ac752f452989667", symbol: "NIUMA", name: "Niuma", decimals: 18, logo: "/tokens/0x87669801a1fad6dad9db70d27ac752f452989667.png" },
-    { address: "0x0cc24c51bf89c00c5affbfcf5e856c25ecbdb48e", symbol: "XDOG", name: "Xdog", decimals: 18, logo: "/tokens/0x0cc24c51bf89c00c5affbfcf5e856c25ecbdb48e.png" },
-    { address: "0xdcc83b32b6b4e95a61951bfcc9d71967515c0fca", symbol: "Xwizard", name: "Xwizard", decimals: 18, logo: "/tokens/0xdcc83b32b6b4e95a61951bfcc9d71967515c0fca.png" },
-];
 
 export const SCAN_CHAINS = [
     { id: "196", name: "XLayer", emoji: "⛓️" },
@@ -62,12 +53,7 @@ export const ERC20_ABI = [
     { name: "allowance", type: "function" as const, inputs: [{ name: "owner", type: "address" }, { name: "spender", type: "address" }], outputs: [{ type: "uint256" }] },
 ] as const;
 
-export const BATCH_ABI = parseAbi([
-    "function batchTransferEqual(address token, address[] recipients, uint256 amount)",
-    "function batchTransfer(address token, address[] recipients, uint256[] amounts)",
-    "event BatchAirdrop(address indexed sender, address indexed token, uint256 recipientCount, uint256 totalAmount)",
-    "event TransferSkipped(address indexed sender, address indexed recipient, uint256 amount, string reason)",
-]);
+
 
 // ===================== TYPES =====================
 export interface AirdropTemplate {
@@ -91,7 +77,6 @@ export interface HotToken {
 
 export interface ScannedWallet {
     address: string;
-    shortAddress: string;
     balances: { OKB: string; USDT: string; BANMAO?: string };
     hasBalance: boolean;
 }
@@ -168,7 +153,6 @@ export function saveStorage(key: string, data: any) {
     try { localStorage.setItem(key, JSON.stringify(data)); } catch { /* quota */ }
 }
 
-export function shortAddr(addr: string) { return `${addr.slice(0, 6)}···${addr.slice(-4)}`; }
 
 export function formatNum(n: number) {
     return n.toLocaleString(undefined, { maximumFractionDigits: 2 });
