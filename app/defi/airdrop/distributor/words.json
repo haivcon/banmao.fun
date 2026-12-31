@@ -1,0 +1,2342 @@
+{
+ "Off": [
+  "关闭",
+  "끄기",
+  "Выкл.",
+  "Mati"
+ ],
+ "Enter OKB with up to 18 decimals.": [
+  "OKB 最多 18 位小数",
+  "OKB 소수점 18자리까지",
+  "До 18 знаков после запятой",
+  "OKB maksimal 18 desimal"
+ ],
+ "Insufficient OKB": [
+  "OKB 不足",
+  "OKB 부족",
+  "Недостаточно OKB",
+  "OKB tidak cukup"
+ ],
+ "Per transfer": [
+  "每笔",
+  "건당",
+  "За перевод",
+  "Per transfer"
+ ],
+ "Find address": [
+  "搜索地址",
+  "주소 찾기",
+  "Найти адрес",
+  "Cari alamat"
+ ],
+ "Copy batch": [
+  "复制本批",
+  "일괄 복사",
+  "Копировать пакет",
+  "Salin batch"
+ ],
+ "Select the address to copy manually.": [
+  "选中地址手动复制",
+  "주소를 선택해 복사하세요",
+  "Выделите адрес и скопируйте вручную",
+  "Pilih alamat dan salin manual"
+ ],
+ "Copy": [
+  "复制",
+  "복사",
+  "Копировать",
+  "Salin"
+ ],
+ "Simulation failed": [
+  "模拟失败",
+  "시뮬레이션 실패",
+  "Ошибка симуляции",
+  "Simulasi gagal"
+ ],
+ "No matching wallets": [
+  "无匹配钱包",
+  "일치하는 지갑 없음",
+  "Кошельки не найдены",
+  "Dompet tidak ditemukan"
+ ],
+ "Previous": [
+  "上一页",
+  "이전",
+  "Назад",
+  "Sebelumnya"
+ ],
+ "Next": [
+  "下一页",
+  "다음",
+  "Далее",
+  "Berikutnya"
+ ],
+ "transfers": [
+  "笔转账",
+  "건",
+  "переводов",
+  "transfer"
+ ],
+ "Service fee": [
+  "服务费",
+  "서비스 수수료",
+  "Комиссия сервиса",
+  "Biaya layanan"
+ ],
+ "Execution gas": [
+  "执行 Gas",
+  "실행 가스",
+  "Газ выполнения",
+  "Gas eksekusi"
+ ],
+ "Last transaction": [
+  "最后交易",
+  "마지막 거래",
+  "Последняя транзакция",
+  "Transaksi terakhir"
+ ],
+ "Confirmation time": [
+  "确认时间",
+  "확인 시간",
+  "Время подтверждения",
+  "Waktu konfirmasi"
+ ],
+ "Batch transactions": [
+  "分批交易",
+  "배치 거래",
+  "Транзакции пакетов",
+  "Transaksi batch"
+ ],
+ "PNG receipt": [
+  "PNG 收据",
+  "PNG 영수증",
+  "Чек PNG",
+  "Bukti PNG"
+ ],
+ "Share on X": [
+  "分享到 X",
+  "X에 공유",
+  "Поделиться в X",
+  "Bagikan di X"
+ ],
+ "Shares the total and last transaction link.": [
+  "分享总额和最后交易链接",
+  "합계와 마지막 거래 링크 공유",
+  "Публикует сумму и ссылку на последнюю транзакцию",
+  "Bagikan total dan tautan transaksi terakhir"
+ ],
+ "Image unavailable": [
+  "图片不可用",
+  "이미지 없음",
+  "Изображение недоступно",
+  "Gambar tidak tersedia"
+ ],
+ "Filters and random selection": [
+  "筛选与随机选择",
+  "필터 및 무작위 선택",
+  "Фильтры и случайная выборка",
+  "Filter dan pilihan acak"
+ ],
+ "Include contracts": [
+  "包含合约",
+  "컨트랙트 포함",
+  "Включить контракты",
+  "Sertakan kontrak"
+ ],
+ "Include existing holders": [
+  "包含已有持币者",
+  "기존 보유자 포함",
+  "Включить держателей",
+  "Sertakan pemegang lama"
+ ],
+ "Contracts only": [
+  "仅合约",
+  "컨트랙트만",
+  "Только контракты",
+  "Hanya kontrak"
+ ],
+ "Hide previous recipients of this token in 50 local records": [
+  "隐藏本机 50 条记录中已收此币的钱包",
+  "로컬 기록 50건에서 이 토큰 수신자 숨기기",
+  "Скрыть получателей токена из 50 локальных записей",
+  "Sembunyikan penerima token ini di 50 catatan lokal"
+ ],
+ "Scan options apply to the next X Layer scan. Numeric filters skip missing data.": [
+  "下次扫描 X Layer 时生效。数值筛选跳过缺失数据。",
+  "다음 X Layer 스캔에 적용됩니다. 수치 필터는 누락값을 제외합니다.",
+  "Для следующего сканирования X Layer. Числовые фильтры исключают пропуски.",
+  "Berlaku pada pemindaian X Layer berikutnya. Filter angka melewati data kosong."
+ ],
+ "Active in last N blocks": [
+  "最近 N 区块活跃",
+  "최근 N개 블록 활동",
+  "Активность за N блоков",
+  "Aktif dalam N blok terakhir"
+ ],
+ "OKB and activity use scanned X Layer blocks.": [
+  "OKB 与活动基于已扫描的 X Layer 区块",
+  "OKB와 활동은 스캔한 X Layer 블록 기준",
+  "OKB и активность по проверенным блокам X Layer",
+  "OKB dan aktivitas berdasarkan blok X Layer yang dipindai"
+ ],
+ "Wallet count": [
+  "钱包数",
+  "지갑 수",
+  "Число кошельков",
+  "Jumlah dompet"
+ ],
+ "Replace selection at random": [
+  "随机替换选择",
+  "무작위로 선택 교체",
+  "Заменить выбор случайным",
+  "Ganti pilihan secara acak"
+ ],
+ "Reset filters": [
+  "重置筛选",
+  "필터 초기화",
+  "Сбросить фильтры",
+  "Atur ulang filter"
+ ],
+ "hidden selected wallets will still receive funds.": [
+  "个已选隐藏钱包仍会收到资产",
+  "개의 숨긴 선택 지갑에도 전송됩니다",
+  "скрытых кошельков получат средства",
+  "dompet terpilih tersembunyi tetap menerima dana"
+ ],
+ "Deselect hidden wallets": [
+  "取消选择隐藏钱包",
+  "숨긴 지갑 선택 해제",
+  "Снять выбор со скрытых",
+  "Batalkan pilihan tersembunyi"
+ ],
+ "Fees on": [
+  "已开启收费",
+  "수수료 켜짐",
+  "Комиссии включены",
+  "Biaya aktif"
+ ],
+ "Fees off": [
+  "已关闭收费",
+  "수수료 꺼짐",
+  "Комиссии отключены",
+  "Biaya nonaktif"
+ ],
+ "Treasury changed": [
+  "金库已更改",
+  "금고 변경",
+  "Казна изменена",
+  "Kas berubah"
+ ],
+ "Withdrawal": [
+  "提现",
+  "출금",
+  "Вывод",
+  "Penarikan"
+ ],
+ "Exempt": [
+  "免手续费",
+  "면제",
+  "Без комиссии",
+  "Bebas biaya"
+ ],
+ "Exemption removed": [
+  "取消豁免",
+  "면제 해제",
+  "Льгота снята",
+  "Pengecualian dicabut"
+ ],
+ "Admin history": [
+  "管理记录",
+  "관리 기록",
+  "Журнал управления",
+  "Riwayat admin"
+ ],
+ "Load latest events": [
+  "加载最新事件",
+  "최근 이벤트 불러오기",
+  "Загрузить события",
+  "Muat peristiwa terbaru"
+ ],
+ "Load older blocks": [
+  "加载更早区块",
+  "이전 블록",
+  "Предыдущие блоки",
+  "Muat blok lama"
+ ],
+ "Could not read events. Retry.": [
+  "读取失败，请重试",
+  "읽기 실패. 다시 시도하세요",
+  "Ошибка чтения. Повторите.",
+  "Gagal membaca. Coba lagi."
+ ],
+ "events": [
+  "个事件",
+  "개 이벤트",
+  "событий",
+  "peristiwa"
+ ],
+ "Exempt wallets observed in this range": [
+  "此范围内免手续费的钱包",
+  "범위 내 면제 지갑",
+  "Льготные кошельки за период",
+  "Dompet bebas biaya dalam rentang ini"
+ ],
+ "Based on each wallet’s last loaded event. Check the wallet directly for current status.": [
+  "仅按已加载的最后事件统计，请单独查询当前状态。",
+  "마지막으로 불러온 이벤트 기준입니다. 현재 상태는 직접 조회하세요.",
+  "По последнему событию каждого адреса. Проверьте текущий статус отдельно.",
+  "Berdasarkan peristiwa terakhir tiap dompet. Periksa langsung untuk status terkini."
+ ],
+ "Projected paid transfers": [
+  "预计付费笔数",
+  "예상 유료 전송 수",
+  "Платных переводов",
+  "Estimasi transfer berbayar"
+ ],
+ "Revenue if all transfers use one mode": [
+  "全部使用同一模式的收入",
+  "한 모드 사용 시 수익",
+  "Доход при одном режиме",
+  "Pendapatan jika semua memakai satu mode"
+ ],
+ "Current": [
+  "当前",
+  "현재",
+  "Сейчас",
+  "Sekarang"
+ ],
+ "After saving": [
+  "保存后",
+  "저장 후",
+  "После сохранения",
+  "Setelah disimpan"
+ ],
+ "On this device": [
+  "本机记录",
+  "이 기기",
+  "На устройстве",
+  "Di perangkat ini"
+ ],
+ "Enter one full wallet address per line": [
+  "每行输入一个完整地址",
+  "한 줄에 전체 주소 하나",
+  "Один полный адрес в строке",
+  "Satu alamat lengkap per baris"
+ ],
+ "Asset": [
+  "资产",
+  "자산",
+  "Актив",
+  "Aset"
+ ],
+ "Native": [
+  "原生币",
+  "네이티브",
+  "Нативный",
+  "Asli"
+ ],
+ "Multi-token": [
+  "多代币",
+  "멀티 토큰",
+  "Мультитокен",
+  "Multitoken"
+ ],
+ "Include OKB": [
+  "附加 OKB",
+  "OKB 추가",
+  "Добавить OKB",
+  "Sertakan OKB"
+ ],
+ "Per transfer · optional": [
+  "每笔 · 可选",
+  "건당 · 선택",
+  "За перевод · необязательно",
+  "Per transfer · opsional"
+ ],
+ "Extra OKB per transfer": [
+  "每笔附加 OKB",
+  "건당 추가 OKB",
+  "Доп. OKB за перевод",
+  "OKB tambahan per transfer"
+ ],
+ "Collection contract": [
+  "合集合约",
+  "컬렉션 컨트랙트",
+  "Контракт коллекции",
+  "Kontrak koleksi"
+ ],
+ "NFT contract": [
+  "NFT 合约",
+  "NFT 컨트랙트",
+  "Контракт NFT",
+  "Kontrak NFT"
+ ],
+ "Recipients": [
+  "接收方",
+  "수신자",
+  "Получатели",
+  "Penerima"
+ ],
+ "Import CSV / TXT": [
+  "导入 CSV / TXT",
+  "CSV / TXT 가져오기",
+  "Импорт CSV / TXT",
+  "Impor CSV / TXT"
+ ],
+ "One transfer per line": [
+  "每行一笔",
+  "한 줄에 한 건",
+  "Один перевод в строке",
+  "Satu transfer per baris"
+ ],
+ "Selected wallets restored. Scan balances are snapshots.": [
+  "已恢复所选钱包，余额为扫描时快照。",
+  "선택한 지갑 복원됨. 잔액은 스캔 시점 기준입니다.",
+  "Выбор восстановлен. Балансы на момент сканирования.",
+  "Pilihan dipulihkan. Saldo saat dipindai."
+ ],
+ "Scan details": [
+  "扫描详情",
+  "스캔 정보",
+  "Детали",
+  "Detail pemindaian"
+ ],
+ "Find wallet": [
+  "查找钱包",
+  "지갑 찾기",
+  "Найти кошелёк",
+  "Cari dompet"
+ ],
+ "Search wallets": [
+  "搜索钱包",
+  "지갑 검색",
+  "Поиск кошельков",
+  "Telusuri dompet"
+ ],
+ "Selected only": [
+  "仅已选",
+  "선택만",
+  "Выбранные",
+  "Terpilih saja"
+ ],
+ "shown": [
+  "显示",
+  "표시",
+  "показано",
+  "ditampilkan"
+ ],
+ "skipped": [
+  "跳过",
+  "건너뜀",
+  "пропущено",
+  "dilewati"
+ ],
+ "Incomplete balances. Refresh to retry.": [
+  "余额不完整，请刷新",
+  "잔액 누락. 새로 고침하세요",
+  "Неполные данные. Обновите.",
+  "Saldo belum lengkap. Segarkan."
+ ],
+ "Refresh balances": [
+  "刷新余额",
+  "잔액 새로 고침",
+  "Обновить балансы",
+  "Segarkan saldo"
+ ],
+ "Collapse": [
+  "收起",
+  "접기",
+  "Свернуть",
+  "Tutup"
+ ],
+ "Assets": [
+  "资产",
+  "자산",
+  "Активы",
+  "Aset"
+ ],
+ "Schedule review": [
+  "定时检查",
+  "검토 예약",
+  "Запланировать проверку",
+  "Jadwalkan tinjauan"
+ ],
+ "All": [
+  "全部",
+  "전체",
+  "Все",
+  "Semua"
+ ],
+ "Mine": [
+  "我的",
+  "내 기록",
+  "Мои",
+  "Milik saya"
+ ],
+ "No airdrops from you yet": [
+  "尚未发送空投",
+  "보낸 내역 없음",
+  "Вы ещё не делали раздач",
+  "Belum ada airdrop Anda"
+ ],
+ "wallets airdropped": [
+  "个钱包已收到",
+  "개 지갑 수신",
+  "кошельков получили",
+  "dompet menerima"
+ ],
+ "sent": [
+  "已发送",
+  "전송 완료",
+  "отправлено",
+  "terkirim"
+ ],
+ "failed": [
+  "失败",
+  "실패",
+  "ошибок",
+  "gagal"
+ ],
+ "Analytics": [
+  "分析",
+  "분석",
+  "Аналитика",
+  "Analitik"
+ ],
+ "Airdrops (14 days)": [
+  "空投（14 天）",
+  "에어드롭 (14일)",
+  "Раздачи за 14 дней",
+  "Airdrop (14 hari)"
+ ],
+ "No data yet": [
+  "暂无数据",
+  "데이터 없음",
+  "Нет данных",
+  "Belum ada data"
+ ],
+ "Top Senders": [
+  "发送排行",
+  "상위 발신자",
+  "Топ отправителей",
+  "Pengirim teratas"
+ ],
+ "Airdrop workspace": [
+  "空投工作区",
+  "에어드롭 작업 공간",
+  "Панель раздач",
+  "Ruang airdrop"
+ ],
+ "Send": [
+  "发送",
+  "전송",
+  "Отправить",
+  "Kirim"
+ ],
+ "10 min": [
+  "10 分钟",
+  "10분",
+  "10 мин",
+  "10 menit"
+ ],
+ "1 hour": [
+  "1 小时",
+  "1시간",
+  "1 ч",
+  "1 jam"
+ ],
+ "24 hours": [
+  "24 小时",
+  "24시간",
+  "24 ч",
+  "24 jam"
+ ],
+ "7 days": [
+  "7 天",
+  "7일",
+  "7 дней",
+  "7 hari"
+ ],
+ "Could not process key.": [
+  "无法处理密钥",
+  "키 처리 실패",
+  "Ошибка обработки ключа",
+  "Gagal memproses kunci"
+ ],
+ "Creating key…": [
+  "创建密钥中…",
+  "키 생성 중…",
+  "Создание ключа…",
+  "Membuat kunci…"
+ ],
+ "Use at least 12 characters.": [
+  "至少使用 12 个字符",
+  "12자 이상 입력하세요",
+  "Минимум 12 символов",
+  "Gunakan minimal 12 karakter"
+ ],
+ "Passwords do not match.": [
+  "密码不一致",
+  "비밀번호 불일치",
+  "Пароли не совпадают",
+  "Kata sandi berbeda"
+ ],
+ "Reopen the downloaded file with its password before rotating.": [
+  "轮换前用密码重新打开下载的文件",
+  "교체 전 다운로드 파일을 비밀번호로 다시 여세요",
+  "Перед заменой откройте скачанный файл с паролем",
+  "Buka ulang berkas dengan kata sandi sebelum mengganti"
+ ],
+ "Your new key is ready to sign. Check Downloads and back up the JSON file.": [
+  "密钥已就绪。请备份下载的 JSON 文件",
+  "키 준비 완료. 다운로드한 JSON을 백업하세요",
+  "Ключ готов. Сохраните копию загруженного JSON",
+  "Kunci siap. Cadangkan JSON yang diunduh"
+ ],
+ "Unlocking…": [
+  "解锁中…",
+  "잠금 해제 중…",
+  "Разблокировка…",
+  "Membuka…"
+ ],
+ "Invalid key file.": [
+  "密钥文件无效",
+  "잘못된 키 파일",
+  "Неверный файл ключа",
+  "Berkas kunci tidak valid"
+ ],
+ "Enter the file password before choosing a file.": [
+  "选文件前请输入密码",
+  "파일 선택 전에 비밀번호 입력",
+  "До выбора файла введите пароль",
+  "Masukkan kata sandi sebelum memilih berkas"
+ ],
+ "Wrong password or invalid key file.": [
+  "密码或文件错误",
+  "비밀번호 또는 파일 오류",
+  "Неверный пароль или файл",
+  "Kata sandi atau berkas salah"
+ ],
+ "Choose a different key.": [
+  "请选择其他密钥",
+  "다른 키를 선택하세요",
+  "Выберите другой ключ",
+  "Pilih kunci lain"
+ ],
+ "This file does not match the new replacement key.": [
+  "文件与替换密钥不符",
+  "교체 키와 파일 불일치",
+  "Файл не соответствует новому ключу",
+  "Berkas berbeda dari kunci pengganti"
+ ],
+ "Replacement verified. Confirm in your wallet to rotate.": [
+  "新密钥已验证，请在钱包确认更换",
+  "새 키 검증 완료. 지갑에서 교체 확인",
+  "Новый ключ проверен. Подтвердите замену в кошельке",
+  "Kunci baru terverifikasi. Konfirmasi penggantian di dompet"
+ ],
+ "This key does not match the wallet's pinned key.": [
+  "与钱包绑定的密钥不符",
+  "지갑에 연결된 키와 다릅니다",
+  "Ключ не соответствует привязанному",
+  "Kunci berbeda dari yang tertaut"
+ ],
+ "File unlocked. This key will sign the next batch.": [
+  "文件已解锁，将签署下一批",
+  "잠금 해제됨. 다음 배치에 사용",
+  "Ключ открыт для следующего пакета",
+  "Berkas terbuka untuk batch berikutnya"
+ ],
+ "Waiting for wallet confirmation…": [
+  "等待钱包确认…",
+  "지갑 확인 대기 중…",
+  "Ожидание кошелька…",
+  "Menunggu konfirmasi dompet…"
+ ],
+ "Connect your wallet and unlock the key first.": [
+  "请先连接钱包并解锁",
+  "지갑 연결 후 키 잠금을 해제하세요",
+  "Подключите кошелёк и откройте ключ",
+  "Hubungkan dompet dan buka kunci"
+ ],
+ "Unpin key": [
+  "解绑密钥",
+  "키 연결 해제",
+  "Отвязать ключ",
+  "Lepas kunci"
+ ],
+ "Rotate pinned key": [
+  "更换绑定密钥",
+  "연결 키 교체",
+  "Заменить привязанный ключ",
+  "Ganti kunci tertaut"
+ ],
+ "Pin key": [
+  "绑定密钥",
+  "키 연결",
+  "Привязать ключ",
+  "Tautkan kunci"
+ ],
+ "Wallet binding updated on X Layer.": [
+  "已更新 X Layer 绑定",
+  "X Layer 연결 갱신됨",
+  "Привязка в X Layer обновлена",
+  "Tautan X Layer diperbarui"
+ ],
+ "Checking": [
+  "检查中",
+  "확인 중",
+  "Проверка",
+  "Memeriksa"
+ ],
+ "Unlock required": [
+  "需要解锁",
+  "잠금 해제 필요",
+  "Нужна разблокировка",
+  "Perlu dibuka"
+ ],
+ "Pinned": [
+  "已绑定",
+  "연결됨",
+  "Привязан",
+  "Tertaut"
+ ],
+ "Unlocked": [
+  "已解锁",
+  "잠금 해제됨",
+  "Открыт",
+  "Terbuka"
+ ],
+ "Temporary": [
+  "临时",
+  "임시",
+  "Временный",
+  "Sementara"
+ ],
+ "Open replacement file": [
+  "打开替换文件",
+  "교체 파일 열기",
+  "Открыть новый файл",
+  "Buka berkas pengganti"
+ ],
+ "Unlock with a JSON file": [
+  "用 JSON 解锁",
+  "JSON으로 잠금 해제",
+  "Открыть через JSON",
+  "Buka dengan JSON"
+ ],
+ "New password": [
+  "新密码",
+  "새 비밀번호",
+  "Новый пароль",
+  "Kata sandi baru"
+ ],
+ "Key file password": [
+  "密钥文件密码",
+  "키 파일 비밀번호",
+  "Пароль файла",
+  "Kata sandi berkas"
+ ],
+ "At least 12 characters": [
+  "至少 12 个字符",
+  "12자 이상",
+  "От 12 символов",
+  "Minimal 12 karakter"
+ ],
+ "Enter file password": [
+  "输入文件密码",
+  "파일 비밀번호 입력",
+  "Введите пароль файла",
+  "Masukkan kata sandi berkas"
+ ],
+ "Confirm password": [
+  "确认密码",
+  "비밀번호 확인",
+  "Подтверждение пароля",
+  "Konfirmasi kata sandi"
+ ],
+ "Repeat password": [
+  "再次输入密码",
+  "비밀번호 재입력",
+  "Повторите пароль",
+  "Ulangi kata sandi"
+ ],
+ "Show password": [
+  "显示密码",
+  "비밀번호 표시",
+  "Показать пароль",
+  "Tampilkan kata sandi"
+ ],
+ "Minimum 12 characters": [
+  "至少 12 个字符",
+  "최소 12자",
+  "Минимум 12 символов",
+  "Minimal 12 karakter"
+ ],
+ "Length OK": [
+  "长度合格",
+  "길이 충족",
+  "Длина достаточна",
+  "Panjang cukup"
+ ],
+ "16+ characters": [
+  "16 个字符以上",
+  "16자 이상",
+  "От 16 символов",
+  "16+ karakter"
+ ],
+ "Quantum key and signature lifetime": [
+  "量子密钥与签名有效期",
+  "Quantum 키 및 서명 유효 시간",
+  "Ключ Quantum и срок подписи",
+  "Kunci Quantum dan masa berlaku tanda tangan"
+ ],
+ "Signature lifetime": [
+  "签名有效期",
+  "서명 유효 시간",
+  "Срок подписи",
+  "Masa berlaku tanda tangan"
+ ],
+ "Lifetime starts when each batch is signed. It does not expire the key file.": [
+  "每批签名时开始计时，不影响密钥文件。",
+  "배치 서명부터 계산하며 키 파일은 만료되지 않습니다.",
+  "Срок отсчитывается от подписи пакета и не влияет на файл ключа.",
+  "Dihitung sejak tiap batch ditandatangani. Berkas kunci tetap berlaku."
+ ],
+ "Key for the next batch": [
+  "下一批的密钥",
+  "다음 배치 키",
+  "Ключ следующего пакета",
+  "Kunci batch berikutnya"
+ ],
+ "Automatic key": [
+  "自动密钥",
+  "자동 키",
+  "Автоключ",
+  "Kunci otomatis"
+ ],
+ "Personal key": [
+  "个人密钥",
+  "개인용 키",
+  "Личный ключ",
+  "Kunci pribadi"
+ ],
+ "Connect on X Layer and wait for the key check.": [
+  "连接 X Layer 并等待检查",
+  "X Layer 연결 후 키 확인을 기다리세요",
+  "Подключитесь к X Layer и дождитесь проверки",
+  "Hubungkan X Layer dan tunggu pemeriksaan kunci"
+ ],
+ "Enter the password and open this wallet’s pinned key file to send with Quantum.": [
+  "输入密码并打开已绑定文件以使用 Quantum",
+  "Quantum 전송을 위해 비밀번호 입력 후 연결된 키 파일 열기",
+  "Для Quantum введите пароль и откройте файл привязанного ключа",
+  "Masukkan kata sandi dan buka berkas tertaut untuk Quantum"
+ ],
+ "Create a file or open your saved key to sign.": [
+  "创建或打开密钥文件以签名",
+  "서명할 키 파일 생성 또는 열기",
+  "Создайте или откройте файл ключа",
+  "Buat atau buka berkas kunci untuk menandatangani"
+ ],
+ "Send immediately with a temporary key for each batch. To reuse a key, create or unlock a file before sending.": [
+  "每批自动使用临时密钥。要复用请先创建或打开文件。",
+  "배치마다 임시 키로 즉시 전송합니다. 재사용하려면 파일을 만들거나 여세요.",
+  "Временный ключ для каждого пакета. Для повторного использования создайте или откройте файл.",
+  "Kunci sementara per batch. Untuk digunakan lagi, buat atau buka berkas."
+ ],
+ "This key is unlocked for this review only. Open its file again next time.": [
+  "仅在此次确认期间解锁，下次请重新打开。",
+  "이번 검토에서만 열립니다. 다음에 다시 여세요.",
+  "Ключ открыт до конца проверки. Затем откройте файл заново.",
+  "Terbuka untuk tinjauan ini saja. Buka lagi nanti."
+ ],
+ "Key ID": [
+  "密钥标识",
+  "키 ID",
+  "ID ключа",
+  "ID kunci"
+ ],
+ "Create key": [
+  "创建密钥",
+  "키 생성",
+  "Создать ключ",
+  "Buat kunci"
+ ],
+ "Open saved key": [
+  "打开已保存的密钥",
+  "저장된 키 열기",
+  "Открыть сохранённый ключ",
+  "Buka kunci tersimpan"
+ ],
+ "Create, download and use key": [
+  "创建、下载并使用",
+  "생성, 다운로드 및 사용",
+  "Создать, скачать и использовать",
+  "Buat, unduh dan gunakan"
+ ],
+ "JSON is encrypted on this device. Use a separate password, never your wallet recovery phrase.": [
+  "JSON 在本机加密。请用独立密码，切勿使用钱包助记词。",
+  "기기에서 JSON 암호화. 별도 비밀번호를 쓰고 복구 문구는 입력하지 마세요.",
+  "JSON шифруется на устройстве. Используйте отдельный пароль, никогда не вводите сид-фразу.",
+  "JSON dienkripsi di perangkat. Gunakan kata sandi terpisah, jangan gunakan frasa pemulihan."
+ ],
+ "Download key again": [
+  "重新下载密钥",
+  "키 다시 다운로드",
+  "Скачать ключ снова",
+  "Unduh ulang kunci"
+ ],
+ "Lock": [
+  "锁定",
+  "잠금",
+  "Заблокировать",
+  "Kunci"
+ ],
+ "I backed up the key file and stored the password separately.": [
+  "已备份密钥文件并单独保存密码",
+  "파일 백업 및 비밀번호 별도 저장 완료",
+  "Файл скопирован, пароль сохранён отдельно",
+  "Berkas dicadangkan, kata sandi disimpan terpisah"
+ ],
+ "Manage wallet binding": [
+  "管理钱包绑定",
+  "지갑 연결 관리",
+  "Управление привязкой",
+  "Kelola tautan dompet"
+ ],
+ "Binding is optional and requires a wallet transaction. Quantum then requires this key. Losing the file or password prevents rotation and removal. Standard remains available.": [
+  "可选绑定需要钱包交易。绑定后 Quantum 必须使用此密钥。丢失文件或密码将无法更换或解绑。Standard 仍可用。",
+  "선택적 연결은 지갑 거래가 필요합니다. 이후 Quantum은 이 키만 사용합니다. 파일이나 비밀번호 분실 시 교체 및 해제가 불가능합니다. Standard는 사용 가능합니다.",
+  "Привязка добровольна и требует транзакции. Затем Quantum требует этот ключ. При потере файла или пароля замена и отвязка невозможны. Standard доступен.",
+  "Penautan opsional memerlukan transaksi. Quantum lalu wajib memakai kunci ini. Kehilangan berkas atau kata sandi mencegah penggantian dan pelepasan. Standard tetap tersedia."
+ ],
+ "To bind, lock and reopen the downloaded file to verify your backup.": [
+  "绑定前请锁定并重新打开下载的文件以验证备份",
+  "연결 전 잠근 뒤 다운로드 파일을 다시 열어 백업 확인",
+  "Перед привязкой заблокируйте и откройте файл снова для проверки копии",
+  "Kunci dan buka ulang unduhan untuk memeriksa cadangan sebelum menautkan"
+ ],
+ "Pin key to wallet": [
+  "绑定到钱包",
+  "지갑에 키 연결",
+  "Привязать к кошельку",
+  "Tautkan ke dompet"
+ ],
+ "To rotate, unlock a replacement file with its own password or create a new file.": [
+  "用对应密码打开替换文件或创建新文件",
+  "교체 파일의 비밀번호로 열거나 새 파일 생성",
+  "Откройте другой файл с его паролем или создайте новый",
+  "Buka berkas pengganti dengan kata sandinya atau buat baru"
+ ],
+ "New replacement": [
+  "新替换密钥",
+  "새 교체 키",
+  "Новый ключ",
+  "Pengganti baru"
+ ],
+ "Existing file": [
+  "现有文件",
+  "기존 파일",
+  "Существующий файл",
+  "Berkas lama"
+ ],
+ "Create and download replacement": [
+  "创建并下载替换密钥",
+  "교체 키 생성 및 다운로드",
+  "Создать и скачать замену",
+  "Buat dan unduh pengganti"
+ ],
+ "Download replacement again": [
+  "重新下载替换密钥",
+  "교체 키 다시 다운로드",
+  "Скачать замену повторно",
+  "Unduh ulang pengganti"
+ ],
+ "Rotate key": [
+  "更换密钥",
+  "키 교체",
+  "Заменить ключ",
+  "Ganti kunci"
+ ],
+ "Blocked address": [
+  "地址被阻止",
+  "차단 주소",
+  "Заблокирован адрес",
+  "Alamat diblokir"
+ ],
+ "Edit list": [
+  "编辑列表",
+  "목록 편집",
+  "Изменить список",
+  "Ubah daftar"
+ ],
+ "NFT interface mismatch": [
+  "NFT 接口不符",
+  "NFT 인터페이스 불일치",
+  "Несовместимый NFT",
+  "Antarmuka NFT berbeda"
+ ],
+ "Preview only. MultiSender is not configured.": [
+  "仅预览，未配置 MultiSender",
+  "미리보기 전용. MultiSender 미설정",
+  "Только просмотр. MultiSender не настроен",
+  "Pratinjau saja. MultiSender belum diatur"
+ ],
+ "Connect on X Layer (196).": [
+  "连接 X Layer (196)",
+  "X Layer (196) 연결",
+  "Подключите X Layer (196)",
+  "Hubungkan X Layer (196)"
+ ],
+ "Checking fees and approvals…": [
+  "检查费用和授权…",
+  "수수료 및 승인 확인 중…",
+  "Проверка комиссий и разрешений…",
+  "Memeriksa biaya dan izin…"
+ ],
+ "Paused": [
+  "已暂停",
+  "일시 중지",
+  "Пауза",
+  "Dijeda"
+ ],
+ "Insufficient tokens": [
+  "代币不足",
+  "토큰 부족",
+  "Не хватает токенов",
+  "Token tidak cukup"
+ ],
+ "Insufficient OKB for transfer and gas": [
+  "转账和 Gas 所需 OKB 不足",
+  "전송 및 가스용 OKB 부족",
+  "Мало OKB на перевод и газ",
+  "OKB kurang untuk transfer dan gas"
+ ],
+ "RPC is behind. Retry.": [
+  "RPC 延迟，请重试",
+  "RPC 지연. 재시도",
+  "RPC отстаёт. Повторите",
+  "RPC tertinggal. Coba lagi"
+ ],
+ "Insufficient allowance. Check the approved amount in your wallet.": [
+  "授权不足，请在钱包检查额度",
+  "승인 부족. 지갑에서 한도 확인",
+  "Проверьте лимит разрешения в кошельке",
+  "Izin kurang. Periksa batas di dompet"
+ ],
+ "Transaction reverted": [
+  "交易已回滚",
+  "거래 되돌림",
+  "Транзакция отменена сетью",
+  "Transaksi dibatalkan jaringan"
+ ],
+ "Fee or key changed. Review again.": [
+  "费用或密钥变更，请重查",
+  "수수료 또는 키 변경. 재확인",
+  "Комиссия или ключ изменились. Проверьте",
+  "Biaya atau kunci berubah. Periksa lagi"
+ ],
+ "Valid addresses": [
+  "地址有效",
+  "유효한 주소",
+  "Адреса корректны",
+  "Alamat valid"
+ ],
+ "No duplicate transfers": [
+  "无重复转账",
+  "중복 전송 없음",
+  "Без повторов",
+  "Tidak ada transfer ganda"
+ ],
+ "OKB including gas": [
+  "含 Gas 的 OKB",
+  "가스 포함 OKB",
+  "OKB с газом",
+  "OKB termasuk gas"
+ ],
+ "Batch simulation": [
+  "批次模拟",
+  "배치 시뮬레이션",
+  "Симуляция пакета",
+  "Simulasi batch"
+ ],
+ "Token balance": [
+  "代币余额",
+  "토큰 잔액",
+  "Баланс токена",
+  "Saldo token"
+ ],
+ "Transfer approval": [
+  "转账授权",
+  "전송 승인",
+  "Разрешение перевода",
+  "Izin transfer"
+ ],
+ "Quantum signing key": [
+  "量子签名密钥",
+  "Quantum 서명 키",
+  "Ключ подписи Quantum",
+  "Kunci tanda tangan Quantum"
+ ],
+ "Pending confirmation": [
+  "待确认",
+  "확인 대기",
+  "Ждёт подтверждения",
+  "Menunggu konfirmasi"
+ ],
+ "Sending…": [
+  "发送中…",
+  "전송 중…",
+  "Отправка…",
+  "Mengirim…"
+ ],
+ "Insufficient": [
+  "不足",
+  "부족",
+  "Недостаточно",
+  "Kurang"
+ ],
+ "Unlock Quantum first": [
+  "先解锁量子密钥",
+  "Quantum 잠금 해제 필요",
+  "Откройте ключ Quantum",
+  "Buka Quantum dahulu"
+ ],
+ "Checking…": [
+  "检查中…",
+  "확인 중…",
+  "Проверка…",
+  "Memeriksa…"
+ ],
+ "Review batch": [
+  "检查本批",
+  "배치 검토",
+  "Проверить пакет",
+  "Tinjau batch"
+ ],
+ "Send to ": [
+  "发送至 ",
+  "전송 대상 ",
+  "Отправить ",
+  "Kirim ke "
+ ],
+ "Back": [
+  "返回",
+  "뒤로",
+  "Назад",
+  "Kembali"
+ ],
+ "Sent": [
+  "已发送",
+  "전송 완료",
+  "Отправлено",
+  "Terkirim"
+ ],
+ "Review transfer": [
+  "确认转账",
+  "전송 검토",
+  "Проверить перевод",
+  "Tinjau transfer"
+ ],
+ "Batch size": [
+  "批量大小",
+  "배치 크기",
+  "Размер пакета",
+  "Ukuran batch"
+ ],
+ "batch": [
+  "批",
+  "배치",
+  "пакет",
+  "batch"
+ ],
+ "Transfers per batch": [
+  "每批笔数",
+  "배치당 건수",
+  "Переводов в пакете",
+  "Transfer per batch"
+ ],
+ "batches": [
+  "批",
+  "배치",
+  "пакетов",
+  "batch"
+ ],
+ "Each batch requires a send transaction. Reduce the size if your wallet reports a gas limit.": [
+  "每批需一笔交易。钱包提示 Gas 超限时请缩小批次。",
+  "배치당 거래 한 건입니다. 가스 한도 초과 시 크기를 줄이세요.",
+  "Одна транзакция на пакет. При лимите газа уменьшите пакет.",
+  "Satu transaksi tiap batch. Kurangi ukuran jika gas melewati batas."
+ ],
+ "Token": [
+  "代币",
+  "토큰",
+  "Токен",
+  "Token"
+ ],
+ "Collection": [
+  "合集",
+  "컬렉션",
+  "Коллекция",
+  "Koleksi"
+ ],
+ "successful transfers": [
+  "笔成功",
+  "건 성공",
+  "успешных переводов",
+  "transfer berhasil"
+ ],
+ "Excluded": [
+  "已排除",
+  "제외됨",
+  "Исключено",
+  "Dikecualikan"
+ ],
+ "Network": [
+  "网络",
+  "네트워크",
+  "Сеть",
+  "Jaringan"
+ ],
+ "Service fees": [
+  "服务费",
+  "서비스 수수료",
+  "Комиссии сервиса",
+  "Biaya layanan"
+ ],
+ "Execution gas for sends": [
+  "发送 Gas",
+  "전송 가스",
+  "Газ отправки",
+  "Gas pengiriman"
+ ],
+ "Gas is from send receipts only. Approvals and separate data charges are excluded.": [
+  "仅含发送回执的 Gas，不含授权及额外数据费用。",
+  "전송 영수증 가스만 포함. 승인 및 별도 데이터 비용 제외.",
+  "Газ из чеков отправки без разрешений и отдельной платы за данные.",
+  "Gas bukti pengiriman saja, tanpa persetujuan dan biaya data terpisah."
+ ],
+ "Quantum verified for the last batch": [
+  "最后一批量子签名已验证",
+  "마지막 배치 Quantum 검증됨",
+  "Quantum проверен для последнего пакета",
+  "Quantum batch terakhir terverifikasi"
+ ],
+ "Send progress": [
+  "发送进度",
+  "전송 진행률",
+  "Ход отправки",
+  "Progres kirim"
+ ],
+ "Remaining fees at current rate": [
+  "按当前费率计算的剩余费用",
+  "현재 요율 기준 잔여 수수료",
+  "Остаток комиссий по текущей ставке",
+  "Sisa biaya sesuai tarif saat ini"
+ ],
+ "Remove completed rows before editing to avoid paying twice.": [
+  "编辑前删除已完成行，避免重复付款",
+  "중복 방지를 위해 편집 전 완료 행 삭제",
+  "Удалите выполненные строки до правки во избежание повтора",
+  "Hapus baris selesai sebelum mengedit agar tidak membayar dua kali"
+ ],
+ "Batch": [
+  "批次",
+  "배치",
+  "Пакет",
+  "Batch"
+ ],
+ "OKB top-up": [
+  "附加 OKB",
+  "추가 OKB",
+  "Доп. OKB",
+  "Tambahan OKB"
+ ],
+ "Total OKB excluding gas": [
+  "OKB 总额（不含 Gas）",
+  "가스 제외 총 OKB",
+  "Всего OKB без газа",
+  "Total OKB tanpa gas"
+ ],
+ "Your wallet will show network gas.": [
+  "钱包将显示网络费",
+  "지갑에 네트워크 가스 표시",
+  "Газ появится в кошельке",
+  "Gas ditampilkan di dompet"
+ ],
+ "Estimated execution gas": [
+  "预估执行 Gas",
+  "예상 실행 가스",
+  "Оценка газа",
+  "Estimasi gas eksekusi"
+ ],
+ "After approval": [
+  "授权后",
+  "승인 후",
+  "После разрешения",
+  "Setelah izin"
+ ],
+ "See wallet": [
+  "查看钱包",
+  "지갑 확인",
+  "В кошельке",
+  "Lihat dompet"
+ ],
+ "Estimated batch cost": [
+  "预估批次成本",
+  "예상 배치 비용",
+  "Оценка пакета",
+  "Estimasi biaya batch"
+ ],
+ "Excludes separate data charges. Check the final wallet quote.": [
+  "不含额外数据费，请核对钱包最终报价。",
+  "별도 데이터 요금 제외. 지갑에서 최종 확인하세요.",
+  "Без отдельной платы за данные. Уточните итог в кошельке.",
+  "Tanpa biaya data terpisah. Periksa total akhir di dompet."
+ ],
+ "Exact amounts": [
+  "精确金额",
+  "정확한 금액",
+  "Точные суммы",
+  "Jumlah tepat"
+ ],
+ "Total before gas": [
+  "Gas 前合计",
+  "가스 전 합계",
+  "Всего без газа",
+  "Total sebelum gas"
+ ],
+ "Estimated total": [
+  "预估总额",
+  "예상 합계",
+  "Оценка итога",
+  "Estimasi total"
+ ],
+ "Batch recipients": [
+  "本批接收方",
+  "배치 수신자",
+  "Получатели пакета",
+  "Penerima batch"
+ ],
+ "Raw units only.": [
+  "仅用最小单位",
+  "최소 단위만",
+  "Только базовые единицы",
+  "Hanya satuan dasar"
+ ],
+ "Transfer taxes can reduce the amount received.": [
+  "转账税可能减少实收金额",
+  "전송세로 수령액 감소 가능",
+  "Налог токена может снизить сумму получения",
+  "Pajak transfer dapat mengurangi penerimaan"
+ ],
+ "Approval covers the entire collection. You can revoke it after sending.": [
+  "授权覆盖整个合集，发送后可撤销。",
+  "컬렉션 전체 승인. 전송 후 철회 가능.",
+  "Разрешение на всю коллекцию. Можно отозвать после отправки.",
+  "Izin untuk seluruh koleksi, bisa dicabut setelah pengiriman."
+ ],
+ "Connect on X Layer to check your Quantum key.": [
+  "连接 X Layer 检查量子密钥",
+  "X Layer 연결 후 Quantum 키 확인",
+  "Подключите X Layer для проверки ключа",
+  "Hubungkan X Layer untuk memeriksa kunci"
+ ],
+ "Create or open your personal key to send.": [
+  "请创建或打开个人密钥",
+  "개인용 키를 만들거나 여세요",
+  "Создайте или откройте личный ключ",
+  "Buat atau buka kunci pribadi"
+ ],
+ "Unlock the pinned key to sign this batch.": [
+  "解锁绑定密钥以签署本批",
+  "연결 키를 열어 배치 서명",
+  "Откройте привязанный ключ для подписи",
+  "Buka kunci tertaut untuk menandatangani"
+ ],
+ "Pinned key unlocked and ready to sign.": [
+  "绑定密钥已解锁，可签名",
+  "연결 키 서명 준비 완료",
+  "Привязанный ключ готов",
+  "Kunci tertaut siap"
+ ],
+ "Using key file.": [
+  "使用密钥文件",
+  "키 파일 사용 중",
+  "Используется файл ключа",
+  "Memakai berkas kunci"
+ ],
+ "Each batch is signed locally with a temporary key.": [
+  "每批用临时密钥在本机签名",
+  "배치마다 기기에서 임시 키로 서명",
+  "Каждый пакет подписывается локальным временным ключом",
+  "Tiap batch ditandatangani lokal dengan kunci sementara"
+ ],
+ "Balance": [
+  "余额",
+  "잔액",
+  "Баланс",
+  "Saldo"
+ ],
+ "OKB balance is below the estimated batch cost.": [
+  "OKB 余额低于预计费用",
+  "예상 비용보다 OKB 부족",
+  "Баланс OKB ниже оценки",
+  "Saldo OKB di bawah estimasi biaya"
+ ],
+ "Reset the existing allowance to zero before approving a larger amount.": [
+  "增加额度前先归零",
+  "증액 전 기존 한도를 0으로 재설정",
+  "Перед увеличением обнулите лимит",
+  "Nolkan batas lama sebelum menaikkan"
+ ],
+ "Required allowance": [
+  "所需额度",
+  "필요 한도",
+  "Нужный лимит",
+  "Batas diperlukan"
+ ],
+ "rows simulated successfully": [
+  "行模拟通过",
+  "행 시뮬레이션 성공",
+  "строк прошли симуляцию",
+  "baris berhasil disimulasikan"
+ ],
+ "rows checked for format": [
+  "行已检查格式",
+  "행 형식 확인",
+  "строк проверено",
+  "baris diperiksa"
+ ],
+ "Waiting for confirmation on X Layer…": [
+  "等待 X Layer 确认…",
+  "X Layer 확인 대기…",
+  "Ожидание X Layer…",
+  "Menunggu X Layer…"
+ ],
+ "Restore excluded rows in this batch": [
+  "恢复本批排除行",
+  "제외 행 복원",
+  "Вернуть исключённые строки",
+  "Pulihkan baris yang dikecualikan"
+ ],
+ "Input checked. On-chain simulation requires a configured contract.": [
+  "输入已检查。链上模拟需配置合约。",
+  "입력 확인됨. 시뮬레이션은 컨트랙트 설정 필요",
+  "Ввод проверен. Для симуляции нужен контракт",
+  "Input diperiksa. Simulasi perlu kontrak"
+ ],
+ "Simulation runs automatically after approval.": [
+  "授权后自动模拟",
+  "승인 후 자동 시뮬레이션",
+  "Симуляция после разрешения",
+  "Simulasi otomatis setelah persetujuan"
+ ],
+ "Unlock the pinned key to check.": [
+  "解锁绑定密钥以检查",
+  "연결 키를 열어 확인",
+  "Откройте привязанный ключ для проверки",
+  "Buka kunci tertaut untuk memeriksa"
+ ],
+ "Simulating on X Layer…": [
+  "正在 X Layer 模拟…",
+  "X Layer 시뮬레이션 중…",
+  "Симуляция в X Layer…",
+  "Simulasi di X Layer…"
+ ],
+ "Batch simulation failed. Check permissions, balances and token rules.": [
+  "模拟失败，请检查授权、余额和代币规则。",
+  "시뮬레이션 실패. 승인, 잔액, 토큰 규칙 확인",
+  "Проверьте разрешения, баланс и правила токена",
+  "Simulasi gagal. Periksa izin, saldo dan aturan token"
+ ],
+ "Diagnosis incomplete. Try a smaller batch.": [
+  "诊断未完成，请缩小批次",
+  "진단 미완료. 배치를 줄이세요",
+  "Проверка не завершена. Уменьшите пакет",
+  "Diagnosis belum selesai. Perkecil batch"
+ ],
+ "Exclude these failed rows and recalculate fees?": [
+  "排除失败行并重新计费？",
+  "실패 행 제외 후 수수료 재계산?",
+  "Исключить ошибки и пересчитать комиссию?",
+  "Kecualikan baris gagal dan hitung ulang?"
+ ],
+ "Exclude failed rows and recheck": [
+  "排除失败行并重查",
+  "실패 행 제외 후 재확인",
+  "Исключить ошибки и проверить",
+  "Kecualikan dan periksa lagi"
+ ],
+ "Recheck": [
+  "重新检查",
+  "재확인",
+  "Перепроверить",
+  "Periksa ulang"
+ ],
+ "✓ Approved": [
+  "✓ 已授权",
+  "✓ 승인됨",
+  "✓ Разрешено",
+  "✓ Disetujui"
+ ],
+ "Awaiting approval…": [
+  "等待授权…",
+  "승인 대기…",
+  "Ждём разрешения…",
+  "Menunggu izin…"
+ ],
+ "Reset allowance": [
+  "重置额度",
+  "한도 초기화",
+  "Сбросить лимит",
+  "Atur ulang batas"
+ ],
+ "Approve": [
+  "授权",
+  "승인",
+  "Разрешить",
+  "Setujui"
+ ],
+ "Check pending transaction": [
+  "检查待确认交易",
+  "대기 거래 확인",
+  "Проверить транзакцию",
+  "Periksa transaksi tertunda"
+ ],
+ "Test local signature": [
+  "测试本地签名",
+  "로컬 서명 테스트",
+  "Проверить локальную подпись",
+  "Uji tanda tangan lokal"
+ ],
+ "Revoke approval": [
+  "撤销授权",
+  "승인 철회",
+  "Отозвать разрешение",
+  "Cabut izin"
+ ],
+ "Transaction": [
+  "交易",
+  "거래",
+  "Транзакция",
+  "Transaksi"
+ ],
+ "Sent batch": [
+  "已发送批次",
+  "전송한 배치",
+  "Отправлен пакет",
+  "Batch terkirim"
+ ],
+ "View transaction": [
+  "查看交易",
+  "거래 보기",
+  "Открыть транзакцию",
+  "Lihat transaksi"
+ ],
+ "Download CSV": [
+  "下载 CSV",
+  "CSV 다운로드",
+  "Скачать CSV",
+  "Unduh CSV"
+ ],
+ "New airdrop": [
+  "新空投",
+  "새 에어드롭",
+  "Новая раздача",
+  "Airdrop baru"
+ ],
+ "Prepare the same list again?": [
+  "再次准备相同列表？",
+  "같은 목록 재사용?",
+  "Повторить с тем же списком?",
+  "Siapkan daftar yang sama?"
+ ],
+ "Prepare again": [
+  "再次准备",
+  "다시 준비",
+  "Повторить",
+  "Siapkan lagi"
+ ],
+ "Connect wallet": [
+  "连接钱包",
+  "지갑 연결",
+  "Подключить кошелёк",
+  "Hubungkan dompet"
+ ],
+ "Switching…": [
+  "切换中…",
+  "전환 중…",
+  "Переключение…",
+  "Beralih…"
+ ],
+ "Switch to X Layer": [
+  "切换至 X Layer",
+  "X Layer 전환",
+  "Перейти в X Layer",
+  "Beralih ke X Layer"
+ ],
+ "Select X Layer in your wallet and retry.": [
+  "请在钱包选择 X Layer 后重试",
+  "지갑에서 X Layer 선택 후 재시도",
+  "Выберите X Layer в кошельке и повторите",
+  "Pilih X Layer di dompet lalu coba lagi"
+ ],
+ "Estimate": [
+  "估算",
+  "예상",
+  "Оценка",
+  "Estimasi"
+ ],
+ "Transfers": [
+  "转账",
+  "전송",
+  "Переводы",
+  "Transfer"
+ ],
+ "Amount": [
+  "金额",
+  "금액",
+  "Сумма",
+  "Jumlah"
+ ],
+ "Connect your wallet to see fees.": [
+  "连接钱包查看费用",
+  "지갑 연결 후 수수료 확인",
+  "Подключите кошелёк для расчёта",
+  "Hubungkan dompet untuk biaya"
+ ],
+ "Fee quote unavailable.": [
+  "无法报价",
+  "수수료 조회 실패",
+  "Расчёт недоступен",
+  "Biaya tidak tersedia"
+ ],
+ "Gas estimate follows approval. Up to 200 transfers per batch.": [
+  "授权后估算 Gas，每批最多 200 笔",
+  "승인 후 가스 예상. 배치당 최대 200건",
+  "Газ после разрешения. До 200 переводов в пакете",
+  "Estimasi gas setelah izin. Maksimal 200 transfer per batch"
+ ],
+ "Check addresses, amounts and format for totals. Preview to find invalid rows.": [
+  "检查地址、金额与格式，预览查找错误行",
+  "주소, 금액과 형식 확인 후 미리보기로 오류 확인",
+  "Проверьте адреса, суммы и формат. Ошибки видны в предпросмотре",
+  "Periksa alamat, jumlah dan format. Pratinjau untuk menemukan kesalahan"
+ ],
+ "Wallet request cancelled.": [
+  "钱包请求已取消",
+  "지갑 요청 취소됨",
+  "Запрос отменён",
+  "Permintaan dompet dibatalkan"
+ ],
+ "Insufficient OKB for this payment and gas.": [
+  "付款及 Gas 所需 OKB 不足",
+  "결제 및 가스용 OKB 부족",
+  "Мало OKB на оплату и газ",
+  "OKB kurang untuk pembayaran dan gas"
+ ],
+ "The fee changed. Check again.": [
+  "费用已变，请重查",
+  "수수료 변경. 재확인",
+  "Комиссия изменилась. Проверьте",
+  "Biaya berubah. Periksa lagi"
+ ],
+ "Check your Quantum key and sign again.": [
+  "检查量子密钥并重新签名",
+  "Quantum 키 확인 후 재서명",
+  "Проверьте ключ Quantum и подпишите снова",
+  "Periksa kunci Quantum dan tanda tangani lagi"
+ ],
+ "No response from X Layer. If you already signed, check the transaction before retrying.": [
+  "X Layer 未响应。已签名请先查询交易再重试。",
+  "X Layer 응답 없음. 서명했다면 재시도 전 거래 확인",
+  "X Layer не отвечает. После подписи проверьте транзакцию перед повтором",
+  "X Layer tidak merespons. Jika sudah ditandatangani, periksa transaksi sebelum mencoba lagi"
+ ],
+ "Copy ": [
+  "复制",
+  "복사 ",
+  "Копировать ",
+  "Salin "
+ ],
+ "Could not verify wallet role on X Layer.": [
+  "无法验证 X Layer 钱包角色",
+  "X Layer 지갑 역할 확인 실패",
+  "Не удалось проверить роль в X Layer",
+  "Gagal memeriksa peran di X Layer"
+ ],
+ "Retry": [
+  "重试",
+  "재시도",
+  "Повторить",
+  "Coba lagi"
+ ],
+ "Check a MultiSender transaction": [
+  "检查 MultiSender 交易",
+  "MultiSender 거래 확인",
+  "Проверка MultiSender",
+  "Periksa transaksi MultiSender"
+ ],
+ "Paste an X Layer transaction hash to see transfers, fees and signature status.": [
+  "粘贴 X Layer 交易哈希查看转账、费用及签名",
+  "X Layer 거래 해시를 붙여 전송, 수수료 및 서명 확인",
+  "Вставьте хеш X Layer для проверки переводов, комиссии и подписи",
+  "Tempel hash X Layer untuk melihat transfer, biaya dan tanda tangan"
+ ],
+ "Transaction hash": [
+  "交易哈希",
+  "거래 해시",
+  "Хеш транзакции",
+  "Hash transaksi"
+ ],
+ "No successful send found": [
+  "未找到成功发送记录",
+  "성공한 전송 없음",
+  "Успешная отправка не найдена",
+  "Pengiriman berhasil tidak ditemukan"
+ ],
+ "base units": [
+  "最小单位",
+  "기본 단위",
+  "базовых единиц",
+  "satuan dasar"
+ ],
+ "Quantum verified": [
+  "量子签名已验证",
+  "Quantum 검증됨",
+  "Quantum проверен",
+  "Quantum terverifikasi"
+ ],
+ "Verification event missing": [
+  "缺少验证事件",
+  "검증 이벤트 없음",
+  "Нет события проверки",
+  "Peristiwa verifikasi tidak ada"
+ ],
+ "Amount before token transfer taxes.": [
+  "代币转账税前金额",
+  "전송세 전 금액",
+  "Сумма до налога токена",
+  "Jumlah sebelum pajak transfer"
+ ],
+ "Sender": [
+  "发送方",
+  "발신자",
+  "Отправитель",
+  "Pengirim"
+ ],
+ "Signature details": [
+  "签名详情",
+  "서명 정보",
+  "Данные подписи",
+  "Detail tanda tangan"
+ ],
+ "QuantumVerified event emitted by MultiSender.": [
+  "MultiSender 已发出 QuantumVerified 事件",
+  "MultiSender의 QuantumVerified 이벤트 확인",
+  "MultiSender создал событие QuantumVerified",
+  "MultiSender menerbitkan QuantumVerified"
+ ],
+ "Public key hash": [
+  "公钥哈希",
+  "공개 키 해시",
+  "Хеш открытого ключа",
+  "Hash kunci publik"
+ ],
+ "Check": [
+  "检查",
+  "확인",
+  "Проверить",
+  "Periksa"
+ ],
+ "Reading contract settings…": [
+  "读取合约设置…",
+  "컨트랙트 설정 읽는 중…",
+  "Чтение контракта…",
+  "Membaca pengaturan…"
+ ],
+ "On": [
+  "开启",
+  "켜짐",
+  "Вкл.",
+  "Aktif"
+ ],
+ "Checking the latest block…": [
+  "检查最新区块…",
+  "최신 블록 확인 중…",
+  "Проверка блока…",
+  "Memeriksa blok terbaru…"
+ ],
+ "Settings or balance changed. Review again.": [
+  "设置或余额已变，请重查",
+  "설정 또는 잔액 변경. 재확인",
+  "Настройки или баланс изменились. Проверьте",
+  "Pengaturan atau saldo berubah. Periksa lagi"
+ ],
+ "This wallet already has that status.": [
+  "钱包已处于此状态",
+  "이미 같은 상태",
+  "Этот статус уже задан",
+  "Status sudah sama"
+ ],
+ "Wallet confirmation and network gas required.": [
+  "需钱包确认及网络费",
+  "지갑 확인 및 가스 필요",
+  "Нужны подтверждение и газ",
+  "Perlu konfirmasi dompet dan gas"
+ ],
+ "Simulating and waiting for your wallet…": [
+  "模拟并等待钱包…",
+  "시뮬레이션 및 지갑 대기…",
+  "Симуляция и ожидание кошелька…",
+  "Simulasi dan menunggu dompet…"
+ ],
+ "Submitted. Waiting for confirmation…": [
+  "已提交，等待确认…",
+  "제출됨. 확인 대기…",
+  "Отправлено. Ждём подтверждения…",
+  "Terkirim. Menunggu konfirmasi…"
+ ],
+ "Confirmed": [
+  "已确认",
+  "확인됨",
+  "Подтверждено",
+  "Terkonfirmasi"
+ ],
+ "Admin transaction": [
+  "管理交易",
+  "관리 거래",
+  "Транзакция управления",
+  "Transaksi admin"
+ ],
+ "Ownership invitation": [
+  "所有权邀请",
+  "소유권 초대",
+  "Приглашение владельца",
+  "Undangan kepemilikan"
+ ],
+ "Current owner": [
+  "当前所有者",
+  "현재 소유자",
+  "Текущий владелец",
+  "Pemilik saat ini"
+ ],
+ "acceptOwnership() gives this wallet all admin rights. The treasury stays unchanged.": [
+  "acceptOwnership() 授予此钱包全部管理权，金库不变。",
+  "acceptOwnership()은 이 지갑에 전체 관리 권한 부여. 금고 유지",
+  "acceptOwnership() даёт кошельку все права. Казна не меняется.",
+  "acceptOwnership() memberi semua hak admin. Kas tetap."
+ ],
+ "Accept ownership": [
+  "接受所有权",
+  "소유권 수락",
+  "Принять права",
+  "Terima kepemilikan"
+ ],
+ "Send to treasury": [
+  "发送至金库",
+  "금고로 전송",
+  "В казну",
+  "Kirim ke kas"
+ ],
+ "Contract administration": [
+  "合约管理",
+  "컨트랙트 관리",
+  "Управление контрактом",
+  "Admin kontrak"
+ ],
+ "Banmao MultiSender administration": [
+  "Banmao MultiSender 管理",
+  "Banmao MultiSender 관리",
+  "Управление Banmao MultiSender",
+  "Admin Banmao MultiSender"
+ ],
+ "Active": [
+  "运行中",
+  "활성",
+  "Активен",
+  "Aktif"
+ ],
+ "Fees": [
+  "费用",
+  "수수료",
+  "Комиссии",
+  "Biaya"
+ ],
+ "Refresh": [
+  "刷新",
+  "새로 고침",
+  "Обновить",
+  "Segarkan"
+ ],
+ "Collected": [
+  "已收取",
+  "징수됨",
+  "Собрано",
+  "Terkumpul"
+ ],
+ "Withdrawn": [
+  "已提现",
+  "출금됨",
+  "Выведено",
+  "Ditarik"
+ ],
+ "Available": [
+  "可用",
+  "사용 가능",
+  "Доступно",
+  "Tersedia"
+ ],
+ "Contract and wallets": [
+  "合约与钱包",
+  "컨트랙트 및 지갑",
+  "Контракт и кошельки",
+  "Kontrak dan dompet"
+ ],
+ "Owner": [
+  "所有者",
+  "소유자",
+  "Владелец",
+  "Pemilik"
+ ],
+ "Treasury": [
+  "金库",
+  "금고",
+  "Казна",
+  "Kas"
+ ],
+ "Admin tools": [
+  "管理工具",
+  "관리 도구",
+  "Управление",
+  "Alat admin"
+ ],
+ "Exemptions": [
+  "豁免",
+  "면제",
+  "Льготы",
+  "Pengecualian"
+ ],
+ "Finance": [
+  "财务",
+  "재무",
+  "Финансы",
+  "Keuangan"
+ ],
+ "Contract": [
+  "合约",
+  "컨트랙트",
+  "Контракт",
+  "Kontrak"
+ ],
+ "Fees per transfer": [
+  "每笔费用",
+  "건당 수수료",
+  "Комиссия за перевод",
+  "Biaya per transfer"
+ ],
+ "On-chain": [
+  "链上",
+  "온체인",
+  "В сети",
+  "On-chain"
+ ],
+ "Each row counts once. Fees exclude network gas and OKB top-ups. Maximum": [
+  "按行计费，不含 Gas 与附加 OKB。上限",
+  "행당 1회. 가스와 추가 OKB 제외. 최대",
+  "За строку без газа и доп. OKB. Максимум",
+  "Per baris, tanpa gas dan tambahan OKB. Maksimum"
+ ],
+ "Example at 0.000001 OKB per transfer": [
+  "示例每笔 0.000001 OKB",
+  "건당 0.000001 OKB 예시",
+  "Пример по 0.000001 OKB",
+  "Contoh 0.000001 OKB per transfer"
+ ],
+ "22 transfers cost 0.000022 OKB. 100 cost 0.0001 OKB. The example fills both rates and enables fees in the draft.": [
+  "22 笔收 0.000022 OKB，100 笔收 0.0001 OKB。示例填入两种费率并在草稿启用收费。",
+  "22건 0.000022 OKB, 100건 0.0001 OKB. 초안에서 두 요율 입력 및 징수 활성화",
+  "22 перевода стоят 0.000022 OKB, 100 стоят 0.0001 OKB. Пример заполняет обе ставки и включает сбор в черновике.",
+  "22 transfer 0.000022 OKB, 100 transfer 0.0001 OKB. Contoh mengisi kedua tarif dan mengaktifkan biaya di draf."
+ ],
+ "Use example": [
+  "使用示例",
+  "예시 적용",
+  "Взять пример",
+  "Gunakan contoh"
+ ],
+ "Enter rates, enable collection, save and confirm in your wallet. Filling the example alone does not change the contract.": [
+  "输入费率，开启收费，保存并在钱包确认。示例不修改合约。",
+  "요율 입력, 징수 활성화, 저장 후 지갑 확인. 예시만으로 계약 변경 없음",
+  "Введите ставки, включите сбор, сохраните и подтвердите в кошельке. Пример не меняет контракт.",
+  "Isi tarif, aktifkan, simpan dan konfirmasi di dompet. Contoh tidak mengubah kontrak."
+ ],
+ "Enable fees after saving": [
+  "保存后开启收费",
+  "저장 후 징수 활성화",
+  "Включить сбор после сохранения",
+  "Aktifkan setelah disimpan"
+ ],
+ "Enter OKB using a decimal point or comma. Use 0 for a free mode. Uncheck to disable collection without clearing saved rates.": [
+  "用点或逗号输入 OKB，免费填 0。取消勾选可停收并保留费率。",
+  "소수점 또는 쉼표 사용. 무료는 0. 해제하면 요율을 유지하고 징수 중단",
+  "Введите OKB с точкой или запятой. 0 бесплатно. Снимите флажок для отключения без сброса ставок.",
+  "Gunakan titik atau koma. 0 untuk gratis. Hapus centang untuk berhenti tanpa menghapus tarif."
+ ],
+ "Enter 0 to": [
+  "输入 0 至",
+  "입력 범위 0 ~",
+  "Введите от 0 до",
+  "Masukkan 0 sampai"
+ ],
+ "up to 18 decimal places.": [
+  "最多 18 位小数",
+  "소수 18자리까지",
+  "до 18 знаков после запятой",
+  "maksimal 18 desimal"
+ ],
+ "Rows": [
+  "行数",
+  "행",
+  "Строки",
+  "Baris"
+ ],
+ "Exempt wallets pay no service fee. Pending transfers may need a new quote.": [
+  "豁免钱包免服务费。待确认转账可能需要重新报价。",
+  "면제 지갑은 무료. 대기 전송 재견적 필요 가능",
+  "Льготные кошельки не платят. Ожидающим переводам может понадобиться перерасчёт.",
+  "Dompet bebas biaya tidak membayar layanan. Transfer tertunda mungkin perlu tarif baru."
+ ],
+ "Rates changed on-chain. Reload current rates.": [
+  "链上费率已变，请刷新",
+  "온체인 요율 변경. 새로 고침",
+  "Ставки изменились. Обновите",
+  "Tarif berubah. Muat ulang"
+ ],
+ "Reset draft": [
+  "重置草稿",
+  "초안 초기화",
+  "Сбросить черновик",
+  "Atur ulang draf"
+ ],
+ "Collect fees": [
+  "收取费用",
+  "수수료 징수",
+  "Взимать комиссию",
+  "Pungut biaya"
+ ],
+ "Save and enable fees": [
+  "保存并开启收费",
+  "저장 및 징수 시작",
+  "Сохранить и включить",
+  "Simpan dan aktifkan"
+ ],
+ "Save and disable fees": [
+  "保存并停止收费",
+  "저장 및 징수 중단",
+  "Сохранить и отключить",
+  "Simpan dan nonaktifkan"
+ ],
+ "Save rates, keep disabled": [
+  "保存费率，保持关闭",
+  "요율 저장, 비활성 유지",
+  "Сохранить без включения",
+  "Simpan tarif, tetap nonaktif"
+ ],
+ "Contract methods": [
+  "合约方法",
+  "컨트랙트 함수",
+  "Методы контракта",
+  "Metode kontrak"
+ ],
+ "Sender exemptions": [
+  "发送方豁免",
+  "발신자 면제",
+  "Льготы отправителя",
+  "Pengecualian pengirim"
+ ],
+ "Check feeExempt for a sender. Exemption covers both modes. Remove it to restore normal pricing.": [
+  "用 feeExempt 查询，两种模式均免。取消后恢复正常费率。",
+  "feeExempt 확인. 두 모드 모두 면제. 해제 시 기본 요율",
+  "Проверьте feeExempt. Льгота действует в обоих режимах. Снятие вернёт тариф.",
+  "Cek feeExempt untuk kedua mode. Cabut untuk kembali ke tarif biasa."
+ ],
+ "Sender address": [
+  "发送方地址",
+  "발신자 주소",
+  "Адрес отправителя",
+  "Alamat pengirim"
+ ],
+ "Use connected wallet": [
+  "使用已连接钱包",
+  "연결 지갑 사용",
+  "Мой кошелёк",
+  "Gunakan dompet terhubung"
+ ],
+ "Invalid wallet address.": [
+  "钱包地址无效",
+  "지갑 주소 오류",
+  "Неверный адрес кошелька",
+  "Alamat dompet tidak valid"
+ ],
+ "Exempt from service fees.": [
+  "免服务费",
+  "서비스 수수료 면제",
+  "Без комиссии сервиса",
+  "Bebas biaya layanan"
+ ],
+ "Uses the standard fee schedule.": [
+  "适用正常费率",
+  "기본 요율 적용",
+  "Обычный тариф",
+  "Tarif biasa"
+ ],
+ "Remove exemption": [
+  "移除豁免",
+  "면제 해제",
+  "Снять льготу",
+  "Cabut pengecualian"
+ ],
+ "Exempt wallet": [
+  "豁免钱包",
+  "지갑 면제",
+  "Освободить от комиссии",
+  "Bebaskan dompet"
+ ],
+ "Withdraw fees": [
+  "提取费用",
+  "수수료 출금",
+  "Вывести комиссии",
+  "Tarik biaya"
+ ],
+ "Only collected fees can be withdrawn. This command always pays the treasury.": [
+  "只能将已收费用提至金库。",
+  "징수한 수수료만 금고로 출금",
+  "Только собранные комиссии и только в казну",
+  "Hanya biaya terkumpul yang bisa ditarik ke kas"
+ ],
+ "Withdrawal amount": [
+  "提现金额",
+  "출금액",
+  "Сумма вывода",
+  "Jumlah penarikan"
+ ],
+ "available": [
+  "可用",
+  "사용 가능",
+  "доступно",
+  "tersedia"
+ ],
+ "No fees available.": [
+  "暂无可提费用",
+  "출금할 수수료 없음",
+  "Нет комиссий для вывода",
+  "Tidak ada biaya tersedia"
+ ],
+ "Enter a positive amount within the available balance.": [
+  "请输入可用余额内的正数",
+  "잔액 이내 양수 입력",
+  "Введите положительную сумму в пределах остатка",
+  "Masukkan jumlah positif dalam saldo tersedia"
+ ],
+ "Max": [
+  "最大",
+  "최대",
+  "Макс.",
+  "Maks."
+ ],
+ "Withdraw to treasury": [
+  "提现至金库",
+  "금고로 출금",
+  "Вывести в казну",
+  "Tarik ke kas"
+ ],
+ "Change treasury": [
+  "更改金库",
+  "금고 변경",
+  "Сменить казну",
+  "Ganti kas"
+ ],
+ "Future withdrawals and recoveries go to this wallet. This does not move funds or transfer ownership. Check that it can receive OKB and NFTs.": [
+  "后续提现和找回资产将转至此钱包。当前资金和所有权不变。确认能接收 OKB 和 NFT。",
+  "향후 출금 및 복구 대상입니다. 현재 자금 및 소유권 유지. OKB와 NFT 수신 가능 여부 확인",
+  "Будущие выводы и возвраты пойдут сюда. Средства и права сейчас не перемещаются. Проверьте приём OKB и NFT.",
+  "Penarikan dan pemulihan berikutnya ke sini. Dana dan kepemilikan saat ini tetap. Pastikan bisa menerima OKB dan NFT."
+ ],
+ "New treasury": [
+  "新金库",
+  "새 금고",
+  "Новая казна",
+  "Kas baru"
+ ],
+ "Invalid treasury address.": [
+  "金库地址无效",
+  "금고 주소 오류",
+  "Неверная казна",
+  "Alamat kas tidak valid"
+ ],
+ "Check addresses and permissions carefully. These commands affect assets or service availability.": [
+  "仔细核对地址和权限。这些操作影响资产或服务。",
+  "주소와 권한 확인. 자산 또는 서비스에 영향",
+  "Проверьте адреса и права. Действия влияют на активы или работу сервиса.",
+  "Periksa alamat dan hak. Perintah memengaruhi aset atau layanan."
+ ],
+ "Recover misplaced assets": [
+  "找回误转资产",
+  "오입금 복구",
+  "Возврат ошибочных переводов",
+  "Pulihkan aset salah kirim"
+ ],
+ "rescueExcessOKB sends all surplus OKB to the treasury and leaves service fees intact.": [
+  "rescueExcessOKB 将多余 OKB 转至金库并保留服务费。",
+  "rescueExcessOKB는 수수료 외 잉여 OKB를 금고로 전송",
+  "rescueExcessOKB отправляет излишки OKB в казну, сохраняя комиссии.",
+  "rescueExcessOKB mengirim kelebihan OKB ke kas tanpa biaya layanan terkumpul."
+ ],
+ "Recover surplus": [
+  "找回多余资金",
+  "잉여 복구",
+  "Вернуть излишки",
+  "Pulihkan kelebihan"
+ ],
+ "Asset held by contract": [
+  "合约持有资产",
+  "컨트랙트 보유 자산",
+  "Актив контракта",
+  "Aset kontrak"
+ ],
+ "rescueERC20 uses raw units. For 1 token with 6 decimals enter 1000000.": [
+  "rescueERC20 使用最小单位。6 位小数的 1 枚填 1000000。",
+  "rescueERC20 최소 단위 사용. 소수 6자리 1토큰은 1000000",
+  "rescueERC20 в базовых единицах. 1 токен с 6 знаками = 1000000.",
+  "rescueERC20 memakai satuan dasar. 1 token 6 desimal = 1000000."
+ ],
+ "rescueERC721 transfers one NFT by ID, including ID 0.": [
+  "rescueERC721 按 ID 转一个 NFT，含 ID 0。",
+  "rescueERC721은 ID로 NFT 1개 전송. 0 포함",
+  "rescueERC721 отправляет один NFT по ID, включая 0.",
+  "rescueERC721 mengirim satu NFT sesuai ID termasuk 0."
+ ],
+ "rescueERC1155 transfers copies of one ID. Example ID 42, quantity 3.": [
+  "rescueERC1155 转同一 ID 的多份，如 ID 42 数量 3。",
+  "rescueERC1155는 동일 ID 여러 개 전송. 예시 ID 42 수량 3",
+  "rescueERC1155 отправляет копии одного ID. Пример ID 42, количество 3.",
+  "rescueERC1155 mengirim salinan satu ID. Contoh ID 42, jumlah 3."
+ ],
+ "Asset contract": [
+  "资产合约",
+  "자산 컨트랙트",
+  "Контракт актива",
+  "Kontrak aset"
+ ],
+ "Invalid address.": [
+  "地址无效",
+  "주소 오류",
+  "Неверный адрес",
+  "Alamat tidak valid"
+ ],
+ "Raw amount": [
+  "最小单位数量",
+  "기본 단위 수량",
+  "В базовых единицах",
+  "Jumlah satuan dasar"
+ ],
+ "Quantity": [
+  "数量",
+  "수량",
+  "Количество",
+  "Jumlah"
+ ],
+ "Recover to treasury": [
+  "找回至金库",
+  "금고로 복구",
+  "Вернуть в казну",
+  "Pulihkan ke kas"
+ ],
+ "Pause and resume": [
+  "暂停与恢复",
+  "정지 및 재개",
+  "Пауза и запуск",
+  "Jeda dan lanjut"
+ ],
+ "Pauses sends and Quantum key changes. Withdrawals and administration remain available. Resume to restore service.": [
+  "暂停发送及量子密钥变更。提现与管理仍可用。恢复后重新开放。",
+  "전송 및 Quantum 키 변경 중지. 출금과 관리 가능. 재개 시 복원",
+  "Пауза отправок и изменения ключей Quantum. Вывод и управление доступны. Запустите для восстановления.",
+  "Jeda pengiriman dan perubahan kunci Quantum. Penarikan dan admin tetap tersedia. Lanjutkan untuk memulihkan."
+ ],
+ "Resume distribution": [
+  "恢复分发",
+  "배포 재개",
+  "Возобновить раздачу",
+  "Lanjut distribusi"
+ ],
+ "Pause distribution": [
+  "暂停分发",
+  "배포 중지",
+  "Остановить раздачу",
+  "Jeda distribusi"
+ ],
+ "Resume service": [
+  "恢复服务",
+  "서비스 재개",
+  "Запустить сервис",
+  "Lanjut layanan"
+ ],
+ "Emergency pause": [
+  "紧急暂停",
+  "긴급 정지",
+  "Аварийная пауза",
+  "Jeda darurat"
+ ],
+ "Transfer ownership": [
+  "转移所有权",
+  "소유권 이전",
+  "Передать права",
+  "Alihkan kepemilikan"
+ ],
+ "Step 1. Nominate a new wallet. Step 2. That wallet connects and calls acceptOwnership. You keep control until acceptance. The contract disables renounceOwnership.": [
+  "先提名新钱包，再由新钱包连接并调用 acceptOwnership。接受前您仍有管理权。已禁用 renounceOwnership。",
+  "새 지갑 지정 후 해당 지갑이 연결해 acceptOwnership 호출. 수락 전까지 권한 유지. renounceOwnership 비활성",
+  "Назначьте кошелёк. Он должен подключиться и вызвать acceptOwnership. До принятия права у вас. renounceOwnership отключён.",
+  "Tunjuk dompet baru, lalu dompet itu terhubung dan memanggil acceptOwnership. Hak Anda tetap sampai diterima. renounceOwnership nonaktif."
+ ],
+ "Pending owner": [
+  "待接任所有者",
+  "예정 소유자",
+  "Кандидат",
+  "Calon pemilik"
+ ],
+ "Cancel nomination": [
+  "取消提名",
+  "지정 취소",
+  "Снять кандидата",
+  "Batalkan pencalonan"
+ ],
+ "Cancel pending transfer": [
+  "取消待定转移",
+  "이전 취소",
+  "Отменить передачу",
+  "Batalkan pengalihan"
+ ],
+ "New owner": [
+  "新所有者",
+  "새 소유자",
+  "Новый владелец",
+  "Pemilik baru"
+ ],
+ "Nominate owner": [
+  "提名所有者",
+  "소유자 지정",
+  "Назначить кандидата",
+  "Tunjuk pemilik"
+ ],
+ "Replace nomination": [
+  "更换提名",
+  "후보 교체",
+  "Сменить кандидата",
+  "Ganti calon"
+ ]
+}

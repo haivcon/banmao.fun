@@ -1,0 +1,2077 @@
+.box {
+    color: #eef2ff;
+    background: #10172b;
+    border: 1px solid #344164;
+    margin: 16px auto;
+    padding: clamp(14px, 3vw, 24px);
+    border-radius: 20px;
+    max-width: 780px;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    font-size: 14px;
+    text-align: left;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+}
+.box p {
+    margin: 0;
+    color: #b9c6df;
+    font-size: 13px;
+}
+.box strong {
+    font-size: 17px;
+}
+.box a,
+.box summary {
+    cursor: pointer;
+    color: #99e6da;
+}
+.box summary {
+    font-weight: 600;
+}
+.box details[open] > summary {
+    margin-bottom: 12px;
+}
+.box p[role="alert"] {
+    color: #ffb6aa;
+}
+.row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+}
+.row > span {
+    color: #b3bfde;
+    font-size: 13px;
+}
+.grid {
+    display: grid;
+    gap: 10px;
+    grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr));
+}
+.grid > div {
+    background: #19233f;
+    border-radius: 12px;
+    padding: 14px;
+    font-size: 13px;
+    color: #b9c6df;
+}
+.grid b {
+    display: block;
+    margin-top: 6px;
+    color: #fff;
+    font-size: 16px;
+}
+.box button,
+.box input:not([type="checkbox"]),
+.box select {
+    color: inherit;
+    border: 1px solid #455678;
+    border-radius: 11px;
+    background: #19233f;
+    padding: 10px 14px;
+    min-height: 44px;
+    max-width: 100%;
+    font: inherit;
+}
+.box input:not([type="checkbox"]),
+.box select {
+    display: block;
+    width: 100%;
+    margin: 6px 0;
+}
+.box button {
+    cursor: pointer;
+    font-weight: 600;
+}
+.box button:hover:not(:disabled),
+.box button[aria-pressed="true"] {
+    background: #303065;
+    border-color: #b3a4ff;
+}
+.box button.primary {
+    background: #6444cf;
+    border-color: #b3a4ff;
+}
+.box button:disabled {
+    opacity: 0.52;
+    cursor: not-allowed;
+}
+.box :focus-visible {
+    outline: 2px solid #99e6da;
+    outline-offset: 3px;
+}
+.list {
+    max-height: 220px;
+    overflow-y: auto;
+    padding-left: 30px;
+    font: 12px/1.9 monospace;
+}
+.box fieldset {
+    display: grid;
+    gap: 10px;
+    border: 0;
+    padding: 0;
+    min-width: 0;
+    margin-top: 12px;
+}
+.picker {
+    display: grid;
+    gap: 9px;
+    margin: 12px 0 18px;
+    padding: 14px;
+    border: 1px solid #a78bfa45;
+    border-radius: 14px;
+    background: #a78bfa09;
+    font-size: 13px;
+    line-height: 1.45;
+}
+.picker a {
+    color: inherit;
+    font: 12px monospace;
+    text-underline-offset: 3px;
+}
+.picker > span {
+    opacity: 0.85;
+}
+.choices,
+.actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+    padding: 4px;
+    margin: 0;
+    list-style: none;
+    background: #8882b61a;
+    border-radius: 12px;
+}
+.choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.choices button,
+.actions button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-align: center;
+    padding: 6px 2px;
+    min-height: 44px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    font: inherit;
+    font-weight: 600;
+    background: transparent;
+    color: inherit;
+    overflow-wrap: anywhere;
+}
+.choices button {
+    cursor: pointer;
+}
+.choices button:hover {
+    border-color: #a78bfa88;
+}
+.choices button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+.choices button[aria-pressed="true"],
+.actions button.primary {
+    background: #6940ce;
+    color: #fff;
+}
+.actions {
+    gap: 8px;
+    padding: 8px;
+}
+.actions button {
+    min-height: 52px;
+    font-size: 13px;
+}
+.actions button.primary {
+    font-weight: 700;
+    background: linear-gradient(110deg, #7147d6, #7240ae);
+}
+.actions button:disabled {
+    opacity: 0.72;
+}
+.progress {
+    display: grid;
+    gap: 6px;
+    font-size: 13px;
+}
+.progress progress {
+    accent-color: #a78bfa;
+    width: 100%;
+    height: 8px;
+}
+.box details {
+    padding: 10px 12px;
+    border: 1px solid #9689c73b;
+    border-radius: 12px;
+}
+.box.admin {
+    border-color: #a78bfa99;
+    border-top: 3px solid #a78bfa;
+}
+.admin fieldset {
+    margin: 0;
+    padding: 0;
+}
+@media (max-width: 660px) {
+    .actions {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .box {
+        padding: 12px;
+        gap: 10px;
+    }
+}
+:global(.defi-airdrop-page.light) .box {
+    background: #fff;
+    color: #251b42;
+    border-color: #dad2ed;
+}
+:global(.defi-airdrop-page.light) .box p {
+    color: #554b6e;
+}
+:global(.defi-airdrop-page.light) .box :is(a, summary) {
+    color: #6038ac;
+}
+:global(.defi-airdrop-page.light) .box .row > span,
+:global(.defi-airdrop-page.light) .box .grid b {
+    color: #30204a;
+}
+:global(.defi-airdrop-page.light)
+    .box
+    :is(.grid > div, button:not(.primary), select, input:not([type="checkbox"])) {
+    color: #392863;
+    background: #f6f3fc;
+    border-color: #d7ccef;
+}
+:global(.defi-airdrop-page.light) .box p[role="alert"] {
+    color: #a02914;
+}
+
+.assets,
+.extra {
+    display: grid;
+    gap: 8px;
+    margin: 12px 0;
+    font-size: 13px;
+    line-height: 1.5;
+}
+.assets {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.assets button,
+.extra input,
+.extra textarea {
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+    background: #8882b610;
+    border: 1px solid #8882b645;
+    border-radius: 10px;
+    color: inherit;
+    font: inherit;
+    padding: 10px;
+}
+.assets button {
+    cursor: pointer;
+    padding: 10px 2px;
+    font-weight: 600;
+}
+.assets button[aria-pressed="true"] {
+    background: #7946cd;
+    color: white;
+    border-color: #a78bfa;
+}
+.extra textarea {
+    resize: vertical;
+    font-family: monospace;
+}
+.actions button:only-child {
+    grid-column: 1/-1;
+}
+@media (max-width: 420px) {
+    .assets {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.preflight {
+    border: 1px solid #9689c759;
+    background: #9689c70c;
+    border-radius: 12px;
+    padding: 12px;
+    overflow-wrap: anywhere;
+}
+.preflight b {
+    color: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+.preflight button {
+    margin: 8px 8px 0 0;
+    min-height: 44px;
+    padding: 6px 10px;
+}
+.box fieldset input {
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+/* Shared controls use container width so the center column also works beside the two sidebars. */
+.box,
+.picker,
+.extra,
+.fuel,
+.assets {
+    container-type: inline-size;
+    min-width: 0;
+    color-scheme: dark;
+}
+:global(.defi-airdrop-page.light) :is(.box, .picker, .extra, .fuel, .assets) {
+    color-scheme: light;
+}
+.box {
+    width: 100%;
+    box-sizing: border-box;
+}
+.box :is(input, select, fieldset, label, .row > *),
+.extra > * {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+.box fieldset {
+    grid-template-columns: minmax(0, 1fr);
+}
+.box fieldset label {
+    font-size: 13px;
+    font-weight: 550;
+}
+.box input[type="file"]::file-selector-button {
+    cursor: pointer;
+    border: none;
+    padding: 7px 10px;
+    border-radius: 7px;
+    background: #6940ce;
+    color: white;
+}
+.box summary {
+    line-height: 1.5;
+    padding: 3px 0;
+}
+.sectionTitle,
+.rates,
+.reference,
+.historyRow {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: space-between;
+}
+.sectionTitle {
+    margin: 16px 0 4px;
+    font-size: 14px;
+    font-weight: 650;
+}
+.sectionTitle > span,
+.assets small,
+.fuel small,
+.extra small {
+    font-size: 12px;
+    line-height: 1.5;
+    opacity: 0.82;
+    font-weight: 450;
+}
+.assets {
+    margin-top: 8px;
+}
+.assets button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    line-height: 1.4;
+    min-height: 62px;
+    transition:
+        border-color 0.15s,
+        background 0.15s;
+}
+.assets button:hover:not(:disabled) {
+    border-color: #ac8af7;
+}
+.assets button[aria-pressed="true"] {
+    background: linear-gradient(130deg, #6940ce, #7935be);
+}
+.assets small,
+.fuel small {
+    display: block;
+}
+.assets button[aria-pressed="true"] small {
+    opacity: 1;
+}
+.picker {
+    margin: 12px 0;
+    gap: 10px;
+}
+.picker .row a,
+.upload,
+.badge,
+.reference a,
+.lookup summary svg {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.picker .row a {
+    text-decoration: none;
+    font-family: inherit;
+    font-size: 12px;
+}
+.picker .rates {
+    border-top: 1px solid #9689c73b;
+    padding-top: 9px;
+    opacity: 1;
+    font-size: 12px;
+}
+.rates b {
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+.fuel {
+    display: grid;
+    grid-template-columns: auto 1fr minmax(105px, 35%);
+    gap: 10px;
+    align-items: center;
+    font-size: 14px;
+    margin: 12px 0 18px;
+}
+.fuel > span:last-child {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    padding: 0 10px;
+    border-radius: 10px;
+    border: 1px solid #8882b666;
+    background: #8882b612;
+    font-size: 12px;
+    font-weight: 650;
+}
+.fuel input {
+    width: 100%;
+    min-width: 0;
+    background: none;
+    border: none;
+    color: inherit;
+    min-height: 44px;
+    text-align: right;
+    font-size: 15px;
+    font-weight: 500;
+}
+.extra label > input:not([type="file"]) {
+    margin-top: 6px;
+    min-height: 46px;
+}
+.extra textarea {
+    line-height: 1.7;
+    font-size: 13px;
+    padding: 14px;
+}
+.extra .sectionTitle {
+    margin: 4px 0 0;
+}
+.extra small[role="alert"] {
+    color: #ff9d92;
+    opacity: 1;
+}
+.upload {
+    position: relative;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 10px;
+    background: #a78bfa1a;
+    border: 1px solid #a78bfa59;
+    cursor: pointer;
+    font-size: 13px;
+}
+.extra .upload input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    padding: 0;
+    overflow: hidden;
+}
+:is(.assets, .choices, .extra, .fuel) :focus-visible,
+.upload:focus-within,
+.box :focus-visible {
+    outline: 2px solid #ac8af7;
+    outline-offset: 2px;
+}
+.review.box {
+    margin: 0 auto;
+    background: none;
+    border: none;
+    padding: 0;
+    box-shadow: none;
+}
+.review .row > select {
+    width: auto;
+    margin: 0;
+}
+.references {
+    border-block: 1px solid #9689c73b;
+    padding: 5px 0;
+}
+.reference {
+    font-size: 13px;
+    line-height: 1.4;
+    gap: 4px 8px;
+}
+.reference > span {
+    margin-right: auto;
+}
+.reference a {
+    min-height: 44px;
+    text-decoration: none;
+}
+.reference code,
+.receipt code {
+    font:
+        12px/1.6 ui-monospace,
+        monospace;
+    overflow-wrap: anywhere;
+}
+.reference > code {
+    flex-basis: 100%;
+}
+.box .reference button {
+    display: grid;
+    place-content: center;
+    background: none;
+    border-color: transparent;
+    padding: 0;
+    width: 44px;
+    height: 44px;
+}
+.grid.totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.grid.totals[data-native="true"] > div:last-child {
+    grid-column: 1/-1;
+}
+.totals > div {
+    border: 1px solid #9689c725;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 78px;
+    min-width: 0;
+}
+.totals > div:last-child {
+    box-shadow: inset 0 0 0 1px #a78bfa99;
+}
+.totals small {
+    font-size: 12px;
+}
+.track {
+    accent-color: #a78bfa;
+    width: 100%;
+    height: 7px;
+}
+.recipients {
+    margin: 6px 0 0;
+    padding: 0;
+    max-height: 250px;
+    overflow: auto;
+}
+.recipients li {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid #9689c730;
+    padding: 9px 0;
+}
+.recipients code {
+    font:
+        12px/1.55 ui-monospace,
+        monospace;
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+.recipients b {
+    margin-left: auto;
+    font-size: 13px;
+}
+.preflight > .row {
+    margin-bottom: 5px;
+}
+.preflight[data-state="checking"] svg {
+    animation: spin 1.2s linear infinite;
+}
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .preflight[data-state="checking"] svg {
+        animation: none;
+    }
+}
+.preflight[data-state="failed"] {
+    border-color: #fb836a88;
+    background: #fb836a0c;
+}
+.preflight[data-state="failed"] b {
+    color: #ffb6aa;
+}
+.preflight[data-state="passed"],
+.success {
+    border: 1px solid #54cbb35c;
+    background: #55c7b00b;
+}
+.preflight[data-state="passed"] b,
+.success svg,
+.badge[data-ok="true"] {
+    color: #79e3cb;
+}
+.success {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    gap: 6px;
+    border-radius: 14px;
+    padding: 20px 12px;
+}
+.badge,
+.row .badge {
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 650;
+    border-radius: 9px;
+    background: #9689c720;
+    line-height: 1.5;
+}
+.badge[data-ok="true"] {
+    background: #55c7b015;
+}
+.historyRow {
+    overflow-wrap: anywhere;
+    gap: 8px 12px;
+}
+.lookup > summary {
+    min-height: 36px;
+}
+.lookup summary svg {
+    vertical-align: middle;
+    margin-right: 5px;
+}
+.lookupForm {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: center;
+    margin-top: 8px;
+}
+.lookupForm input {
+    font-family: monospace;
+}
+.receipt {
+    border-top: 1px solid #9689c73b;
+    margin-top: 14px;
+    padding-top: 16px;
+}
+.facts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin: 12px 0;
+}
+.facts div {
+    padding: 11px;
+    border-radius: 10px;
+    background: #9689c711;
+}
+.facts dt {
+    font-size: 12px;
+    opacity: 0.84;
+}
+.facts dd {
+    margin: 4px 0 0;
+    font-weight: 650;
+}
+.receipt details p {
+    margin-top: 8px;
+}
+.admin .grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(155px, 100%), 1fr));
+}
+:global(.defi-airdrop-page.light) :is(.success svg, .badge[data-ok="true"], .preflight[data-state="passed"] b) {
+    color: #076858;
+}
+:global(.defi-airdrop-page.light) :is(.preflight[data-state="failed"] b, .extra small[role="alert"]) {
+    color: #a02914;
+}
+:global(.defi-airdrop-page.light) .review.box {
+    background: none;
+    border: none;
+}
+@container (max-width:480px) {
+    .assets button {
+        flex-direction: column;
+        gap: 3px;
+    }
+    .assets button small {
+        font-size: 11px;
+    }
+    .facts,
+    .admin .grid {
+        grid-template-columns: 1fr;
+    }
+    .facts div {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+    }
+    .facts dd {
+        margin: 0;
+    }
+    .grid.totals > div {
+        padding: 10px;
+        font-size: 12px;
+    }
+    .grid.totals b {
+        font-size: 14px;
+    }
+    .fuel > svg {
+        display: none;
+    }
+    .fuel > span:first-of-type {
+        grid-column: 1/3;
+    }
+    .actions {
+        grid-template-columns: 1fr;
+    }
+}
+@container (max-width:335px) {
+    .grid.totals,
+    .lookupForm {
+        grid-template-columns: 1fr;
+    }
+    .reference > span {
+        flex-basis: 100%;
+    }
+}
+@media (max-width: 660px) {
+    .extra input,
+    .extra textarea,
+    .fuel input,
+    .box input,
+    .box select {
+        font-size: 16px;
+    }
+}
+
+.historyRow :global(.airdrop-history-date) {
+    font-size: 12px;
+    color: inherit;
+    opacity: 0.83;
+    margin: 0;
+}
+.historyRow a {
+    font-size: 13px;
+    color: inherit;
+    text-underline-offset: 3px;
+}
+.lookup:not([open]) {
+    display: block;
+}
+.lookup > summary {
+    line-height: 1.6;
+    min-height: 0;
+}
+.extra input[aria-invalid="true"] {
+    border-color: #dc6b65;
+}
+.admin fieldset > .row button {
+    flex: 1 1 140px;
+}
+@container (max-width:375px) {
+    .assets button {
+        font-size: 12px;
+    }
+    .assets button small {
+        font-size: 10px;
+    }
+    .choices button {
+        font-size: 12px;
+    }
+}
+
+.admin strong svg,
+.admin button svg {
+    vertical-align: middle;
+}
+.admin details[open] {
+    border-color: #a78bfa88;
+}
+.admin details summary {
+    line-height: 1.6;
+    padding: 6px 0;
+}
+.admin details fieldset {
+    gap: 14px;
+}
+.admin .toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    font-size: 14px;
+    cursor: pointer;
+}
+.toggle input {
+    width: 20px;
+    height: 20px;
+    accent-color: #8354e8;
+}
+.rateExample {
+    display: grid;
+    gap: 8px;
+    border-left: 3px solid #ad85fa;
+    border-radius: 6px 12px 12px 6px;
+    background: #9367db14;
+    padding: 14px;
+}
+.rateExample button {
+    justify-self: start;
+}
+.rateTable {
+    border-collapse: collapse;
+    table-layout: fixed;
+    width: 100%;
+    font-size: 13px;
+}
+.rateTable :is(th, td) {
+    text-align: right;
+    vertical-align: top;
+    padding: 9px 6px;
+    border-bottom: 1px solid #9689c743;
+    overflow-wrap: anywhere;
+}
+.rateTable :is(th, td):first-child {
+    text-align: left;
+    width: 19%;
+}
+.rateTable th {
+    background: #9689c719;
+}
+.adminFeedback {
+    margin-top: 12px;
+    background: #131b34;
+    padding: 12px;
+    border: 1px solid #a78bfa88;
+    border-radius: 12px;
+    box-shadow: 0 6px 20px #0002;
+}
+:global(.defi-airdrop-page.light) .adminFeedback {
+    background: white;
+}
+@container (max-width:420px) {
+    .rateTable :is(th, td) {
+        font-size: 12px;
+        padding: 9px 3px;
+    }
+    .admin fieldset .row button {
+        flex-basis: 100%;
+    }
+}
+
+/* Shared input, review, receipt and administration controls */
+.steps {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 0;
+    margin: 0 0 16px;
+    gap: 0;
+    isolation: isolate;
+}
+.steps li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    text-align: center;
+    position: relative;
+    color: var(--drop-muted);
+    font-size: 13px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    padding: 0 2px;
+}
+.steps li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 16px;
+    left: 50%;
+    width: 100%;
+    height: 2px;
+    background: var(--drop-outline);
+    z-index: -1;
+}
+.steps li span {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--drop-surface);
+    border: 1px solid var(--drop-outline);
+}
+.steps li[aria-current] {
+    color: var(--drop-focus);
+    font-weight: 700;
+}
+.steps li[aria-current] span {
+    background: var(--drop-action);
+    color: white;
+    border-color: transparent;
+    box-shadow: 0 0 0 4px var(--drop-tint);
+}
+.steps li[data-complete="true"] {
+    color: var(--drop-success);
+}
+.steps li[data-complete="true"] span {
+    border-color: currentColor;
+}
+.steps li[data-complete="true"]::after {
+    background: var(--drop-success);
+}
+.estimate,
+.hint {
+    margin: 14px 0;
+    padding: clamp(12px, 2vw, 18px);
+    font-size: 14px;
+    background: var(--drop-field);
+    border: 1px solid var(--drop-outline);
+    color: var(--drop-ink);
+    border-radius: 16px;
+    overflow-wrap: anywhere;
+    line-height: 1.55;
+    text-align: left;
+}
+.estimate dl {
+    display: grid;
+    gap: 8px;
+    margin: 12px 0;
+    font-variant-numeric: tabular-nums;
+}
+.estimate dl > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    gap: 10px;
+    align-items: baseline;
+}
+.estimate dd {
+    margin: 0;
+    text-align: right;
+    font-weight: 600;
+}
+.estimate dl > div:last-child {
+    border-top: 1px solid var(--drop-outline);
+    padding-top: 10px;
+    color: var(--drop-focus);
+    font-weight: 700;
+}
+.estimate :is(small, .row > span),
+.hint {
+    color: var(--drop-muted);
+    font-size: 13px;
+}
+.wallet {
+    display: grid;
+    gap: 8px;
+    margin: 8px 0;
+}
+.wallet button.primary,
+.box button.primary,
+.assets button[aria-pressed="true"],
+.choices button[aria-pressed="true"] {
+    color: white !important;
+    background: var(--drop-action);
+    border: 1px solid transparent;
+    min-height: 46px;
+    border-radius: 12px;
+    font-weight: 650;
+    padding: 10px;
+    cursor: pointer;
+}
+.wallet button:disabled,
+.box button.primary:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+.pagination {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    font-size: 14px;
+    margin: 12px 0;
+    color: var(--drop-ink);
+}
+.pagination button,
+.box .actions a {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 44px;
+    background: var(--drop-field);
+    border: 1px solid var(--drop-outline);
+    border-radius: 12px;
+    color: var(--drop-focus);
+    padding: 8px 14px;
+    text-decoration: none;
+    cursor: pointer;
+    font-weight: 600;
+    text-align: center;
+}
+.pagination button:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+.box {
+    width: 100%;
+    box-sizing: border-box;
+    container-type: inline-size;
+}
+:global(.defi-airdrop-page) .box:not(.review),
+:global(.defi-airdrop-page) .adminFeedback {
+    background: var(--drop-surface);
+    border-color: var(--drop-outline);
+    color: var(--drop-ink);
+}
+:global(.defi-airdrop-page) .box :is(summary, a) {
+    color: var(--drop-focus);
+}
+:global(.defi-airdrop-page) .box summary {
+    min-height: 44px;
+    padding-block: 11px;
+    box-sizing: border-box;
+}
+:global(.defi-airdrop-page) .box .critical > summary {
+    color: var(--drop-warning);
+}
+:global(.defi-airdrop-page) :is(.box, .extra, .fuel, .picker) :is(input:not([type="checkbox"]), textarea, select) {
+    background: var(--drop-field);
+    border-color: var(--drop-outline);
+    color: var(--drop-ink);
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+:global(.defi-airdrop-page) .box :is(p, .row > span, .grid > div) {
+    color: var(--drop-muted);
+}
+:global(.defi-airdrop-page) .box .grid > div {
+    background: var(--drop-field);
+}
+:global(.defi-airdrop-page) .box .grid b {
+    color: var(--drop-ink);
+}
+:global(.defi-airdrop-page) :is(.box, .wallet, .extra) [role="alert"],
+:global(.defi-airdrop-page) .preflight[data-state="failed"] b {
+    color: var(--drop-danger);
+}
+:global(.defi-airdrop-page) :is(.preflight[data-state="passed"] b, .success svg, .badge[data-ok="true"]) {
+    color: var(--drop-success);
+}
+.box :is(fieldset, details, .row > *, .actions > *) {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+.box fieldset {
+    margin-inline: 0;
+}
+@container (max-width:480px) {
+    .actions,
+    .grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .admin details fieldset {
+        padding-inline: 0;
+    }
+    .admin .rateExample {
+        padding: 10px;
+    }
+}
+@media (max-width: 600px) {
+    .steps li {
+        font-size: 12px;
+    }
+    .estimate {
+        font-size: 13px;
+    }
+    .pagination {
+        gap: 6px;
+    }
+    .pagination button {
+        padding-inline: 10px;
+    }
+    .assets {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .assets button,
+    .choices button {
+        min-height: 46px;
+    }
+    .box button,
+    .box input:not([type="checkbox"]),
+    .box select,
+    .box textarea {
+        min-height: 44px;
+        white-space: normal;
+    }
+    .box button {
+        overflow-wrap: anywhere;
+    }
+}
+
+.box .reference {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    column-gap: 8px;
+    align-items: center;
+    padding-block: 8px;
+}
+.reference > code {
+    grid-column: 1/-1;
+}
+.box .reference a,
+.picker a,
+.box code,
+.picker code,
+.box summary,
+.box label {
+    white-space: normal;
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    text-overflow: clip;
+    overflow: visible;
+}
+.box .reference a {
+    display: flex;
+    align-items: center;
+}
+.box .reference code {
+    font-size: 13px;
+    min-width: 0;
+    user-select: text;
+}
+.box .reference button {
+    width: 44px;
+    height: 44px;
+}
+.picker a {
+    display: block;
+    font-size: 13px;
+}
+.admin.box {
+    max-width: 900px;
+    margin-top: 22px;
+}
+.adminTabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 4px;
+    gap: 4px;
+    background: var(--drop-field);
+    border: 1px solid var(--drop-outline);
+    border-radius: 14px;
+}
+:global(.defi-airdrop-page) .admin .adminTabs button {
+    padding: 8px;
+    line-height: 1.4;
+    font-size: 14px;
+    font-weight: 600;
+    min-width: 0;
+    min-height: 44px;
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    color: var(--drop-muted);
+    box-shadow: none;
+    white-space: normal;
+}
+:global(.defi-airdrop-page) .admin .adminTabs button:is([aria-pressed="true"], :hover) {
+    color: var(--drop-focus);
+    background: var(--drop-tint);
+    border-color: currentColor;
+}
+.adminSection:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+}
+.adminSection h3 {
+    font-size: 17px;
+    font-weight: 650;
+    margin: 6px 0 0;
+}
+.adminSection fieldset {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 0;
+    border: 0;
+}
+.admin .methods {
+    font-size: 13px;
+    border: 0;
+    border-block-start: 1px solid var(--drop-outline);
+    background: none;
+    padding: 2px 0;
+}
+.adminSection details:not(.methods) {
+    border: 1px solid var(--drop-outline);
+    padding: 6px 14px;
+    border-radius: 14px;
+}
+.adminSection details[open]:not(.methods) {
+    padding-bottom: 14px;
+}
+.adminSection summary,
+.admin .methods summary {
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+}
+.adminSection summary::-webkit-details-marker,
+.admin .methods summary::-webkit-details-marker {
+    display: none;
+}
+.adminSection summary:after,
+.admin .methods summary:after {
+    content: "+";
+    font-weight: 600;
+}
+.adminSection details[open] > summary:after,
+.admin .methods[open] > summary:after {
+    content: "−";
+}
+@container (max-width:560px) {
+    .adminTabs {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .adminSection .row {
+        align-items: stretch;
+    }
+    .adminSection .row > * {
+        flex-basis: 100%;
+    }
+    .adminSection input:not([type="checkbox"]),
+    .adminSection select {
+        font-size: 16px;
+    }
+}
+
+:global(.defi-airdrop-page) :is(.assets, .choices) button[aria-pressed="true"] small {
+    color: inherit;
+    opacity: 1;
+}
+.picker .row a {
+    display: block;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+}
+
+.approved {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    font-weight: 600;
+    color: var(--drop-success);
+}
+.adminSection textarea {
+    font:
+        14px/1.5 ui-monospace,
+        monospace;
+    resize: vertical;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    border: 1px solid var(--drop-outline);
+    border-radius: 12px;
+    padding: 10px;
+    width: 100%;
+    min-height: 5em;
+    field-sizing: content;
+}
+@media (max-width: 700px) {
+    .adminSection textarea {
+        font-size: 16px;
+        min-height: 6.5em;
+    }
+    .box .actions:has(.approved) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .box .actions:has(.approved) .approved {
+        min-height: 24px;
+    }
+}
+
+/* Match the orange and violet controls of the original airdrop form. */
+:global(.defi-airdrop-page) .box:not(.review) {
+    background: var(--drop-panel);
+    border-color: var(--drop-outline);
+    border-radius: 28px;
+}
+:global(.defi-airdrop-page) :is(.box, .picker, .fuel, .extra, .assets) {
+    color: var(--drop-ink);
+}
+:global(.defi-airdrop-page) :is(.box, .wallet, .assets, .choices, .extra, .pagination) button,
+:global(.defi-airdrop-page)
+    :is(.box .actions a, .upload, .badge, .fuel > span:last-child, .admin .adminTabs, .choices) {
+    border-radius: 999px;
+}
+:global(.defi-airdrop-page) .box :is(input:not([type="checkbox"]), select) {
+    border-radius: 999px;
+}
+:global(.defi-airdrop-page)
+    :is(
+        .picker,
+        .estimate,
+        .hint,
+        .extra textarea,
+        .preflight,
+        .rateExample,
+        .adminFeedback,
+        .adminSection details:not(.methods)
+    ) {
+    border-radius: 20px;
+    border-color: var(--drop-outline);
+}
+:global(.defi-airdrop-page) .picker,
+:global(.defi-airdrop-page) .admin .adminTabs,
+:global(.defi-airdrop-page) .box button:not(.primary),
+:global(.defi-airdrop-page) :is(.assets, .choices, .pagination) button {
+    color: var(--drop-ink);
+    background: var(--drop-field);
+    border-color: var(--drop-outline);
+}
+:global(.defi-airdrop-page) .admin .adminTabs button {
+    border-radius: 999px;
+    background: transparent;
+    border-color: transparent;
+    color: var(--drop-muted);
+}
+:global(.defi-airdrop-page) .admin .adminTabs button:is([aria-pressed="true"], :hover),
+:global(.defi-airdrop-page) :is(.assets, .choices) button[aria-pressed="true"] {
+    color: var(--drop-ink) !important;
+    background: var(--drop-selected);
+    border-color: rgba(249, 115, 22, 0.32);
+    box-shadow: 0 3px 12px rgba(168, 85, 247, 0.12);
+}
+:global(.defi-airdrop-page) .assets button {
+    font-size: 13px;
+    min-height: 48px;
+    padding: 7px 4px;
+    gap: 5px;
+}
+:global(.defi-airdrop-page) :is(.box, .wallet, .extra) button.primary {
+    background: var(--drop-action);
+    color: white !important;
+    border: 0;
+    border-radius: 999px;
+}
+:global(.defi-airdrop-page) .box button:not(.primary):hover:not(:disabled),
+:global(.defi-airdrop-page) .pagination button:hover:not(:disabled) {
+    background: var(--drop-tint);
+    border-color: var(--drop-focus);
+}
+:global(.defi-airdrop-page) :is(.picker a, .box a, .box summary, .upload) {
+    color: var(--drop-focus);
+}
+:global(.defi-airdrop-page) .upload {
+    background: var(--drop-tint);
+}
+:global(.defi-airdrop-page) .box .reference button {
+    border: 0;
+    background: none;
+    color: var(--drop-focus);
+}
+:global(.defi-airdrop-page) .box .reference a {
+    white-space: nowrap;
+}
+:global(.defi-airdrop-page) .steps li[aria-current] span {
+    background: var(--drop-action);
+}
+:global(.defi-airdrop-page) .box .rateExample {
+    border-left-color: var(--drop-focus);
+    background: var(--drop-tint);
+}
+:global(.defi-airdrop-page) .box .preflight[data-state="failed"] {
+    border-color: var(--drop-danger);
+}
+:global(.defi-airdrop-page) .box .preflight[data-state="passed"] {
+    border-color: var(--drop-success);
+}
+@container (max-width:560px) {
+    :global(.defi-airdrop-page) .admin .adminTabs {
+        border-radius: 22px;
+    }
+}
+@container (max-width:375px) {
+    .box .reference > span {
+        grid-column: 1/-1;
+    }
+    .box .reference {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+}
+
+/* Review and Quantum options follow the original rounded Banmao controls. */
+.fuel {
+    grid-template-columns: auto minmax(0, 1fr) minmax(138px, 34%);
+    gap: 12px;
+    align-items: center;
+}
+.fuel > svg {
+    color: var(--drop-focus);
+}
+.fuel small {
+    margin-top: 3px;
+    color: var(--drop-muted);
+    opacity: 1;
+}
+.fuel > span.fuelAmount:last-child {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 5px 4px 15px;
+    background: var(--drop-field);
+    border: 1px solid var(--drop-outline);
+    border-radius: 999px;
+    transition:
+        border-color 0.15s,
+        box-shadow 0.15s;
+}
+.fuel > span.fuelAmount:focus-within {
+    border-color: var(--drop-focus);
+    box-shadow: 0 0 0 3px var(--drop-tint);
+}
+:global(.defi-airdrop-page) .fuel .fuelAmount input:not([type="checkbox"]) {
+    background: transparent;
+    box-shadow: none;
+    border: 0;
+    outline: 0;
+    min-height: 36px;
+    flex: 1;
+    color: var(--drop-ink);
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+    text-align: left;
+    padding: 0;
+}
+.fuelAmount b {
+    background: var(--drop-tint);
+    color: var(--drop-focus);
+    border-radius: 999px;
+    padding: 9px 12px;
+    font-size: 12px;
+    line-height: 1.4;
+}
+.box .reference {
+    grid-template-columns: minmax(110px, 1fr) minmax(0, auto) 42px;
+    gap: 4px 10px;
+}
+:global(.defi-airdrop-page) .box .reference a {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+.box .reference a code {
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    font-size: 13px;
+}
+.box .reference > span {
+    grid-column: auto;
+}
+.box .reference button {
+    height: 40px;
+    width: 40px;
+    min-height: 40px;
+}
+.box .sizeTrigger,
+.box .keyControls button,
+.filePick {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-weight: 600;
+}
+.box .sizeTrigger[aria-expanded="true"] {
+    border-color: var(--drop-focus);
+    color: var(--drop-focus);
+}
+.batchChoices:not([hidden]),
+.keySection {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: minmax(0, 1fr);
+}
+.batchChoices {
+    padding: 16px;
+    border-radius: 20px;
+    background: var(--drop-field);
+    border: 1px solid var(--drop-outline);
+}
+.options,
+.keyActions,
+.passwords {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+.options:has(button:nth-child(4)) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.batchChoices .options:has(button:nth-child(8)) {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+:global(.defi-airdrop-page) .box .options button {
+    min-width: 0;
+    font-size: 14px;
+    padding: 8px 4px;
+    min-height: 44px;
+    line-height: 1.35;
+}
+:global(.defi-airdrop-page) .box .options button[aria-pressed="true"] {
+    background: var(--drop-selected);
+    color: var(--drop-ink);
+    border-color: var(--drop-focus);
+    font-weight: 700;
+}
+.box .disclosure {
+    border: 1px solid var(--drop-outline);
+    border-radius: 22px;
+    background: var(--drop-field);
+    padding: 0;
+    min-width: 0;
+}
+.box .disclosure[open] {
+    border-color: color-mix(in srgb, var(--drop-focus) 40%, var(--drop-outline));
+}
+:global(.defi-airdrop-page) .box .disclosure > summary {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    list-style: none;
+    padding: 12px 16px;
+    min-height: 56px;
+    font-size: 14px;
+    color: var(--drop-ink);
+    margin: 0;
+    cursor: pointer;
+    border-radius: 21px;
+}
+.disclosure summary::-webkit-details-marker {
+    display: none;
+}
+.disclosure > summary > span {
+    flex: 1;
+    min-width: 0;
+}
+.disclosure > summary svg {
+    color: var(--drop-focus);
+    flex: none;
+}
+.disclosure[open] > summary svg:last-child {
+    transform: rotate(45deg);
+}
+.disclosure > summary small {
+    background: var(--drop-tint);
+    color: var(--drop-focus);
+    padding: 4px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+    font-size: 12px;
+}
+.box .disclosure .recipients {
+    margin: 0 14px 8px;
+    list-style: none;
+    padding: 0 3px;
+    max-height: 310px;
+    scrollbar-width: thin;
+}
+.box .recipients li {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) minmax(0, auto);
+    gap: 12px;
+    align-items: center;
+    line-height: 1.55;
+    padding: 10px 0;
+    border-top: 1px solid var(--drop-outline);
+}
+.ordinal {
+    display: grid;
+    place-content: center;
+    background: var(--drop-field);
+    border-radius: 50%;
+    width: 28px;
+    height: 28px;
+    color: var(--drop-muted);
+    font-size: 12px;
+}
+.box .recipientLink {
+    overflow-wrap: anywhere;
+    white-space: normal;
+    min-width: 0;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-decoration-color: color-mix(in srgb, currentColor 38%, transparent);
+}
+.box .recipientLink:hover {
+    text-decoration-color: currentColor;
+}
+.box .recipientLink code {
+    font:
+        13px/1.6 ui-monospace,
+        Consolas,
+        monospace;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    color: inherit;
+}
+.box .recipients b {
+    margin: 0;
+    text-align: right;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    max-width: 180px;
+    overflow-wrap: anywhere;
+}
+.box .disclosure fieldset.keyControls {
+    margin: 0;
+    display: grid;
+    gap: 0;
+    padding: 0 16px;
+    grid-template-columns: minmax(0, 1fr);
+}
+.keySection {
+    padding: 16px 0;
+    border-top: 1px solid var(--drop-outline);
+}
+.keySection p {
+    line-height: 1.6;
+}
+.keySection .fingerprint {
+    padding: 10px 12px;
+    border-radius: 12px;
+    font-size: 12px;
+    line-height: 1.6;
+    background: var(--drop-field);
+    color: var(--drop-muted);
+}
+.keyControls .passwords label {
+    display: grid;
+    gap: 6px;
+    font-size: 13px;
+}
+.passwords:has(label:only-child) {
+    grid-template-columns: minmax(0, 1fr);
+}
+.box .keyControls .filePick {
+    position: relative;
+    border-radius: 999px;
+    display: flex;
+    border: 1px dashed var(--drop-focus);
+    background: var(--drop-tint);
+    color: var(--drop-focus);
+    min-height: 48px;
+    padding: 10px;
+    text-align: center;
+    cursor: pointer;
+    overflow: hidden;
+}
+.box .keyControls .filePick input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    cursor: pointer;
+    margin: 0;
+}
+.filePick:focus-within {
+    outline: 2px solid var(--drop-focus);
+    outline-offset: 3px;
+}
+.keyControls:disabled .filePick {
+    opacity: 0.6;
+    cursor: default;
+}
+.box .manageKey {
+    border: 0;
+    border-top: 1px solid var(--drop-outline);
+    border-radius: 0;
+    padding: 0;
+}
+.box .manageKey > summary {
+    list-style: none;
+    cursor: pointer;
+}
+.manageKey summary::before {
+    content: "+ ";
+    font-weight: 700;
+}
+.manageKey[open] summary::before {
+    content: "− ";
+}
+.box .manageKey > :not(summary) {
+    margin-bottom: 12px;
+}
+.box .manageKey button {
+    width: 100%;
+}
+@container (max-width:590px) {
+    .box .reference {
+        grid-template-columns: minmax(0, 1fr) 42px;
+        row-gap: 0;
+        padding-block: 8px;
+    }
+    .box .reference > span {
+        grid-column: 1/-1;
+        font-size: 12px;
+        color: var(--drop-muted);
+    }
+    .box .reference a {
+        min-height: 0;
+    }
+    .box .recipients li {
+        grid-template-columns: 28px minmax(0, 1fr);
+        gap: 3px 10px;
+    }
+    .box .recipients b {
+        grid-column: 2;
+        max-width: none;
+        text-align: left;
+    }
+    .batchChoices .options:has(button:nth-child(8)) {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .keyActions,
+    .passwords {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .box .keyControls input {
+        font-size: 16px;
+    }
+}
+@container (max-width:390px) {
+    .keyControls .options:has(button:nth-child(4)) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .box .disclosure > summary {
+        gap: 6px;
+        padding: 10px 12px;
+    }
+    .box .disclosure fieldset.keyControls {
+        padding-inline: 12px;
+    }
+}
+@media (max-width: 520px) {
+    .fuel {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+    }
+    .fuel > svg {
+        display: none;
+    }
+    .fuel > span:first-of-type {
+        grid-column: 1;
+    }
+    .fuel > span.fuelAmount:last-child {
+        grid-column: 1;
+    }
+}
+
+/* Shared controls for review, scanner and owner tools */
+.topUps,
+.passTools,
+.pagination,
+.hiddenRows,
+.checks li,
+.directory label,
+.scanTools .options label,
+.passTools label,
+.box .ack,
+.receiptTools a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+.topUps,
+.passTools,
+.hiddenRows {
+    flex-wrap: wrap;
+    margin-block: 8px;
+}
+.topUps p {
+    flex-basis: 100%;
+    font-size: 13px;
+    color: var(--drop-muted);
+    overflow-wrap: anywhere;
+}
+:global(.defi-airdrop-page) :is(.topUps, .scanTools) button,
+.box .receiptTools a {
+    background: var(--drop-field);
+    color: var(--drop-ink);
+    border: 1px solid var(--drop-outline);
+    border-radius: 999px;
+    min-height: 40px;
+    padding: 7px 13px;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    justify-content: center;
+    text-decoration: none;
+}
+:global(.defi-airdrop-page) .topUps button[aria-pressed="true"],
+:global(.defi-airdrop-page) :is(.topUps, .scanTools) button:enabled:hover,
+.box .receiptTools a:hover {
+    color: var(--drop-focus);
+    border-color: currentColor;
+    background: var(--drop-tint);
+}
+.scanTools button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+.scanTools,
+.forecast,
+.audit,
+.exact,
+.receiptTools {
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid var(--drop-outline);
+    border-radius: 20px;
+    background: var(--drop-field);
+    color: var(--drop-ink);
+    font-size: 13px;
+}
+.scanTools {
+    margin-block: 12px;
+}
+.scanTools summary,
+.box .audit summary,
+.box .exact summary {
+    color: var(--drop-focus);
+    cursor: pointer;
+    font-weight: 650;
+    line-height: 1.6;
+}
+.scanTools fieldset,
+.directory,
+.receiptTools,
+.forecast,
+.checks {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+}
+.scanTools fieldset {
+    border: none;
+    margin: 12px 0 0;
+    padding: 0;
+}
+.scanTools small,
+.forecast small {
+    display: block;
+    color: var(--drop-muted);
+    line-height: 1.5;
+}
+.filterFields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+    gap: 10px;
+}
+.scanTools input:not([type="checkbox"]) {
+    border-radius: 999px;
+    background: var(--drop-field);
+    color: var(--drop-ink);
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+    padding: 8px 14px;
+    min-height: 44px;
+    border: 1px solid var(--drop-outline);
+    font-size: 16px;
+}
+.scanTools .row input:not([type="checkbox"]) {
+    width: 96px;
+}
+.scanTools .row,
+.directory .row,
+.receiptTools .row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.scanTools .options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+    gap: 10px;
+}
+.scanTools .options label,
+.passTools label,
+.box .ack {
+    cursor: pointer;
+    min-height: 40px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+:global(.defi-airdrop-page) :is(.scanTools, .passTools, .ack) input[type="checkbox"] {
+    appearance: auto;
+    width: 18px;
+    height: 18px;
+    min-height: 18px;
+    flex-shrink: 0;
+    accent-color: var(--drop-focus);
+    margin: 0;
+    padding: 0;
+}
+.box .passwords .passTools label {
+    display: flex;
+    flex-direction: row;
+}
+.passTools {
+    grid-column: 1/-1;
+    justify-content: space-between;
+    font-size: 13px;
+}
+.hiddenRows {
+    color: var(--drop-warning);
+}
+.directory {
+    padding: 0 12px 12px;
+}
+.directory label {
+    flex: 1 1 180px;
+}
+.box .directory .recipients li {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) minmax(0, auto) 44px;
+    gap: 8px;
+    align-items: center;
+}
+:global(.defi-airdrop-page) .box .directory li button {
+    padding: 0;
+    min-width: 40px;
+    width: 40px;
+    min-height: 40px;
+    justify-content: center;
+}
+.directory li small {
+    grid-column: 2/-1;
+}
+.box .directory li[data-failed="true"],
+.topUps p[role="alert"],
+.directory small[role="alert"] {
+    color: var(--drop-danger);
+}
+.pagination {
+    justify-content: center;
+}
+.checks {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+    color: var(--drop-muted);
+}
+.checks svg {
+    flex-shrink: 0;
+}
+.checks li[data-result="true"] svg {
+    color: var(--drop-success);
+}
+.checks li[data-result="false"] {
+    color: var(--drop-warning);
+}
+.audit ol {
+    list-style: none;
+    padding: 0;
+    max-height: 340px;
+    overflow: auto;
+}
+.audit li,
+.audit details {
+    border-top: 1px solid var(--drop-outline);
+    padding-block: 10px;
+    overflow-wrap: anywhere;
+}
+.audit .row {
+    margin-bottom: 10px;
+}
+@container (max-width:660px) {
+    .box .directory .recipients li {
+        grid-template-columns: 22px minmax(0, 1fr) 40px;
+        gap: 4px 8px;
+    }
+    .box .directory .recipients b {
+        grid-area: 2/2/3/4;
+        text-align: left;
+        justify-self: start;
+    }
+    .box .directory .recipients button {
+        grid-area: 1/3;
+    }
+    .directory {
+        padding: 0 6px 8px;
+    }
+}
+@media (max-width: 700px) {
+    :global(.defi-airdrop-page) :is(.scanTools, .topUps) button,
+    .box .receiptTools a {
+        min-height: 44px;
+    }
+    .topUps button {
+        flex: 1 1 auto;
+    }
+    .box :is(.directory, .forecast, .passwords) input {
+        font-size: 16px;
+    }
+}

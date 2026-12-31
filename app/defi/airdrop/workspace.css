@@ -1,0 +1,98 @@
+/* Keep the original grid and tab styles from airdrop.css. */
+.defi-airdrop-page .transfer-review-shell {
+    width: min(820px, 100%);
+    margin-inline: auto;
+    box-sizing: border-box;
+}
+.defi-airdrop-page .airdrop-panel { scroll-margin-top: var(--defi-sticky-safe-top, 90px); }
+.defi-airdrop-page .airdrop-layout-3col > .airdrop-panel { border-radius: 32px; }
+.defi-airdrop-page :is(.airdrop-tabs,.airdrop-data-tabs,.airdrop-mode-btns,.airdrop-scan-mode-toggle,.holder-scan-mode-toggle,.airdrop-token-current,.airdrop-mobile-workspace-tabs) {
+    border-radius: 999px;
+}
+.defi-airdrop-page :is(.airdrop-panel,.airdrop-side-panel,.airdrop-mobile-workspace-tabs,.right-panel-tabs) :is(button,.airdrop-token-explorer-link,.airdrop-wallet-action-btn) {
+    border-radius: 999px;
+}
+.defi-airdrop-page :is(.airdrop-panel,.airdrop-side-panel) :is(.airdrop-panel-subtitle-v2,.side-empty,.airdrop-dash-label,.hist-date,.hist-stats,.hist-recipients,.lb-stat-label,.analytics-top-count,.analytics-empty,.analytics-bar-label,.airdrop-scan-count,.holder-stat-chip,.holder-progress-label,.asset-label,.asset-usd,.wallet-detail-loading,.scan-hint-sub,.scan-stat-label,.scan-progress-meta,.scan-feed-blocks,.scan-feed-time,.scan-lifetime,.airdrop-history-date) {
+    color: var(--drop-muted);
+    opacity: 1;
+}
+.defi-airdrop-page .airdrop-panel :is(.airdrop-wallet-full-addr,.airdrop-wallet-card.selected .airdrop-wallet-full-addr,.airdrop-wallet-detail-title,.holder-token-addr-full,.asset-value,.scan-chain-name,.airdrop-balance-display,.airdrop-gas-display,.airdrop-history-stats) {
+    color: var(--drop-ink);
+    opacity: 1;
+}
+.defi-airdrop-page .airdrop-panel :is(.airdrop-wallet-full-addr,.holder-token-addr-full,.airdrop-token-addr-full) {
+    font: 12px/1.5 ui-monospace, monospace;
+    white-space: nowrap;
+    color: var(--drop-ink) !important;
+}
+.defi-airdrop-page .airdrop-panel :is(.airdrop-wallet-action-btn,.airdrop-wallet-explorer-link,.holder-addr-copy,.airdrop-wallet-bal,.airdrop-wallet-bal.dim) {
+    color: var(--drop-focus);
+    opacity: 1;
+}
+.defi-airdrop-page .airdrop-panel :is(.wallet-total-value-badge,.wallet-detail-total,.holder-balance-badge) {color:var(--drop-success)}
+.defi-airdrop-page.light .airdrop-panel :is(.airdrop-wallet-card,.airdrop-wallet-asset,.airdrop-wallet-detail,.airdrop-holder-item,.scan-stat-card,.scan-feed,.scan-dashboard) {
+    background: var(--drop-field);
+    border-color: var(--drop-outline);
+}
+.defi-airdrop-page.light .airdrop-panel :is(.airdrop-wallet-card,.airdrop-holder-item):is(:hover,.selected) {
+    background: var(--drop-selected);
+    border-color: rgba(249,115,22,.4);
+}
+.defi-airdrop-page.light .airdrop-panel :is(.airdrop-wallet-action-btn,.holder-addr-copy,.airdrop-wallet-bal,.wallet-okb-badge) {
+    color: var(--drop-focus);
+    background: var(--drop-tint);
+    border-color: var(--drop-outline);
+}
+.defi-airdrop-page.light .airdrop-panel .airdrop-wallet-card .check-empty {border-color:var(--drop-muted)}
+.defi-airdrop-page .airdrop-side-panel :is(.hist-sender-link,.hist-tx-link,.analytics-top-addr) {color:var(--drop-focus)!important}
+.defi-airdrop-page .airdrop-panel .airdrop-wallet-row {cursor:pointer;min-height:30px}
+.defi-airdrop-page .airdrop-panel .airdrop-wallet-action-btn[aria-expanded] {width:auto;padding-inline:10px;font-size:12px}
+.airdrop-wallet-meta,.airdrop-wallet-actions,.airdrop-wallet-balances,.airdrop-holder-import-bar,.holder-import-actions,.airdrop-scan-buttons,.airdrop-amount-header,.airdrop-balance-gas-row {flex-wrap:wrap;gap:6px}
+.drop-filters,.drop-filters label {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.drop-filters {margin:10px 0;color:var(--drop-muted);font-size:13px}
+.defi-airdrop-page .airdrop-panel .drop-filters input[type=search] {
+    border:1px solid var(--drop-outline);border-radius:999px;
+    color:var(--drop-ink);background:var(--drop-field);min-width:0;padding:9px 14px;flex:1 1 170px;
+}
+.drop-filters input[type=checkbox],.airdrop-wallet-row input[type=checkbox] {accent-color:#f97316;width:17px;height:17px;cursor:pointer}
+.drop-use-wallets {width:100%;margin-top:10px}
+.drop-error {color:var(--drop-danger);font-size:12px}
+.drop-scan-details summary,.airdrop-technical summary {cursor:pointer;font-weight:600;color:var(--drop-focus);font-size:13px;padding:10px 0}
+.airdrop-technical {margin-block:10px}
+.airdrop-footer-address,.airdrop-toast-msg,.airdrop-history-stats,.airdrop-balance-display,.airdrop-gas-display,.token-draft-warning {overflow-wrap:anywhere;white-space:normal}
+.defi-airdrop-page :is(.drop-address-field,#send-token-address) {
+    max-width:100%;min-width:0;box-sizing:border-box;
+    background:var(--drop-field);color:var(--drop-ink);border:1px solid var(--drop-outline);
+    border-radius:18px;padding:10px 14px;overflow-wrap:anywhere;
+}
+.defi-airdrop-page :is(button,a,input,textarea,select,summary):focus-visible {outline:2px solid var(--drop-focus);outline-offset:2px}
+@media (max-width:768px) {
+    .defi-airdrop-page .airdrop-layout-3col > .airdrop-panel {border-radius:24px;padding:14px 12px}
+    .defi-airdrop-page .airdrop-panel :is(.airdrop-token-current,.token-entry-row,.airdrop-holder-item,.airdrop-book-item,.airdrop-scheduler-row,.airdrop-scan-actions,.airdrop-wallet-meta) {flex-wrap:wrap}
+    .defi-airdrop-page .airdrop-panel :is(.airdrop-data-tab,.airdrop-tab,.airdrop-mode-btn,.airdrop-wallet-action-btn,.airdrop-select-btn,.airdrop-util-btn,.airdrop-token-copy-btn,.airdrop-token-explorer-link,.airdrop-quick-btn,.airdrop-scan-mode-btn) {min-height:42px;min-width:40px}
+    .defi-airdrop-page .airdrop-panel :is(input:not([type=checkbox]),textarea,select) {font-size:16px;max-width:100%;min-width:0}
+    .airdrop-wallet-meta {padding-left:0}
+    .airdrop-token-toggle {flex-basis:180px;flex-wrap:wrap}
+    .defi-airdrop-page .airdrop-panel .airdrop-token-current {border-radius:22px}
+    .defi-airdrop-page .airdrop-panel .airdrop-wallet-action-btn {min-width:42px}
+    .defi-airdrop-page .airdrop-mobile-workspace-tabs button {min-height:44px}
+}
+@media (max-width:540px), (min-width:1101px) and (max-width:1220px) {
+    .defi-airdrop-page .airdrop-panel .airdrop-data-tabs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-radius:22px}
+    .defi-airdrop-page .airdrop-panel .airdrop-data-tab span {display:inline;white-space:normal}
+    .defi-airdrop-page .airdrop-panel .airdrop-data-tab {white-space:normal;padding:6px 4px}
+}
+@media(prefers-reduced-motion:reduce){
+    .defi-airdrop-page .airdrop-execute-btn,.defi-airdrop-page .airdrop-execute-btn::before{animation:none;transition:none}
+}
+
+.defi-airdrop-page.light .airdrop-side-panel :is(.hist-date,.hist-stats,.hist-recipients,.analytics-top-count,.lb-col-count,.lb-stat-label) {
+    color:var(--drop-muted)!important;
+}
+.defi-airdrop-page .airdrop-panel :is(.airdrop-token-current,.airdrop-data-tabs,.airdrop-tabs) {min-width:0}
+.defi-airdrop-page .airdrop-side-panel :is(.hist-card-header,.hist-card-footer,.hist-card-body,.lb-sort-row) {flex-wrap:wrap;gap:4px}
+.defi-airdrop-page .airdrop-side-panel .lb-col-addr {min-width:0;flex-wrap:wrap;overflow-wrap:anywhere}
+.defi-airdrop-page .airdrop-side-panel .lb-col-amount {overflow-wrap:anywhere}
+@media (hover:none) {
+    .defi-airdrop-page .lb-wallet-actions {opacity:1}
+}

@@ -6,6 +6,8 @@ import Link from "next/link";
 import { translations, Language, LANGUAGES } from "./i18n";
 import dynamic from "next/dynamic";
 import "./airdrop.css";
+import "./workspace.css";
+import { configured, distributor, explorer } from "./distributor/network";
 
 const AirdropPanel = dynamic(() => import("./components/AirdropPanel"), {
     ssr: false,
@@ -50,7 +52,7 @@ function AirdropTourModal({ t, theme, compact, onClose, onDismissForever }: { t:
         { selector: ".airdrop-token-selector", title: t("tourAirdropStep4Title"), desc: t("tourAirdropStep4Desc"), position: "bottom" },
         { selector: ".airdrop-amount-section", title: t("tourAirdropStep5Title"), desc: t("tourAirdropStep5Desc"), position: "top" },
         { selector: ".airdrop-balance-gas-row", title: t("tourAirdropStep6Title"), desc: t("tourAirdropStep6Desc"), position: "top" },
-        { selector: ".airdrop-speed-mode", title: t("tourSpeedTitle"), desc: t("tourSpeedDesc"), position: "top" },
+        { selector: "[data-distributor-picker]", title: t("tourSpeedTitle"), desc: t("tourSpeedDesc"), position: "top" },
         { selector: ".airdrop-execute-btn", title: t("tourAirdropStep7Title"), desc: t("tourAirdropStep7Desc"), position: "top" },
     ], [compact, t]);
 
@@ -300,7 +302,7 @@ function AirdropTourModal({ t, theme, compact, onClose, onDismissForever }: { t:
                     </h3>
 
                     {/* Description */}
-                    <p style={{ margin: "0 0 16px 0", fontSize: "13px", lineHeight: 1.6, color: theme === "light" ? "#4a4555" : "#e2e8f0" }}>
+                    <p style={{ margin: "0 0 16px 0", fontSize: "13px", lineHeight: 1.6, overflowWrap:"anywhere", color: theme === "light" ? "#4a4555" : "#e2e8f0" }}>
                         {steps[step].desc}
                     </p>
 
@@ -313,7 +315,7 @@ function AirdropTourModal({ t, theme, compact, onClose, onDismissForever }: { t:
                             <div style={{ display: "flex", gap: "8px" }}>
                                 {step > 0 && (
                                     <button onClick={() => setStep(s => s - 1)} style={{ padding: "8px 16px", background: theme === "light" ? "rgba(0,0,0,0.04)" : "rgba(255,255,255,0.1)", border: theme === "light" ? "1px solid rgba(0,0,0,0.1)" : "1px solid rgba(255,255,255,0.2)", borderRadius: "20px", color: theme === "light" ? "#1a1a2e" : "#e2e8f0", fontSize: "12px", fontWeight: 600, cursor: "pointer" }}>
-                                        ← {t("guidePrev")}
+                                        {t("guidePrev")}
                                     </button>
                                 )}
                                 <button onClick={() => { if (step < steps.length - 1) setStep(s => s + 1); else { if (dontShowAgain) onDismissForever(); onClose(); } }} style={{
@@ -322,7 +324,7 @@ function AirdropTourModal({ t, theme, compact, onClose, onDismissForever }: { t:
                                     border: "none", borderRadius: "20px", color: "white", fontSize: "12px", fontWeight: 700, cursor: "pointer",
                                     boxShadow: "0 0 15px rgba(249, 115, 22, 0.4)",
                                 }}>
-                                    {step === steps.length - 1 ? `${t("guideStart")} ✅` : `${t("guideNext")} →`}
+                                    {step === steps.length - 1 ? `${t("guideStart")} ✅` : `${t("guideNext")}`}
                                 </button>
                             </div>
                         </div>
@@ -375,7 +377,7 @@ export default function AirdropPage() {
             const browserLang = (navigator.language || "en").toLowerCase();
             const langMap: Record<string, Language> = {
                 "vi": "vi", "zh": "zh", "ko": "ko", "ru": "ru", "id": "id",
-                "ms": "id", // Malay → Indonesian
+                "ms": "id", // Malay · Indonesian
             };
             const prefix = browserLang.split("-")[0];
             const detected = langMap[prefix] || "en";
@@ -488,7 +490,7 @@ export default function AirdropPage() {
                     </div>
                 </div>
                 <div className="defi-airdrop-actions">
-                    <button type="button" className="defi-airdrop-help-btn" onClick={() => setShowTour(true)} title={t("guideHelpBtn")} aria-label={t("guideHelpBtn") || "Help & Guide"}>
+                    <button type="button" className="defi-airdrop-help-btn" onClick={() => {window.dispatchEvent(new Event("airdrop:tour"));setShowTour(true);}} title={t("guideHelpBtn")} aria-label={t("guideHelpBtn") || "Help & Guide"}>
                         ?
                     </button>
                     <button type="button" className="defi-airdrop-theme-btn" onClick={toggleTheme} title={theme === "dark" ? "Light mode" : "Dark mode"} aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}>
@@ -511,6 +513,7 @@ export default function AirdropPage() {
                                 setShowTourPrompt(false);
                             }}>{lang === "vi" ? "Bỏ qua" : "Not now"}</button>
                             <button type="button" className="primary" onClick={() => {
+                                window.dispatchEvent(new Event("airdrop:tour"));
                                 setCompactTour(true);
                                 setShowTourPrompt(false);
                                 setShowTour(true);
@@ -551,7 +554,7 @@ export default function AirdropPage() {
 
                     {/* Contract Info */}
                     <div className="airdrop-footer-section">
-                        <h4 className="airdrop-footer-heading">📜 {lang === "vi" ? "Hợp Đồng Thông Minh" : lang === "zh" ? "智能合约" : lang === "ko" ? "스마트 컨트랙트" : lang === "ru" ? "Смарт-контракты" : lang === "id" ? "Smart Contract" : "Smart Contracts"}</h4>
+                        <h4 className="airdrop-footer-heading">{lang === "vi" ? "Hợp Đồng Thông Minh" : lang === "zh" ? "智能合约" : lang === "ko" ? "스마트 컨트랙트" : lang === "ru" ? "Смарт-контракты" : lang === "id" ? "Smart Contract" : "Smart Contracts"}</h4>
                         <div className="airdrop-footer-contract">
                             <div className="airdrop-footer-contract-item">
                                 <span className="airdrop-footer-label">{lang === "vi" ? "Token Mặc Định" : lang === "zh" ? "默认代币" : lang === "ko" ? "기본 토큰" : lang === "ru" ? "Токен по умолчанию" : lang === "id" ? "Token Default" : "Default Token"} — $BANMAO (ERC-20)</span>
@@ -563,49 +566,48 @@ export default function AirdropPage() {
                                     <button className="footer-copy-btn" onClick={() => copyAddr("0x16d91d1615fc55b76d5f92365bd60c069b46ef78")}>{footerCopied === "0x16d91d1615fc55b76d5f92365bd60c069b46ef78" ? "✓" : "📋"}</button>
                                 </div>
                             </div>
-                            <div className="airdrop-footer-contract-item">
-                                <span className="airdrop-footer-label">Batch Airdrop Contract</span>
+                            {configured && <div className="airdrop-footer-contract-item">
+                                <span className="airdrop-footer-label">Banmao MultiSender</span>
                                 <div className="airdrop-footer-addr-row">
-                                    <a href="https://web3.okx.com/explorer/x-layer/address/0xf2d471711D24646b2C50E1F74a063caA7a6863a0" target="_blank" rel="noopener noreferrer" className="airdrop-footer-address">
-                                        0xf2d471711D24646b2C50E1F74a063caA7a6863a0
-                                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-                                    </a>
-                                    <button className="footer-copy-btn" onClick={() => copyAddr("0xf2d471711D24646b2C50E1F74a063caA7a6863a0")}>{footerCopied === "0xf2d471711D24646b2C50E1F74a063caA7a6863a0" ? "✓" : "📋"}</button>
+                                    <a href={explorer + "/address/" + distributor} target="_blank" rel="noopener noreferrer" className="airdrop-footer-address">{distributor}</a>
+                                    <button className="footer-copy-btn" aria-label="Copy MultiSender" onClick={() => copyAddr(distributor)}>{footerCopied === distributor ? "✓" : "📋"}</button>
                                 </div>
-                            </div>
+                            </div>}
                         </div>
                     </div>
 
+                    <details className="airdrop-technical">
+                        <summary>{lang==="vi"?"Thông tin kỹ thuật":"Technical details"}</summary>
                     {/* Contract Functions */}
                     <div className="airdrop-footer-section">
-                        <h4 className="airdrop-footer-heading">⚡ {lang === "vi" ? "Chức Năng Hợp Đồng" : lang === "zh" ? "合约功能" : lang === "ko" ? "컨트랙트 기능" : lang === "ru" ? "Функции контракта" : lang === "id" ? "Fungsi Kontrak" : "Contract Functions"}</h4>
+                        <h4 className="airdrop-footer-heading">{lang === "vi" ? "Chức Năng Hợp Đồng" : lang === "zh" ? "合约功能" : lang === "ko" ? "컨트랙트 기능" : lang === "ru" ? "Функции контракта" : lang === "id" ? "Fungsi Kontrak" : "Contract Functions"}</h4>
                         <div className="airdrop-footer-funcs">
-                            <div className="airdrop-footer-func"><code>batchTransferEqual(token, recipients[], amount)</code><span className="airdrop-footer-func-desc">{lang === "vi" ? "Gửi số lượng bằng nhau cho nhiều ví" : "Send equal amount to multiple wallets"}</span></div>
-                            <div className="airdrop-footer-func"><code>batchTransfer(token, recipients[], amounts[])</code><span className="airdrop-footer-func-desc">{lang === "vi" ? "Gửi số lượng tùy chỉnh cho mỗi ví" : "Send custom amount per wallet"}</span></div>
+                            <div className="airdrop-footer-func"><code>setApprovalForAll</code><span className="airdrop-footer-func-desc">{lang === "vi" ? "Duyệt hoặc thu hồi quyền chuyển NFT" : "Approve or revoke NFT transfers"}</span></div>
+                            {configured && <div className="airdrop-footer-func"><code>sendBatch</code><span className="airdrop-footer-func-desc">{lang === "vi" ? "Gửi token, OKB hoặc NFT trong một giao dịch mỗi lô" : "Send tokens, OKB or NFTs in one transaction per batch"}</span></div>}
                             <div className="airdrop-footer-func"><code>approve(spender, amount)</code><span className="airdrop-footer-func-desc">{lang === "vi" ? "Phê duyệt token cho hợp đồng" : "Approve token spending"}</span></div>
-                            <div className="airdrop-footer-func"><code>transfer(to, amount)</code><span className="airdrop-footer-func-desc">{lang === "vi" ? "Chuyển token trực tiếp" : "Direct token transfer"}</span></div>
                         </div>
                     </div>
 
                     {/* Tech Stack */}
                     <div className="airdrop-footer-section">
-                        <h4 className="airdrop-footer-heading">🛠 {lang === "vi" ? "Công Nghệ Sử Dụng" : lang === "zh" ? "技术栈" : lang === "ko" ? "기술 스택" : lang === "ru" ? "Технологии" : lang === "id" ? "Teknologi" : "Tech Stack"}</h4>
+                        <h4 className="airdrop-footer-heading">{lang === "vi" ? "Công Nghệ Sử Dụng" : lang === "zh" ? "技术栈" : lang === "ko" ? "기술 스택" : lang === "ru" ? "Технологии" : lang === "id" ? "Teknologi" : "Tech Stack"}</h4>
                         <div className="airdrop-footer-techs">
-                            <span className="airdrop-footer-tech">Next.js 14</span>
-                            <span className="airdrop-footer-tech">React 18</span>
+                            <span className="airdrop-footer-tech">Next.js</span>
+                            <span className="airdrop-footer-tech">React</span>
                             <span className="airdrop-footer-tech">TypeScript</span>
-                            <span className="airdrop-footer-tech">Wagmi v2</span>
+                            <span className="airdrop-footer-tech">Wagmi</span>
                             <span className="airdrop-footer-tech">Viem</span>
-                            <span className="airdrop-footer-tech">RainbowKit</span>
+                            <span className="airdrop-footer-tech">ML-DSA-65</span>
                             <span className="airdrop-footer-tech">Solidity</span>
                             <span className="airdrop-footer-tech">ERC-20</span>
                             <span className="airdrop-footer-tech">XLayer (L2)</span>
                             <span className="airdrop-footer-tech">OKX Web3 API</span>
                             <span className="airdrop-footer-tech">Ethers.js</span>
-                            <span className="airdrop-footer-tech">Canvas Confetti</span>
+                            <span className="airdrop-footer-tech">ERC-721 / ERC-1155</span>
                         </div>
                     </div>
 
+                    </details>
                     {/* Links */}
                     <div className="airdrop-footer-bottom">
                         <span className="airdrop-footer-copy">© 2025-2026 Banmao.Fun — {lang === "vi" ? "Nền tảng Airdrop phi tập trung" : "Decentralized Airdrop Platform"}</span>

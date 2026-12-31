@@ -36,7 +36,7 @@ export function showLegalRiskModal(
             `<div class="okx-addr-row" data-addr="${a}" style="display:flex;align-items:center;padding:5px 8px;font-size:12px;font-family:monospace;border-bottom:1px solid rgba(255,255,255,0.05);cursor:pointer;transition:background 0.15s;">
                 <input type="checkbox" class="okx-addr-chk" data-addr="${a}" style="margin-right:8px;cursor:pointer;accent-color:#ff4444;width:16px;height:16px;flex-shrink:0;" />
                 <span style="color:#666;min-width:28px;">#${i + 1}</span>
-                <span style="flex:1;color:#ccc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${a}</span>
+                <span style="flex:1;color:#ccc;min-width:0;overflow-wrap:anywhere;white-space:normal;">${a}</span>
                 <button class="okx-addr-del" data-addr="${a}" style="background:transparent;border:none;cursor:pointer;color:#ff4444;font-size:14px;padding:2px 6px;opacity:0.6;flex-shrink:0;" title="${labels.remove}">🗑️</button>
             </div>`
         ).join("");
@@ -46,7 +46,7 @@ export function showLegalRiskModal(
                 <div style="font-size:22px;font-weight:700;color:#ff6b6b;margin-bottom:8px;text-align:center;">⚠️ ${labels.title}</div>
                 <div style="font-size:12px;color:#ccc;margin-bottom:10px;text-align:center;line-height:1.5;">${labels.desc}</div>
                 <div style="font-size:11px;color:#888;margin-bottom:10px;text-align:center;">📦 ${labels.batch}: ${batchSize} ${labels.addresses}</div>
-                <input id="okx-flag-input" type="text" placeholder="🔍 ${labels.search || 'Search / Paste 0x...'}" autofocus
+                <input id="okx-flag-input" type="text" placeholder="🔍 ${labels.search || 'Search / Paste address'}" autofocus
                     style="width:100%;padding:12px;background:#0d1117;border:2px solid #ff4444;border-radius:10px;color:#fff;font-size:14px;font-family:monospace;outline:none;margin-bottom:8px;box-sizing:border-box;" />
                 <div style="display:flex;align-items:center;justify-content:space-between;padding:4px 8px 6px;">
                     <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;color:#aaa;">

@@ -1,111 +1,36 @@
 "use client";
+import {translator} from "../distributor/locale";
 
 import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import Image from "next/image";
-import { useAccount, useWriteContract, useBalance, useReadContract, usePublicClient } from "wagmi";
-import { parseUnits, isAddress, formatUnits } from "viem";
+import { useAccount, useBalance, usePublicClient } from "wagmi";
+import { type Address, type Hash, erc20Abi, isAddress, formatUnits, zeroAddress } from "viem";
 import AIcon from "./AirdropIcons";
-import confetti from "canvas-confetti";
+import { Estimate, Steps, WalletAction } from "../distributor/TransferUI";
+import { SendPanel } from "../distributor/SendPanel";
+import { labels, type Kind } from "../distributor/multi";
+import { Coins, Image as NftIcon, Layers, Gem, FileUp, Fuel } from "lucide-react";
+import multiStyles from "../distributor/distributor.module.css";
+import { DistributionPicker } from "../distributor/DistributionPicker";
+import { configured as distributorConfigured, distributor } from "../distributor/network";
+import DistributorHub, {useMultiSenderRole} from "../distributor/DistributorHub";
+import { ScanTools,defaults,match } from "../distributor/ScanTools";
+import { TopUp,useOKBPrice } from "../distributor/Extras";
+import { compact } from "../distributor/compact";
 import GasOracleWidget from "./GasOracle";
-import ProgressDashboard from "./ProgressDashboard";
-import { useAutoResume } from "../hooks/useAutoResume";
-
+import { BANMAO_TOKEN, type RecipientEntry, type SendResult } from "./airdropTypes";
 // ===================== CONSTANTS =====================
-const BANMAO_TOKEN = "0x16d91d1615fc55b76d5f92365bd60c069b46ef78" as `0x${string}`;
-const AIRDROP_CONTRACT = "0xf2d471711D24646b2C50E1F74a063caA7a6863a0" as `0x${string}`;
-const XLAYER_EXPLORER = "https://web3.okx.com/explorer/x-layer";
-const GAS_PER_TRANSFER = 65000; // gas for single ERC20 transfer
-const GAS_PER_BATCH_RECIPIENT = 45000; // gas per recipient in batch contract
-const GAS_BATCH_BASE = 50000; // base overhead for batch contract call
-const GAS_PRICE_GWEI = 0.1; // XLayer default gas price
-
-// Preset popular tokens on XLayer
-const PRESET_TOKENS: {address: string; symbol: string; name: string; decimals: number; logo: string}[] = [
-    { address: "0x16d91d1615fc55b76d5f92365bd60c069b46ef78", symbol: "banmao", name: "banmao", decimals: 18, logo: "/tokens/0x16d91d1615fc55b76d5f92365bd60c069b46ef78.png" },
-    { address: "0x87669801a1fad6dad9db70d27ac752f452989667", symbol: "NIUMA", name: "Niuma", decimals: 18, logo: "/tokens/0x87669801a1fad6dad9db70d27ac752f452989667.png" },
-    { address: "0x0cc24c51bf89c00c5affbfcf5e856c25ecbdb48e", symbol: "XDOG", name: "Xdog", decimals: 18, logo: "/tokens/0x0cc24c51bf89c00c5affbfcf5e856c25ecbdb48e.png" },
-    { address: "0xdcc83b32b6b4e95a61951bfcc9d71967515c0fca", symbol: "Xwizard", name: "Xwizard", decimals: 18, logo: "/tokens/0xdcc83b32b6b4e95a61951bfcc9d71967515c0fca.png" },
+const XLAYER_EXPLORER = "https://web3.okx.com/vi/explorer/x-layer/evm";
+const QUICK_AMOUNTS = [
+    11, 22, 33, 44, 55, 66, 77, 88, 99,
+    111, 222, 333, 444, 555, 666, 777, 888, 999,
+    1111, 2222, 3333, 4444, 5555, 6666, 7777, 8888, 9999,
+    11111, 22222, 33333, 44444, 55555, 66666, 77777, 88888, 99999,
 ];
 const STORAGE_HISTORY = "banmao_airdrop_history";
 const STORAGE_BOOK = "banmao_address_book";
 const STORAGE_BLACKLIST = "banmao_airdrop_blacklist";
 const STORAGE_TEMPLATES = "banmao_airdrop_templates";
-const MAX_RETRIES = 3;
-const MAX_BATCH_SIZE = 200; // OKX Wallet limit: can't decode calldata > ~200 recipients
-const BATCH_SIZE_OPTIONS = [25, 50, 100, 150, 200] as const;
-const STORAGE_CONFIG = "banmao_airdrop_config";
-
-const ERC20_ABI = [
-    {
-        name: "transfer",
-        type: "function",
-        inputs: [
-            { name: "to", type: "address" },
-            { name: "amount", type: "uint256" },
-        ],
-        outputs: [{ type: "bool" }],
-    },
-    {
-        name: "approve",
-        type: "function",
-        inputs: [
-            { name: "spender", type: "address" },
-            { name: "amount", type: "uint256" },
-        ],
-        outputs: [{ type: "bool" }],
-    },
-    {
-        name: "allowance",
-        type: "function",
-        inputs: [
-            { name: "owner", type: "address" },
-            { name: "spender", type: "address" },
-        ],
-        outputs: [{ type: "uint256" }],
-    },
-] as const;
-
-const BATCH_ABI = [
-    {
-        name: "batchTransferEqual",
-        type: "function",
-        inputs: [
-            { name: "token", type: "address" },
-            { name: "recipients", type: "address[]" },
-            { name: "amount", type: "uint256" },
-        ],
-        outputs: [],
-    },
-    {
-        name: "batchTransfer",
-        type: "function",
-        inputs: [
-            { name: "token", type: "address" },
-            { name: "recipients", type: "address[]" },
-            { name: "amounts", type: "uint256[]" },
-        ],
-        outputs: [],
-    },
-] as const;
-
-// ===================== ERROR I18N =====================
-const ERROR_PATTERNS: [RegExp, string][] = [
-    [/user rejected|user denied|rejected the request/i, "errUserRejected"],
-    [/insufficient funds|insufficient balance/i, "errInsufficientFunds"],
-    [/nonce too low|nonce/i, "errNonce"],
-    [/gas required exceeds|out of gas/i, "errOutOfGas"],
-    [/transfer amount exceeds balance/i, "errExceedsBalance"],
-    [/execution reverted/i, "errReverted"],
-    [/network|timeout|fetch/i, "errNetwork"],
-];
-
-function translateError(error: string, t: (key: string) => string): string {
-    for (const [pattern, key] of ERROR_PATTERNS) {
-        if (pattern.test(error)) return t(key) || error;
-    }
-    return error.length > 60 ? error.slice(0, 57) + "..." : error;
-}
-
 // ===================== TEMPLATE TYPE =====================
 interface AirdropTemplate {
     name: string;
@@ -154,19 +79,15 @@ const CHAIN_EXPLORERS: Record<string, string> = {
 
 // ===================== TYPES =====================
 interface ScannedWallet {
+    observedBlock?:number;isContract?:boolean;hasToken?:boolean;checkedToken?:string;sourceChain?:string;
     address: string;
-    shortAddress: string;
     balances: { OKB: string; USDT: string; BANMAO?: string };
     hasBalance: boolean;
 }
-interface SendResult {
-    address: string;
-    amount: string;
-    success: boolean;
-    txHash?: string;
-    error?: string;
-}
 interface HistoryEntry {
+    verified?:boolean;
+    token?: string;
+    symbol?: string;
     id: string;
     timestamp: number;
     totalRecipients: number;
@@ -181,10 +102,6 @@ interface AddressGroup {
     addresses: string[];
     createdAt: number;
 }
-interface RecipientEntry {
-    address: string;
-    amount: string;
-}
 interface AirdropPanelProps {
     t: (key: string) => string;
     lang: string;
@@ -196,7 +113,6 @@ interface AirdropPanelProps {
 
 type AirdropTab = "manual" | "scan" | "csv";
 type AirdropStep = "input" | "preview" | "sending" | "done";
-type SendMode = 1 | 3 | 5 | 10 | 20 | "batch";
 type AmountMode = "equal" | "custom";
 
 // ===================== HELPERS =====================
@@ -206,7 +122,6 @@ function loadStorage<T>(key: string, fallback: T): T {
 function saveStorage(key: string, data: any) {
     try { localStorage.setItem(key, JSON.stringify(data)); } catch { /* quota */ }
 }
-function shortAddr(addr: string) { return `${addr.slice(0, 6)}···${addr.slice(-4)}`; }
 function formatNum(n: number) {
     return n.toLocaleString(undefined, { maximumFractionDigits: 2 });
 }
@@ -244,7 +159,7 @@ function parseCSVContent(text: string): { address: string; amount?: string }[] {
 
 function generateResultCSV(results: SendResult[]): string {
     return "Address,Amount,Status,TxHash,Error\n" + results.map(r =>
-        `${r.address},${r.amount},${r.success ? "Success" : "Failed"},${r.txHash || ""},${r.error || ""}`
+        `${r.address},${r.amount},${r.success ? "Success" : r.unconfirmed ? "Unconfirmed" : "Failed"},${r.txHash || ""},${r.error || ""}`
     ).join("\n");
 }
 
@@ -265,7 +180,7 @@ function downloadFile(content: string, filename: string) {
 // ===================== COMPONENT =====================
 export default function AirdropPanel({ t, lang, playClick, playHover, playSuccess, playError }: AirdropPanelProps) {
     const { address, isConnected } = useAccount();
-    const publicClient = usePublicClient();
+    const tokenClient = usePublicClient({ chainId: 196 });
 
     // === Session persistence helper ===
     const SESSION_KEY = "banmao_airdrop_session";
@@ -276,20 +191,28 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
             sessionStorage.setItem(SESSION_KEY, JSON.stringify({ ...prev, ...data }));
         } catch {}
     }, []);
-    const clearSession = useCallback(() => { try { sessionStorage.removeItem(SESSION_KEY); } catch {} }, []);
     const saved = useRef(loadSession());
+    const [quantum, setQuantum] = useState(saved.current?.quantum === true);
+    const price=useOKBPrice();
+    const [kind, setKind] = useState<Kind>(()=>[1,2,3].includes(saved.current?.kind)?saved.current.kind:0);
+    const [collection, setCollection] = useState<string>(()=>saved.current?.collection??"");
+    const [rawRows, setRawRows] = useState<string>(()=>saved.current?.rawRows??"");
+    const assetDrafts=useRef(new Map<Kind,{topUp:string;rawRows:string;collection:string}>());
+    const [topUp, setTopUp] = useState<string>(()=>saved.current?.topUp??"");
+    const [showAllAmounts, setShowAllAmounts] = useState(false);
+    // Never resume a custom-token preview with BANMAO silently substituted.
+    const customDraft = isAddress(saved.current?.tokenAddress ?? "") && saved.current.tokenAddress.toLowerCase() !== BANMAO_TOKEN;
 
     // State (with session restore)
-    const [activeTab, setActiveTab] = useState<AirdropTab>(() => saved.current?.activeTab || "scan");
-    const [step, setStep] = useState<AirdropStep>(() => { const s = saved.current?.step; return s === "sending" ? "preview" : s || "input"; });
-    const [sendMode, setSendMode] = useState<SendMode>(() => saved.current?.sendMode || "batch");
+    const [activeTab, setActiveTab] = useState<AirdropTab>(() => saved.current?.activeTab || "manual");
+    const [step, setStep] = useState<AirdropStep>("input");
     const [amountMode, setAmountMode] = useState<AmountMode>(() => saved.current?.amountMode || "equal");
     const [addressInput, setAddressInput] = useState(() => saved.current?.addressInput || "");
     const [parsedAddresses, setParsedAddresses] = useState<string[]>(() => saved.current?.parsedAddresses || []);
     const [invalidAddresses, setInvalidAddresses] = useState<string[]>([]);
     const [duplicateCount, setDuplicateCount] = useState(0);
     const [duplicateAddresses, setDuplicateAddresses] = useState<string[]>([]);
-    
+
     // Segmentation logic
     const [useSegment, setUseSegment] = useState(false);
     const [segmentSize, setSegmentSize] = useState(5000);
@@ -299,15 +222,11 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
     const [csvFileHistory, setCsvFileHistory] = useState<{name: string, ts: number, size: string}[]>(() => { try { return JSON.parse(localStorage.getItem("banmao_csv_history") || "[]"); } catch { return []; } });
     const [currentCsvFile, setCurrentCsvFile] = useState<{name: string, size: string} | null>(null);
 
-    const [batchSizeConfig, setBatchSizeConfig] = useState(() => {
-        try { const v = JSON.parse(localStorage.getItem(STORAGE_CONFIG) || "{}").batchSize; return typeof v === 'number' ? Math.min(v, MAX_BATCH_SIZE) : MAX_BATCH_SIZE; } catch { return MAX_BATCH_SIZE; }
-    });
-    const [resultFilter, setResultFilter] = useState<"all" | "success" | "failed">("all");
     const [customAmounts, setCustomAmounts] = useState<Map<string, string>>(() => { try { return new Map(Object.entries(saved.current?.customAmounts || {})); } catch { return new Map(); } });
     const [amountPerWallet, setAmountPerWallet] = useState(() => saved.current?.amountPerWallet || "");
-    const [scannedWallets, setScannedWallets] = useState<ScannedWallet[]>([]);
-    const scannedWalletsRef = useRef<ScannedWallet[]>([]);
-    const [selectedWallets, setSelectedWallets] = useState<Set<string>>(new Set());
+    const [scannedWallets, setScannedWallets] = useState<ScannedWallet[]>(()=>Array.isArray(saved.current?.scanDraft)?saved.current.scanDraft.filter((w:ScannedWallet)=>w?.balances&&typeof w.address==="string"&&isAddress(w.address)):[]);
+    const scannedWalletsRef = useRef<ScannedWallet[]>(scannedWallets);
+    const [selectedWallets, setSelectedWallets] = useState<Set<string>>(()=>new Set(scannedWallets.map(w=>w.address)));
     const [recipientSearch, setRecipientSearch] = useState("");
     const [isScanning, setIsScanning] = useState(false);
     const [scanError, setScanError] = useState("");
@@ -322,17 +241,12 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
         { key: "avalanche", name: "Avalanche", icon: "🔺" },
     ];
     const [scanChain, setScanChain] = useState("xlayer");
-    const [isSending, setIsSending] = useState(false);
-    const [sendProgress, setSendProgress] = useState(0);
-    const [sendTotal, setSendTotal] = useState(0);
-    const [sendResults, setSendResults] = useState<SendResult[]>([]);
-    const [currentSendingAddress, setCurrentSendingAddress] = useState("");
+    const [historyPage,setHistoryPage]=useState(0);
     const [showHistory, setShowHistory] = useState(false);
     const [history, setHistory] = useState<HistoryEntry[]>([]);
     const [addressBook, setAddressBook] = useState<AddressGroup[]>([]);
     const [showBook, setShowBook] = useState(false);
     const [newGroupName, setNewGroupName] = useState("");
-    const [estimatedGas, setEstimatedGas] = useState("");
     const [csvDragOver, setCsvDragOver] = useState(false);
     const [toasts, setToasts] = useState<{id: number; msg: string; ts: number}[]>([]);
     const toastIdRef = useRef(0);
@@ -352,7 +266,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
         lastRoundSkipped: number;
     }>({ totalBlocksScanned: 0, walletsSkipped: 0, walletsChecked: 0, scanStartTime: null, scanSpeed: 0, bestRound: 0, hitRate: 100, lastRoundFound: 0, lastRoundSkipped: 0 });
     const [scanActivityLog, setScanActivityLog] = useState<{time: string; blockRange: string; found: number; skipped: number; total: number}[]>([]);
-    const [showActivityLog, setShowActivityLog] = useState(true);
+    const [showActivityLog, setShowActivityLog] = useState(false);
     const scanStatsRef = useRef(scanStats);
     scanStatsRef.current = scanStats;
     // Lifetime persistent stats
@@ -370,183 +284,17 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
     const [templates, setTemplates] = useState<AirdropTemplate[]>([]);
     const [showTemplates, setShowTemplates] = useState(false);
     const [newTemplateName, setNewTemplateName] = useState("");
-    // Flagged address prompt — uses direct DOM to bypass React render issues in async loops
-    // Supports MULTI-SELECT: user can check multiple addresses and delete them all at once
-    // Returns: single address string, "AUTO", comma-separated multi addresses ("MULTI:0x...,0x..."), or null
-    const askFlaggedAddress = (batchSize: number, labels: Record<string, string>, batchAddrs?: string[]): Promise<string | null> => {
-        return new Promise((resolve) => {
-            document.getElementById("okx-flag-overlay")?.remove();
-            const overlay = document.createElement("div");
-            overlay.id = "okx-flag-overlay";
-            overlay.className = "airdrop-viewport-overlay";
-            Object.assign(overlay.style, {
-                position: "fixed", inset: "0", zIndex: "999999",
-                background: "rgba(0,0,0,0.8)", backdropFilter: "blur(6px)",
-                display: "flex", alignItems: "center", justifyContent: "center",
-                fontFamily: "system-ui, sans-serif",
-            });
-            const selectedSet = new Set<string>();
-            const addrListHtml = (batchAddrs || []).map((a, i) =>
-                `<div class="okx-addr-row" data-addr="${a}" style="display:flex;align-items:center;padding:5px 8px;font-size:12px;font-family:monospace;border-bottom:1px solid rgba(255,255,255,0.05);cursor:pointer;transition:background 0.15s;">
-                    <input type="checkbox" class="okx-addr-chk" data-addr="${a}" style="margin-right:8px;cursor:pointer;accent-color:#ff4444;width:16px;height:16px;flex-shrink:0;" />
-                    <span style="color:#666;min-width:28px;">#${i + 1}</span>
-                    <span style="flex:1;color:#ccc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${a}</span>
-                    <button class="okx-addr-del" data-addr="${a}" style="background:transparent;border:none;cursor:pointer;color:#ff4444;font-size:14px;padding:2px 6px;opacity:0.6;flex-shrink:0;" title="${labels.remove}">🗑️</button>
-                </div>`
-            ).join("");
-            const totalAddrs = (batchAddrs || []).length;
-            overlay.innerHTML = `
-                <div class="airdrop-viewport-dialog" role="dialog" aria-modal="true" style="background:linear-gradient(135deg,#1a1a2e,#16213e);border:2px solid #ff4444;border-radius:16px;padding:24px;width:min(92vw,540px);box-shadow:0 0 60px rgba(255,68,68,0.4);max-height:85vh;display:flex;flex-direction:column;">
-                    <div style="font-size:22px;font-weight:700;color:#ff6b6b;margin-bottom:8px;text-align:center;">⚠️ ${labels.title}</div>
-                    <div style="font-size:12px;color:#ccc;margin-bottom:10px;text-align:center;line-height:1.5;">${labels.desc}</div>
-                    <div style="font-size:11px;color:#888;margin-bottom:10px;text-align:center;">📦 ${labels.batch}: ${batchSize} ${labels.addresses}</div>
-                    <input id="okx-flag-input" type="text" placeholder="🔍 ${labels.search || 'Search / Paste 0x...'}" autofocus
-                        style="width:100%;padding:12px;background:#0d1117;border:2px solid #ff4444;border-radius:10px;color:#fff;font-size:14px;font-family:monospace;outline:none;margin-bottom:8px;box-sizing:border-box;" />
-                    <div style="display:flex;align-items:center;justify-content:space-between;padding:4px 8px 6px;">
-                        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;color:#aaa;">
-                            <input type="checkbox" id="okx-flag-select-all" style="accent-color:#ff4444;width:16px;height:16px;cursor:pointer;" />
-                            ${labels.selectAll || 'Select All'}
-                        </label>
-                        <span id="okx-flag-counter" style="font-size:12px;color:#ff6b6b;font-weight:600;">0 ${labels.flagSelected || 'selected'}</span>
-                    </div>
-                    <div id="okx-addr-list" style="max-height:200px;overflow-y:auto;background:rgba(0,0,0,0.3);border-radius:8px;margin-bottom:12px;border:1px solid rgba(255,255,255,0.08);">
-                        ${addrListHtml}
-                    </div>
-                    <div style="display:flex;gap:10px;flex-wrap:wrap;">
-                        <button id="okx-flag-cancel" style="flex:1;min-width:90px;padding:11px 0;background:#333;border:1px solid #555;border-radius:10px;color:#aaa;font-size:14px;cursor:pointer;font-weight:600;">❌ ${labels.stop}</button>
-                        <button id="okx-flag-auto" style="flex:1;min-width:90px;padding:11px 0;background:linear-gradient(135deg,#0f7b6c,#4ecdc4);border:none;border-radius:10px;color:#fff;font-size:14px;cursor:pointer;font-weight:700;">🔍 ${labels.autoDetect}</button>
-                        <button id="okx-flag-submit" style="flex:1;min-width:90px;padding:11px 0;background:linear-gradient(135deg,#ff4444,#cc0000);border:none;border-radius:10px;color:#fff;font-size:14px;cursor:pointer;font-weight:700;">🚫 ${labels.remove} (<span id="okx-flag-del-count">0</span>)</button>
-                    </div>
-                </div>
-            `;
-            document.body.appendChild(overlay);
-
-            const listEl = document.getElementById("okx-addr-list")!;
-            const allRows = listEl.querySelectorAll(".okx-addr-row");
-            const updateCounter = () => {
-                const counterEl = document.getElementById("okx-flag-counter");
-                const delCountEl = document.getElementById("okx-flag-del-count");
-                if (counterEl) counterEl.textContent = `${selectedSet.size} ${labels.flagSelected || 'selected'}`;
-                if (delCountEl) delCountEl.textContent = String(selectedSet.size);
-            };
-            const toggleAddr = (addr: string, checked: boolean) => {
-                if (checked) selectedSet.add(addr); else selectedSet.delete(addr);
-                const row = listEl.querySelector(`.okx-addr-row[data-addr="${addr}"]`) as HTMLElement;
-                if (row) row.style.background = checked ? "rgba(255,68,68,0.15)" : "transparent";
-                updateCounter();
-            };
-
-            setTimeout(() => {
-                const inp = document.getElementById("okx-flag-input") as HTMLInputElement;
-                inp?.focus();
-                inp?.addEventListener("input", () => {
-                    const q = inp.value.toLowerCase().trim();
-                    allRows.forEach((row) => {
-                        const addr = (row as HTMLElement).dataset.addr || "";
-                        (row as HTMLElement).style.display = (!q || addr.includes(q)) ? "flex" : "none";
-                    });
-                });
-                inp?.addEventListener("keydown", (e) => {
-                    if (e.key === "Enter") {
-                        const val = inp.value.trim();
-                        if (val && /^0x[a-fA-F0-9]{40}$/i.test(val)) {
-                            overlay.remove(); resolve(val);
-                        }
-                    }
-                });
-            }, 100);
-
-            // Checkbox handlers
-            listEl.querySelectorAll(".okx-addr-chk").forEach(chk => {
-                (chk as HTMLInputElement).onchange = () => {
-                    const addr = (chk as HTMLElement).dataset.addr || "";
-                    toggleAddr(addr, (chk as HTMLInputElement).checked);
-                };
-            });
-            // Row click = toggle checkbox
-            allRows.forEach(row => {
-                (row as HTMLElement).onclick = (e) => {
-                    if ((e.target as HTMLElement).tagName === 'INPUT' || (e.target as HTMLElement).tagName === 'BUTTON' || (e.target as HTMLElement).classList.contains('okx-addr-del')) return;
-                    const addr = (row as HTMLElement).dataset.addr || "";
-                    const chk = row.querySelector('.okx-addr-chk') as HTMLInputElement;
-                    if (chk) { chk.checked = !chk.checked; toggleAddr(addr, chk.checked); }
-                };
-            });
-            // Select All
-            const selectAllEl = document.getElementById("okx-flag-select-all") as HTMLInputElement;
-            if (selectAllEl) {
-                selectAllEl.onchange = () => {
-                    const checked = selectAllEl.checked;
-                    listEl.querySelectorAll(".okx-addr-chk").forEach(chk => {
-                        const el = chk as HTMLInputElement;
-                        const addr = el.dataset.addr || "";
-                        // Only toggle visible rows
-                        const row = el.closest('.okx-addr-row') as HTMLElement;
-                        if (row && row.style.display !== 'none') {
-                            el.checked = checked;
-                            toggleAddr(addr, checked);
-                        }
-                    });
-                };
-            }
-            // Trash button = quick single-select toggle
-            listEl.querySelectorAll(".okx-addr-del").forEach(btn => {
-                (btn as HTMLElement).onclick = (e) => {
-                    e.stopPropagation();
-                    const addr = (btn as HTMLElement).dataset.addr || "";
-                    const chk = btn.closest('.okx-addr-row')?.querySelector('.okx-addr-chk') as HTMLInputElement;
-                    if (chk) { chk.checked = !chk.checked; toggleAddr(addr, chk.checked); }
-                };
-            });
-            document.getElementById("okx-flag-cancel")!.onclick = () => { overlay.remove(); resolve(null); };
-            document.getElementById("okx-flag-auto")!.onclick = () => { overlay.remove(); resolve("AUTO"); };
-            document.getElementById("okx-flag-submit")!.onclick = () => {
-                const inp = document.getElementById("okx-flag-input") as HTMLInputElement;
-                // Multi-select mode: if checkboxes are selected, return them all
-                if (selectedSet.size > 0) {
-                    overlay.remove();
-                    resolve("MULTI:" + Array.from(selectedSet).join(","));
-                    return;
-                }
-                // Single paste mode fallback
-                overlay.remove(); resolve(inp?.value || null);
-            };
-        });
-    };
-
-    // Multi-token state (#9)
-    const [tokenAddress, setTokenAddress] = useState(() => saved.current?.tokenAddress || BANMAO_TOKEN as string);
-    const [tokenSymbol, setTokenSymbol] = useState(() => saved.current?.tokenSymbol || "BANMAO");
-    const [tokenDecimals, setTokenDecimals] = useState(() => saved.current?.tokenDecimals || 18);
-    const [showTokenSelector, setShowTokenSelector] = useState(false);
+    const [tokenAddress, setTokenAddress] = useState<Address>(BANMAO_TOKEN);
+    const [tokenSymbol, setTokenSymbol] = useState("BANMAO");
+    const [tokenDecimals, setTokenDecimals] = useState(18);
+    const [baseUnitsOnly, setBaseUnitsOnly] = useState(false);
+    const [rawCandidate, setRawCandidate] = useState<Address | null>(null);
+    const [showTokenSelector, setShowTokenSelector] = useState(Boolean(customDraft));
     const [customTokenInput, setCustomTokenInput] = useState("");
     const [tokenLoading, setTokenLoading] = useState(false);
-
-    // Saved custom tokens (localStorage)
-    const STORAGE_TOKENS = "banmao_airdrop_saved_tokens";
-    const [savedTokens, setSavedTokens] = useState<{address: string; symbol: string; decimals: number}[]>(() => {
-        try { return JSON.parse(localStorage.getItem(STORAGE_TOKENS) || "[]"); } catch { return []; }
-    });
-    const saveTokenList = (list: typeof savedTokens) => { setSavedTokens(list); localStorage.setItem(STORAGE_TOKENS, JSON.stringify(list)); };
-    const removeSavedToken = (addr: string) => { saveTokenList(savedTokens.filter(t => t.address.toLowerCase() !== addr.toLowerCase())); };
-    const [savedTokenBalances, setSavedTokenBalances] = useState<Record<string, string>>({});
-    const fetchTokenBalances = async () => {
-        if (!address || savedTokens.length === 0) return;
-        const RPC_URL = "https://rpc.xlayer.tech";
-        const bals: Record<string, string> = {};
-        for (const st of savedTokens) {
-            try {
-                const data = "0x70a08231" + address.slice(2).padStart(64, "0");
-                const res = await fetch(RPC_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", method: "eth_call", params: [{ to: st.address, data }, "latest"], id: 1 }) });
-                const json = await res.json();
-                if (json.result && json.result !== "0x") {
-                    const raw = BigInt(json.result);
-                    bals[st.address.toLowerCase()] = (Number(raw) / Math.pow(10, st.decimals)).toFixed(2);
-                }
-            } catch {}
-        }
-        setSavedTokenBalances(bals);
-    };
+    const [tokenError, setTokenError] = useState("");
+    const [draftNeedsToken, setDraftNeedsToken] = useState(Boolean(customDraft));
+    const tokenPending = draftNeedsToken || tokenLoading || (showTokenSelector && !!customTokenInput.trim());
 
     // QR Scanner state (#6)
     const [showQrScanner, setShowQrScanner] = useState(false);
@@ -587,8 +335,18 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
     const [lbSortBy, setLbSortBy] = useState<"amount" | "recipients" | "airdrops">("amount");
     // Analytics state (#12)
     const [analyticsData, setAnalyticsData] = useState<any>(null);
+    const access = useMultiSenderRole();
     const [rightTab, setRightTab] = useState<"history" | "analytics">("history");
     const [mobileWorkspace, setMobileWorkspace] = useState<"send" | "leaderboard" | "history">("send");
+    useEffect(()=>{
+        const showSender=()=>setMobileWorkspace("send");
+        window.addEventListener("airdrop:tour",showSender);
+        return ()=>window.removeEventListener("airdrop:tour",showSender);
+    },[]);
+    const [filters,setFilters]=useState(defaults);
+    const [scanHead,setScanHead]=useState<number>(()=>Number(saved.current?.scanHead)||0);
+    const [walletSearch,setWalletSearch]=useState("");
+    const [onlySelected,setOnlySelected]=useState(false);
     // Profile editing state
     const AVATARS = ["🐱", "🦁", "🐯", "🐻", "🦊", "🐼", "🐲", "🦅"];
     const [profileMap, setProfileMap] = useState<Record<string, { name: string; avatar: number; telegram?: string; twitter?: string }>>({});
@@ -599,44 +357,22 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
     // Market data states
     const [tokenPrice, setTokenPrice] = useState<number>(0);
 
-    // Token search state
-    const [tokenSearchQuery, setTokenSearchQuery] = useState("");
-    const [tokenSearchResults, setTokenSearchResults] = useState<{tokenContractAddress: string; tokenSymbol: string; tokenName: string; tokenLogoUrl: string; decimals: string; price: string}[]>([]);
-    const [tokenSearchLoading, setTokenSearchLoading] = useState(false);
-    const tokenSearchTimerRef = useRef<any>(null);
-    // Preset token metadata (price + holders + liquidity) — from token-search API
-    const [presetTokenMeta, setPresetTokenMeta] = useState<Record<string, {price: string; holders: string; liquidity: string}>>({});
-    const fetchPresetTokenMeta = useCallback(async () => {
-        for (const pt of PRESET_TOKENS) {
-            const key = pt.address.toLowerCase();
-            if (presetTokenMeta[key]?.price) continue; // already loaded
-            try {
-                const res = await fetch(`/api/okx/token-search?search=${pt.symbol}&chains=196`).then(r => r.json());
-                if (res.success && res.tokens?.length) {
-                    const tok = res.tokens.find((t: any) => t.tokenContractAddress?.toLowerCase() === key) || res.tokens[0];
-                    const price = tok.price && tok.price !== "0" ? tok.price : "";
-                    const holders = tok.holders && tok.holders !== "0" ? tok.holders : "";
-                    const liquidity = tok.liquidity && tok.liquidity !== "0" ? tok.liquidity : "";
-                    setPresetTokenMeta(prev => ({ ...prev, [key]: { price, holders, liquidity } }));
-                }
-            } catch {}
-            await new Promise(r => setTimeout(r, 1100)); // rate limit (1 req/s)
-        }
-    }, [presetTokenMeta]);
     // Current token holder count + liquidity
     const [currentTokenHolders, setCurrentTokenHolders] = useState("");
     const [currentTokenLiquidity, setCurrentTokenLiquidity] = useState("");
     useEffect(() => {
-        fetch(`/api/okx/token-search?search=${tokenAddress}&chains=196`).then(r => r.json()).then(d => {
-            if (d.success && d.tokens?.length) {
-                const tok = d.tokens.find((t: any) => t.tokenContractAddress?.toLowerCase() === tokenAddress.toLowerCase()) || d.tokens[0];
-                setCurrentTokenHolders(tok.holders && tok.holders !== "0" ? tok.holders : "");
-                setCurrentTokenLiquidity(tok.liquidity && tok.liquidity !== "0" ? tok.liquidity : "");
-            } else {
-                setCurrentTokenHolders("");
-                setCurrentTokenLiquidity("");
-            }
-        }).catch(() => { setCurrentTokenHolders(""); setCurrentTokenLiquidity(""); });
+        const controller = new AbortController();
+        setCurrentTokenHolders("");
+        setCurrentTokenLiquidity("");
+        fetch(`/api/okx/token-search?search=${tokenAddress}&chains=196`, { signal: controller.signal })
+            .then(r => r.json()).then(data => {
+                const token = data.tokens?.find((item: { tokenContractAddress?: string }) =>
+                    item.tokenContractAddress?.toLowerCase() === tokenAddress.toLowerCase());
+                if (!token || controller.signal.aborted) return;
+                setCurrentTokenHolders(Number(token.holders) > 0 ? token.holders : "");
+                setCurrentTokenLiquidity(Number(token.liquidity) > 0 ? token.liquidity : "");
+            }).catch(() => {});
+        return () => controller.abort();
     }, [tokenAddress]);
 
     // Load lifetime scan stats from localStorage on mount
@@ -674,6 +410,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
     // Wallet balances state (multi-token)
     const [walletTokenBalances, setWalletTokenBalances] = useState<Record<string, {symbol: string; balance: string; valueUsd: string; logoUrl: string; tokenAddress: string; isNative: boolean}[]>>({});
     const [walletTotalValues, setWalletTotalValues] = useState<Record<string, string>>({});
+    const [balanceErrors,setBalanceErrors]=useState<Set<string>>(new Set());
     const [walletBalancesLoading, setWalletBalancesLoading] = useState<Set<string>>(new Set());
 
     // Smart number formatter: comma separators + reasonable decimals
@@ -691,55 +428,23 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
     };
 
     const fileInputRef = useRef<HTMLInputElement>(null);
-    const { data: banmaoBalance, refetch: refetchBalance } = useBalance({ address, token: tokenAddress as `0x${string}` });
-    const { data: okbBalance } = useBalance({ address }); // Native OKB
-    const { writeContractAsync } = useWriteContract();
-    const okbNum = okbBalance ? parseFloat(okbBalance.formatted) : 0;
+    const { data: banmaoBalance, refetch: refetchBalance } = useBalance({ address, chainId:196, token: tokenAddress as `0x${string}` });
+    const { data: okbBalance, refetch:refetchOKB } = useBalance({ address, chainId:196 }); // Native OKB
 
-    // Batch mode: real-time allowance check
-    const { data: currentAllowance, refetch: refetchAllowance } = useReadContract({
-        address: tokenAddress as `0x${string}`,
-        abi: ERC20_ABI,
-        functionName: "allowance",
-        args: address ? [address, AIRDROP_CONTRACT] : undefined,
-        query: { enabled: !!address && !!tokenAddress },
-    } as any);
-    const [batchStep, setBatchStep] = useState<"idle" | "approving" | "approved" | "sending">("idle");
-    const cancelRef = useRef(false);
-    const sendStartTimeRef = useRef(0);
-    // Alert sound using Web Audio API
-    const playAlert = useCallback(() => {
-        try {
-            const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
-            const osc = ctx.createOscillator(); const gain = ctx.createGain();
-            osc.connect(gain); gain.connect(ctx.destination);
-            osc.type = 'square'; osc.frequency.value = 800;
-            gain.gain.setValueAtTime(0.15, ctx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.5);
-            osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 0.5);
-            // Second beep
-            const osc2 = ctx.createOscillator(); const gain2 = ctx.createGain();
-            osc2.connect(gain2); gain2.connect(ctx.destination);
-            osc2.type = 'square'; osc2.frequency.value = 1000;
-            gain2.gain.setValueAtTime(0.15, ctx.currentTime + 0.3);
-            gain2.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.8);
-            osc2.start(ctx.currentTime + 0.3); osc2.stop(ctx.currentTime + 0.8);
-        } catch {}
-    }, []);
+
     const configFileRef = useRef<HTMLInputElement>(null);
     const panelRef = useRef<HTMLDivElement>(null);
-    const scrollToPanel = () => { setTimeout(() => panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); };
+    const scrollToPanel = () => { setTimeout(() => panelRef.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" }), 80); };
 
     // Auto-save session state
     useEffect(() => {
-        if (step === "done") { clearSession(); return; }
         saveSession({
-            activeTab, step, sendMode, amountMode, addressInput,
+            scanHead,scanDraft:scannedWallets.filter(w=>selectedWallets.has(w.address)),activeTab, step, amountMode, addressInput,kind,collection,rawRows,topUp,
             parsedAddresses, amountPerWallet,
             customAmounts: Object.fromEntries(customAmounts),
-            tokenAddress, tokenSymbol, tokenDecimals,
+            tokenAddress: draftNeedsToken ? saved.current.tokenAddress : tokenAddress, tokenSymbol, tokenDecimals, protocol: "multisender", quantum,
         });
-    }, [step, activeTab, sendMode, amountMode, addressInput, parsedAddresses, amountPerWallet, customAmounts, tokenAddress, tokenSymbol, tokenDecimals, saveSession, clearSession]);
+    }, [step, activeTab, amountMode, addressInput, parsedAddresses, amountPerWallet, customAmounts, tokenAddress, tokenSymbol, tokenDecimals, quantum, draftNeedsToken, saveSession,kind,collection,rawRows,topUp,scannedWallets,selectedWallets,scanHead]);
 
     // Auto-fetch leaderboard & history — re-runs when tokenAddress changes
     useEffect(() => {
@@ -772,11 +477,16 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
     }, [tokenAddress]);
     // Fetch price for the currently selected token — re-runs when tokenAddress changes
     useEffect(() => {
-        const fetchPrice = () => fetch(`/api/okx/price?tokenAddress=${tokenAddress}`).then(r => r.json()).then(d => { if (d.success) setTokenPrice(parseFloat(d.price) || 0); else setTokenPrice(0); }).catch(() => setTokenPrice(0));
+        const controller = new AbortController();
+        setTokenPrice(0);
+        if (baseUnitsOnly) return;
+        const fetchPrice = () => fetch(`/api/okx/price?tokenAddress=${tokenAddress}`, { signal: controller.signal })
+            .then(r => r.json()).then(d => { if (!controller.signal.aborted) setTokenPrice(d.success ? parseFloat(d.price) || 0 : 0); })
+            .catch(() => { if (!controller.signal.aborted) setTokenPrice(0); });
         fetchPrice();
         const priceInterval = setInterval(fetchPrice, 60000);
-        return () => clearInterval(priceInterval);
-    }, [tokenAddress]);
+        return () => { controller.abort(); clearInterval(priceInterval); };
+    }, [tokenAddress, baseUnitsOnly]);
     // Fetch my profile when address changes (no longer overrides history)
     useEffect(() => {
         if (address) {
@@ -818,9 +528,6 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
     const dismissToast = (id: number) => setToasts(prev => prev.filter(t => t.id !== id));
 
     // Load storage
-    const STORAGE_PROGRESS = "banmao_airdrop_progress";
-    const [showResumePrompt, setShowResumePrompt] = useState(false);
-    const [resumeData, setResumeData] = useState<{ results: SendResult[]; entries: RecipientEntry[]; timestamp: number } | null>(null);
     useEffect(() => {
         setHistory(loadStorage<HistoryEntry[]>(STORAGE_HISTORY, []));
         setAddressBook(loadStorage<AddressGroup[]>(STORAGE_BOOK, []));
@@ -828,18 +535,6 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
         const bl = loadStorage<string[]>(STORAGE_BLACKLIST, []);
         setBlacklist(new Set(bl.map(a => a.toLowerCase())));
         setBlacklistInput(bl.join("\n"));
-        // #2: Check for unfinished session
-        try {
-            const prog = JSON.parse(localStorage.getItem(STORAGE_PROGRESS) || "null");
-            if (prog && prog.results && prog.entries && prog.entries.length > 0) {
-                const successAddrs = new Set(prog.results.filter((r: SendResult) => r.success).map((r: SendResult) => r.address.toLowerCase()));
-                const remaining = prog.entries.filter((e: RecipientEntry) => !successAddrs.has(e.address.toLowerCase()));
-                if (remaining.length > 0) {
-                    setResumeData(prog);
-                    setShowResumePrompt(true);
-                }
-            }
-        } catch {}
     }, []);
 
     // Parse addresses (with blacklist filtering)
@@ -891,8 +586,8 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
     const totalAmount = amountMode === "custom"
         ? recipientEntries.reduce((s, r) => s + (parseFloat(r.amount) || 0), 0)
         : amountNum * recipients.length;
-    const balanceNum = banmaoBalance ? parseFloat(banmaoBalance.formatted) : 0;
-    const hasEnough = balanceNum >= totalAmount && totalAmount > 0;
+    const balanceUnits = banmaoBalance?.value ?? 0n;
+    const maxEach = recipients.length ? formatUnits(balanceUnits / BigInt(recipients.length), tokenDecimals) : "0";
 
     // Remove a single recipient by address
     const removeRecipient = (addr: string) => {
@@ -912,29 +607,8 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
             if (!stored.includes(norm)) stored.push(norm);
             localStorage.setItem(STORAGE_BLACKLIST, JSON.stringify(stored));
         } catch(e) {}
-        showToast(`🗑️ ${addr.slice(0, 8)}...${addr.slice(-4)} — ${t("autoRemoved")}`);
+        showToast(`🗑️ ${compact(addr)} — ${t("autoRemoved")}`);
     };
-
-    // Gas estimation
-    useEffect(() => {
-        if (recipients.length > 0) {
-            let gasUnits: number;
-            if (sendMode === "batch") {
-                // Batch mode: base overhead + per-recipient cost, split into chunks
-                const chunks = Math.ceil(recipients.length / MAX_BATCH_SIZE);
-                const avgPerChunk = Math.ceil(recipients.length / chunks);
-                gasUnits = chunks * (GAS_BATCH_BASE + avgPerChunk * GAS_PER_BATCH_RECIPIENT);
-            } else if (typeof sendMode === "number" && sendMode > 1) {
-                // Parallel mode: same gas as sequential
-                gasUnits = recipients.length * GAS_PER_TRANSFER;
-            } else {
-                // Sequential x1
-                gasUnits = recipients.length * GAS_PER_TRANSFER;
-            }
-            const cost = (gasUnits * GAS_PRICE_GWEI) / 1e9;
-            setEstimatedGas(`~${cost.toFixed(8).replace(/0+$/, '').replace(/\.$/, '')} OKB`);
-        } else setEstimatedGas("");
-    }, [recipients.length, sendMode]);
 
     // -- Handlers --
     // Cursor for paginated XLayer scanning
@@ -950,49 +624,48 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
         try {
             let apiUrl: string;
             if (scanChain === "xlayer") {
-                const skipAddrs = scannedWalletsRef.current.map(w => w.address.toLowerCase()).join(",");
                 const cursorParam = scanCursorRef.current ? `&cursor=${scanCursorRef.current}` : "";
-                const skipParam = skipAddrs ? `&skip=${skipAddrs}` : "";
                 const tokenParam = `&tokenAddress=${tokenAddress}&tokenDecimals=${tokenDecimals}`;
-                apiUrl = `/api/scan-wallets?refresh=true${cursorParam}${skipParam}${tokenParam}`;
+                apiUrl = `/api/scan-wallets?refresh=true${cursorParam}${tokenParam}&contracts=${Number(filters.contracts)}&holders=${Number(filters.holders)}`;
             } else {
                 apiUrl = `/api/scan-wallets-multichain?chain=${scanChain}&refresh=true`;
             }
-            const res = await fetch(apiUrl);
+            const seen = new Set(scannedWalletsRef.current.map(w => w.address.toLowerCase()));
+            const res = await fetch(apiUrl, scanChain === "xlayer" ? {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ skip: [...seen].slice(-50000) }),
+            } : undefined);
             const data = await res.json();
             if (data.success) {
+                if(scanChain==="xlayer"&&data.latestBlock)setScanHead(data.latestBlock);
                 // Track blocks scanned this round
                 let roundBlocks = 0;
                 let blockRangeStr = "";
                 if (scanChain === "xlayer") {
                     scanCursorRef.current = data.cursor || null;
                     if (data.scannedRange && data.latestBlock) {
-                        const scannedSoFar = data.latestBlock - data.scannedRange.from;
-                        roundBlocks = data.scannedRange.to - data.scannedRange.from;
+                        const scannedSoFar = data.latestBlock - data.scannedRange.from + 1;
+                        roundBlocks = data.scannedRange.to - data.scannedRange.from + 1;
                         blockRangeStr = `${data.scannedRange.from.toLocaleString()}–${data.scannedRange.to.toLocaleString()}`;
                         setScanProgress({ scannedBlocks: scannedSoFar, totalBlocks: 50000, walletsFound: scannedWalletsRef.current.length + (data.wallets?.length || 0) });
                     }
                 }
 
-                let newWallets = (data.wallets || []).filter((w: any) => w.address.toLowerCase() !== address?.toLowerCase());
-                const walletsCheckedThisRound = newWallets.length;
-                
-                // Frontend re-verify: check selected token balance on-chain
-                let holdersRemoved = 0;
-                if (newWallets.length > 0) {
-                    const RPC = "https://rpc.xlayer.tech";
-                    const filterTokenAddr = (tokenAddress as string).toLowerCase();
-                    const verifyResults = await Promise.all(
-                        newWallets.map(async (w: ScannedWallet) => {
-                            try {
-                                const callData = "0x70a08231" + w.address.slice(2).toLowerCase().padStart(64, "0");
-                                const r = await fetch(RPC, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", method: "eth_call", params: [{ to: filterTokenAddr, data: callData }, "latest"], id: 1 }) });
-                                const j = await r.json();
-                                const bal = BigInt(j.result || "0x0");
-                                return { wallet: w, hasToken: bal > BigInt(0), tokenBalance: Number(bal) / (10 ** tokenDecimals) };
-                            } catch { return { wallet: w, hasToken: false, tokenBalance: 0 }; }
-                        })
-                    );
+                let newWallets: ScannedWallet[] = (data.wallets || []).filter((w: ScannedWallet) => !seen.has(w.address.toLowerCase()) && w.address.toLowerCase() !== address?.toLowerCase());
+                const walletsCheckedThisRound = data.checked ?? newWallets.length;
+
+                // X Layer results have already passed the requested token filter on the server.
+                let holdersRemoved = data.holdersRemoved ?? 0;
+                if (scanChain !== "xlayer" && newWallets.length > 0) {
+                    if (!tokenClient) throw Error("X Layer unavailable");
+                    const verifyResults = await Promise.all(newWallets.map(async wallet => {
+                        const balance = await tokenClient.readContract({
+                            address: tokenAddress, abi: erc20Abi, functionName: "balanceOf",
+                            args: [wallet.address as Address], authorizationList: undefined,
+                        });
+                        return { wallet, hasToken: balance > 0n };
+                    }));
                     holdersRemoved = verifyResults.filter(v => v.hasToken).length;
                     newWallets = verifyResults.filter(v => !v.hasToken).map(v => v.wallet);
                     if (holdersRemoved > 0) {
@@ -1028,42 +701,29 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                 const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
                 setScanActivityLog(prev => [...prev.slice(-19), { time: timeStr, blockRange: blockRangeStr || "—", found: roundFound, skipped: holdersRemoved, total: scannedWalletsRef.current.length + roundFound }]);
 
-                if (!newWallets.length && scannedWalletsRef.current.length === 0) { 
-                    if (scanChain === "xlayer" && !scanCursorRef.current) {
-                        setScanError(t("airdropNoWalletsFound"));
-                    } else {
-                        showToast(`${t("airdropNoNewWallets")} — ${data.scannedRange ? `blocks ${data.scannedRange.from}-${data.scannedRange.to}` : ""}`);
-                    }
+                setScanCount(prev => prev + 1);
+                if (!newWallets.length) {
+                    setScanError(t("airdropNoNewWallets") + " · " + t("airdropScanMore"));
                 } else {
-                    const walletsToAdd = newWallets;
-                    setScannedWallets(prev => {
-                        const existingMap = new Map(prev.map(w => [w.address.toLowerCase(), w]));
-                        let added = 0;
-                        for (const w of walletsToAdd) {
-                            const key = w.address.toLowerCase();
-                            if (!existingMap.has(key)) { existingMap.set(key, w); added++; }
-                        }
-                        const merged = Array.from(existingMap.values());
-                        scannedWalletsRef.current = merged;
-                        if (added > 0) {
-                            const rangeInfo = data.scannedRange ? ` [${data.scannedRange.from}-${data.scannedRange.to}]` : "";
-                            showToast(`+${added} ${t("airdropNewWalletsFound")} (${merged.length} ${t("airdropScanCount")})${rangeInfo}`);
-                        } else {
-                            showToast(t("airdropNoNewWallets"));
-                        }
-                        return merged;
-                    });
-                    setScanCount(prev => prev + 1);
-                    if (newWallets.length > 0) {
-                        fetchBatchWalletData(newWallets.map((w: ScannedWallet) => w.address)).catch(() => {});
-                    }
+                    const merged = [...scannedWalletsRef.current, ...newWallets];
+                    scannedWalletsRef.current = merged;
+                    setScannedWallets(merged);
+                    showToast(`+${newWallets.length} ${t("airdropNewWalletsFound")} (${merged.length} ${t("airdropScanCount")})`);
+                    fetchBatchWalletData(newWallets.map(w => w.address)).catch(() => {});
                 }
-            } else setScanError(data.error || t("airdropScanFailed"));
-        } catch { setScanError(t("airdropScanFailed")); }
+            } else {
+                stopAutoScan();
+                setScanError(data.code === "SCAN_RPC" ? t("scanRpcFailure") : data.error || t("airdropScanFailed"));
+            }
+        } catch {
+            stopAutoScan();
+            setScanError(t("airdropScanFailed"));
+        }
         finally { setIsScanning(false); }
     };
 
     const clearScanned = () => {
+        setOnlySelected(false);setWalletSearch("");setScanHead(0);setFilters(defaults);
         playClick();
         // Save to lifetime stats before clearing
         try {
@@ -1080,6 +740,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
         // Reset everything
         scannedWalletsRef.current = []; setScannedWallets([]); setSelectedWallets(new Set()); setScanCount(0);
         scanCursorRef.current = null;
+        setScanError("");
         setScanStats({ totalBlocksScanned: 0, walletsSkipped: 0, walletsChecked: 0, scanStartTime: null, scanSpeed: 0, bestRound: 0, hitRate: 100, lastRoundFound: 0, lastRoundSkipped: 0 });
         setScanActivityLog([]);
         setScanProgress(null);
@@ -1098,6 +759,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
     const runAutoScanLoop = async () => {
         while (autoScanRef.current) {
             await handleScan();
+            if (!autoScanRef.current) break;
             // For XLayer: if cursor is null, we've scanned all 50K blocks — reset to scan from latest block again
             if (scanChain === "xlayer" && !scanCursorRef.current) {
                 showToast(t("airdropScanCycleComplete") || "🔄 Scan cycle complete — restarting from latest block...");
@@ -1131,7 +793,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                 // Smart CSV: detect if this is a balance export (has OKB/USDT/balance columns) vs airdrop list
                 const firstLine = text.split(/\r?\n/)[0]?.toLowerCase() || "";
                 const isBalanceExport = /okb|usdt|balance/i.test(firstLine);
-                
+
                 if (amountMode === "custom" && !isBalanceExport) {
                     // Custom mode + non-balance CSV: keep address,amount pairs
                     const hasAmounts = entries.some(e => e.amount);
@@ -1199,539 +861,32 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
         }
     };
 
-    // Auto-retry helper with exponential backoff
-    const sendWithRetry = async (entry: RecipientEntry, retries = MAX_RETRIES): Promise<SendResult> => {
-        const wei = parseUnits(entry.amount || "0", tokenDecimals);
-        for (let attempt = 0; attempt <= retries; attempt++) {
-            try {
-                const hash = await writeContractAsync({ address: tokenAddress as `0x${string}`, abi: ERC20_ABI, functionName: "transfer", args: [entry.address as `0x${string}`, wei] } as any);
-                return { address: entry.address, amount: entry.amount, success: true, txHash: hash };
-            } catch (err: any) {
-                const msg = err?.shortMessage || err?.message || "Failed";
-                // Auto-detect OKX "Legal risk" flagged address
-                const flagMatch = msg.match(/(?:legal\s*risk|risk\s*associated)[\s\S]*?(0x[a-fA-F0-9]{40})/i);
-                if (flagMatch) {
-                    const flaggedAddr = flagMatch[1].toLowerCase();
-                    setBlacklist(prev => { const next = new Set(prev); next.add(flaggedAddr); return next; });
-                    showToast(`🚫 ${entry.address.slice(0, 8)}...${entry.address.slice(-4)} — ${t("legalRiskDetected") || "Legal risk detected, auto-removed"}`);
-                    return { address: entry.address, amount: entry.amount, success: false, error: `⚠️ OKX Legal Risk — ${t("autoBlacklisted") || "auto-blacklisted"}` };
-                }
-                // Only retry nonce errors
-                if (msg.includes("nonce") && attempt < retries) {
-                    await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempt))); // 1s, 2s, 4s
-                    continue;
-                }
-                return { address: entry.address, amount: entry.amount, success: false, error: translateError(msg, t) };
-            }
-        }
-        return { address: entry.address, amount: entry.amount, success: false, error: translateError("Max retries", t) };
-    };
-
-    // Execute
-    const executeAirdrop = async (retryEntries?: RecipientEntry[]) => {
-        if (!isConnected || !address) return;
-        const fresh = await refetchBalance();
-        const freshBal = fresh.data ? parseFloat(formatUnits(fresh.data.value, fresh.data.decimals)) : 0;
-        const entries = retryEntries || recipientEntries;
-        const needed = entries.reduce((s, e) => s + (parseFloat(e.amount) || 0), 0);
-        if (freshBal < needed) { playError(); showToast(`${t("airdropInsufficientBalance")} (${formatNum(freshBal)} < ${formatNum(needed)})`); return; }
-
-        // OKB gas check
-        const gasUnits = sendMode === "batch"
-            ? (GAS_BATCH_BASE + entries.length * GAS_PER_BATCH_RECIPIENT) * Math.ceil(entries.length / MAX_BATCH_SIZE)
-            : entries.length * GAS_PER_TRANSFER;
-        const gasNeeded = (gasUnits * GAS_PRICE_GWEI) / 1e9;
-        if (okbNum < gasNeeded) {
-            // Hard bypass: We only warn, and force execution. Viem Wagmi estimation will be bypassed below by supplying gas explicitly.
-            showToast(`⚠ ${t("errInsufficientGas")} (${okbNum.toFixed(8)} < ${gasNeeded.toFixed(8)} OKB)`);
-        }
-
-        playClick(); setStep("sending"); setIsSending(true); setSendProgress(0); setSendTotal(entries.length); scrollToPanel();
-        cancelRef.current = false;
-        sendStartTimeRef.current = Date.now();
-        // #2: Save progress for resume
-        try { localStorage.setItem(STORAGE_PROGRESS, JSON.stringify({ entries, results: [], timestamp: Date.now() })); } catch {}
-        if (!retryEntries) setSendResults([]);
-        const results: SendResult[] = retryEntries ? [...sendResults.filter(r => r.success)] : [];
-        let stopped = false;
-
-        // ========== BATCH MODE (1 TX via smart contract) ==========
-        if (sendMode === "batch") {
-            setCurrentSendingAddress(t("batchApproving") || "Approving contract...");
-            try {
-                // Step 1: Calculate totalWei precisely using BigInt
-                let totalWei = BigInt(0);
-                if (amountMode === "equal") {
-                    const perWei = parseUnits(amountPerWallet || "0", tokenDecimals);
-                    totalWei = perWei * BigInt(entries.length);
-                } else {
-                    for (const e of entries) {
-                        totalWei += parseUnits(e.amount || "0", tokenDecimals);
-                    }
-                }
-
-                // Smart Approve: check reactive allowance (already approved from UI step)
-                const currentAllow = BigInt(currentAllowance?.toString() || "0");
-                if (currentAllow < totalWei) {
-                    // Shouldn't reach here if user followed 2-step UI, but handle edge case
-                    setCurrentSendingAddress(t("batchApproving") || "Approving contract...");
-                    showToast(t("batchApprovePrompt") || "Please approve the contract...");
-                    await writeContractAsync({
-                        address: tokenAddress as `0x${string}`,
-                        abi: ERC20_ABI,
-                        functionName: "approve",
-                        args: [AIRDROP_CONTRACT, BigInt("0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff")],
-                        // Force bypass local estimate to let user wallet handle approval errors 
-                        gas: BigInt(60000) 
-                    } as any);
-                    await refetchAllowance();
-                } else {
-                    showToast(t("batchAllowanceSufficient") || "Allowance verified ✓");
-                }
-
-                // Step 2: Send batch
-                setCurrentSendingAddress(t("batchSending") || "Sending batch transaction...");
-                setSendProgress(Math.floor(entries.length / 2));
-
-                // Split into chunks of MAX_BATCH_SIZE
-                for (let chunk = 0; chunk < entries.length; chunk += batchSizeConfig) {
-                    let batch = entries.slice(chunk, chunk + batchSizeConfig);
-                    // #5: Real-time balance check per batch
-                    const chunkNeeded = batch.reduce((s, e) => s + (parseFloat(e.amount) || (parseFloat(amountPerWallet) || 0)), 0);
-                    try {
-                        const freshBal2 = await refetchBalance();
-                        const curBal = freshBal2.data ? parseFloat(formatUnits(freshBal2.data.value, freshBal2.data.decimals)) : 0;
-                        if (curBal < chunkNeeded) {
-                            playAlert();
-                            showToast(`⚠️ ${t("airdropInsufficientBalance")}: ${formatNum(curBal)} < ${formatNum(chunkNeeded)}`);
-                            break;
-                        }
-                    } catch {}
-                    const isEqual = amountMode === "equal";
-                    let hash: string | null = null;
-                    let retries = 0;
-                    const MAX_FLAG_RETRIES = 20; // max flagged addresses to skip per chunk
-                    let consecutiveRejects = 0;
-
-                    while (!hash && retries < MAX_FLAG_RETRIES) {
-                        try {
-                            const addrs = batch.map(e => e.address as `0x${string}`);
-                            if (isEqual) {
-                                const amtWei = parseUnits(amountPerWallet || "0", tokenDecimals);
-                                hash = await writeContractAsync({
-                                    address: AIRDROP_CONTRACT,
-                                    abi: BATCH_ABI,
-                                    functionName: "batchTransferEqual",
-                                    args: [tokenAddress as `0x${string}`, addrs, amtWei],
-                                    gas: BigInt(GAS_BATCH_BASE + addrs.length * GAS_PER_BATCH_RECIPIENT),
-                                } as any);
-                            } else {
-                                const amts = batch.map(e => parseUnits(e.amount || "0", tokenDecimals));
-                                hash = await writeContractAsync({
-                                    address: AIRDROP_CONTRACT,
-                                    abi: BATCH_ABI,
-                                    functionName: "batchTransfer",
-                                    args: [tokenAddress as `0x${string}`, addrs, amts],
-                                    gas: BigInt(GAS_BATCH_BASE + addrs.length * GAS_PER_BATCH_RECIPIENT),
-                                } as any);
-                            }
-                        } catch (batchErr: any) {
-                            const errMsg = batchErr?.shortMessage || batchErr?.message || "";
-                            const errDetails = batchErr?.details || batchErr?.cause?.message || batchErr?.cause?.shortMessage || batchErr?.cause?.details || batchErr?.info?.error?.message || "";
-                            const allErrText = errMsg + " " + errDetails;
-                            console.log("[Airdrop] errMsg:", errMsg, "| errDetails:", errDetails);
-                            // Auto-detect OKX "Legal risk" flagged addresses — multiple patterns
-                            const flagPatterns = [
-                                /(?:legal\s*risk|risk\s*associated)[\s\S]*?(0x[a-fA-F0-9]{40})/i,
-                                /receiving\s*address\s*\(?(0x[a-fA-F0-9]{40})\)?/i,
-                                /Unable\s*to\s*initiate[\s\S]*?(0x[a-fA-F0-9]{40})/i,
-                            ];
-                            let flaggedAddr: string | null = null;
-                            for (const pattern of flagPatterns) {
-                                const m = allErrText.match(pattern);
-                                if (m) { flaggedAddr = m[1].toLowerCase(); break; }
-                            }
-                            const isLegalRisk = /legal\s*risk|risk\s*associated|unable\s*to\s*initiate/i.test(allErrText);
-                            const isUserReject = /rejected|denied/i.test(errMsg);
-
-                            // Strategy 1: Auto-detected flagged address from error
-                            if (flaggedAddr) {
-                                setBlacklist(prev => { const next = new Set(prev); next.add(flaggedAddr!); return next; });
-                                batch = batch.filter(e => e.address.toLowerCase() !== flaggedAddr);
-                                results.push({ address: flaggedAddr, amount: amountPerWallet || "0", success: false, error: `⚠️ OKX Legal Risk — ${t("autoBlacklisted") || "auto-blacklisted"}` });
-                                setSendResults([...results]);
-                                showToast(`🚫 ${flaggedAddr.slice(0, 8)}...${flaggedAddr.slice(-4)} — ${t("legalRiskDetected") || "Legal risk detected, auto-removed"}`);
-                                // Save blacklist to storage
-                                saveStorage(STORAGE_BLACKLIST, [...blacklist, flaggedAddr]);
-                                consecutiveRejects = 0;
-                                retries++;
-                                if (batch.length === 0) break;
-                                continue;
-                            }
-
-                            // Strategy 2: User rejected — show modal with paste OR auto-detect options
-                            if (isUserReject || isLegalRisk) {
-                                console.log("[Airdrop] STRATEGY 2: Showing modal (batch=" + batch.length + ")");
-                                playAlert(); // Sound notification for user attention
-                                const flagLabels = {
-                                    title: t("flagModalTitle"), desc: t("flagModalDesc"),
-                                    batch: t("flagModalBatch"), addresses: t("flagModalAddresses"),
-                                    stop: t("flagModalStop"), autoDetect: t("flagModalAutoDetect"), remove: t("flagModalRemove"),
-                                    search: t("searchWallet"), selectAll: t("flagSelectAll"), flagSelected: t("flagSelected"),
-                                };
-                                const userInput = await askFlaggedAddress(entries.length, flagLabels, entries.map(e => e.address));
-                                console.log("[Airdrop] Modal result:", userInput);
-
-                                // Option A-1: Multi-select mode — user checked multiple addresses via checkboxes
-                                if (userInput && userInput.startsWith("MULTI:")) {
-                                    const multiAddrs = userInput.slice(6).split(",").map(a => a.toLowerCase().trim()).filter(a => /^0x[a-fA-F0-9]{40}$/i.test(a));
-                                    if (multiAddrs.length > 0) {
-                                        const newBlacklist = new Set(blacklist);
-                                        try {
-                                            const stored: string[] = JSON.parse(localStorage.getItem(STORAGE_BLACKLIST) || "[]");
-                                            for (const addr of multiAddrs) {
-                                                newBlacklist.add(addr);
-                                                if (!stored.includes(addr)) stored.push(addr);
-                                                results.push({ address: addr, amount: amountPerWallet || "0", success: false, error: `⚠️ OKX Legal Risk — ${t("autoBlacklisted") || "auto-blacklisted"}` });
-                                            }
-                                            localStorage.setItem(STORAGE_BLACKLIST, JSON.stringify(stored));
-                                        } catch(e) {}
-                                        setBlacklist(newBlacklist);
-                                        const multiSet = new Set(multiAddrs);
-                                        batch = batch.filter(e => !multiSet.has(e.address.toLowerCase()));
-                                        setSendResults([...results]);
-                                        showToast(`🚫 ${t("multiDeletedCount") || "Removed"}: ${multiAddrs.length} ${t("airdropWallets") || "wallets"}`);
-                                        consecutiveRejects = 0;
-                                        retries++;
-                                        if (batch.length === 0) break;
-                                        continue;
-                                    }
-                                }
-
-                                // Option A-2: User pasted a specific single address
-                                if (userInput && userInput !== "AUTO" && !userInput.startsWith("MULTI:")) {
-                                    const addrMatch = userInput.match(/(0x[a-fA-F0-9]{40})/);
-                                    if (addrMatch) {
-                                        const pastedAddr = addrMatch[1].toLowerCase();
-                                        const inBatch = batch.some(e => e.address.toLowerCase() === pastedAddr);
-                                        if (inBatch) {
-                                            setBlacklist(prev => { const next = new Set(prev); next.add(pastedAddr); return next; });
-                                            try {
-                                                const stored = JSON.parse(localStorage.getItem(STORAGE_BLACKLIST) || "[]");
-                                                if (!stored.includes(pastedAddr)) stored.push(pastedAddr);
-                                                localStorage.setItem(STORAGE_BLACKLIST, JSON.stringify(stored));
-                                            } catch(e) {}
-                                            batch = batch.filter(e => e.address.toLowerCase() !== pastedAddr);
-                                            results.push({ address: pastedAddr, amount: amountPerWallet || "0", success: false, error: `⚠️ OKX Legal Risk — ${t("autoBlacklisted") || "auto-blacklisted"}` });
-                                            setSendResults([...results]);
-                                            showToast(`🚫 ${pastedAddr.slice(0, 8)}...${pastedAddr.slice(-4)} — ${t("autoRemoved")}`);
-                                            consecutiveRejects = 0;
-                                            retries++;
-                                            if (batch.length === 0) break;
-                                            continue;
-                                        } else {
-                                            showToast(`❌ ${t("addressNotInBatch")}`);
-                                        }
-                                    }
-                                }
-
-                                // Option B: Auto-detect via binary search
-                                if (userInput === "AUTO") {
-                                    showToast(`🔍 ${t("autoDetecting")}... (${batch.length} ${t("flagModalAddresses")})`);
-                                    // Binary search: recursively split batch until we find the single flagged address
-                                    const isolateFlagged = async (candidates: typeof batch): Promise<string | null> => {
-                                        if (candidates.length === 0) return null;
-                                        if (candidates.length === 1) return candidates[0].address.toLowerCase();
-                                        const mid = Math.ceil(candidates.length / 2);
-                                        const firstHalf = candidates.slice(0, mid);
-                                        const secondHalf = candidates.slice(mid);
-                                        // Try first half
-                                        try {
-                                            const addrs = firstHalf.map(e => e.address as `0x${string}`);
-                                            if (isEqual) {
-                                                const amtWei = parseUnits(amountPerWallet || "0", tokenDecimals);
-                                                await writeContractAsync({
-                                                    address: AIRDROP_CONTRACT, abi: BATCH_ABI,
-                                                    functionName: "batchTransferEqual",
-                                                    args: [tokenAddress as `0x${string}`, addrs, amtWei],
-                                                    gas: BigInt(GAS_BATCH_BASE + addrs.length * GAS_PER_BATCH_RECIPIENT),
-                                                } as any);
-                                            } else {
-                                                const amts = firstHalf.map(e => parseUnits(e.amount, tokenDecimals));
-                                                await writeContractAsync({
-                                                    address: AIRDROP_CONTRACT, abi: BATCH_ABI,
-                                                    functionName: "batchTransfer",
-                                                    args: [tokenAddress as `0x${string}`, addrs, amts],
-                                                    gas: BigInt(GAS_BATCH_BASE + addrs.length * GAS_PER_BATCH_RECIPIENT),
-                                                } as any);
-                                            }
-                                            // First half succeeded → flagged is in second half
-                                            showToast(`✅ ${t("firstHalfOK")} (${firstHalf.length}/${secondHalf.length})...`);
-                                            return await isolateFlagged(secondHalf);
-                                        } catch (e: any) {
-                                            const msg = e?.shortMessage || e?.message || "";
-                                            if (/rejected|denied/i.test(msg)) {
-                                                // First half rejected → flagged is in first half
-                                                showToast(`⚠️ ${t("flaggedInFirstHalf")} (${firstHalf.length})...`);
-                                                return await isolateFlagged(firstHalf);
-                                            }
-                                            // Other error → try second half
-                                            return await isolateFlagged(secondHalf);
-                                        }
-                                    };
-                                    const foundAddr = await isolateFlagged(batch);
-                                    if (foundAddr) {
-                                        setBlacklist(prev => { const next = new Set(prev); next.add(foundAddr); return next; });
-                                        try {
-                                            const stored = JSON.parse(localStorage.getItem(STORAGE_BLACKLIST) || "[]");
-                                            if (!stored.includes(foundAddr)) stored.push(foundAddr);
-                                            localStorage.setItem(STORAGE_BLACKLIST, JSON.stringify(stored));
-                                        } catch(e) {}
-                                        batch = batch.filter(e => e.address.toLowerCase() !== foundAddr);
-                                        results.push({ address: foundAddr, amount: amountPerWallet || "0", success: false, error: `⚠️ ${t("autoDetected")} — ${t("autoBlacklistedResult")}` });
-                                        setSendResults([...results]);
-                                        showToast(`🚫 ${t("autoDetected")}: ${foundAddr.slice(0, 8)}...${foundAddr.slice(-4)} — ${t("autoBlacklistedResult")}!`);
-                                        consecutiveRejects = 0;
-                                        retries++;
-                                        if (batch.length === 0) break;
-                                        continue;
-                                    }
-                                }
-
-                                // Option C: User cancelled → stop
-                                showToast(`⚠️ ${t("airdropStoppedByUser") || "Airdrop paused"}`);
-                                throw batchErr;
-                            }
-
-                            // Unknown error — retry once, then fail this chunk
-                            if (retries < 2) {
-                                retries++;
-                                await new Promise(r => setTimeout(r, 2000));
-                                continue;
-                            }
-                            for (const e of batch) {
-                                results.push({ address: e.address, amount: e.amount, success: false, error: translateError(errMsg, t) });
-                            }
-                            setSendResults([...results]);
-                            showToast(`❌ ${t("batchChunkFailed") || "Batch chunk failed"} — ${batch.length} ${t("airdropWallets") || "wallets"}`);
-                            break;
-                        }
-                    }
-
-                    // Record results for successfully sent batch
-                    if (hash) {
-                        for (const e of batch) {
-                            results.push({ address: e.address, amount: e.amount, success: true, txHash: hash });
-                        }
-                    }
-                    setSendResults([...results]);
-                    setSendProgress(Math.min(chunk + MAX_BATCH_SIZE, entries.length));
-                }
-            } catch (err: any) {
-                const msg = err?.shortMessage || err?.message || "Batch failed";
-                // Mark all unsent entries as failed
-                const sentAddrs = new Set(results.map(r => r.address.toLowerCase()));
-                for (const e of entries) {
-                    if (!sentAddrs.has(e.address.toLowerCase())) {
-                        results.push({ address: e.address, amount: e.amount, success: false, error: translateError(msg, t) });
-                    }
-                }
-                setSendResults([...results]);
-            }
-        }
-        // ========== PARALLEL MODE (x3/x5/x10/x20) ==========
-        else if (sendMode > 1) {
-            const BS = sendMode as number;
-            for (let b = 0; b < entries.length && !stopped; b += BS) {
-                if (cancelRef.current) { stopped = true; break; }
-                const batch = entries.slice(b, b + BS);
-                setCurrentSendingAddress(`${b + 1}–${Math.min(b + BS, entries.length)}`);
-                setSendProgress(b);
-                const settled = await Promise.allSettled(batch.map(entry => sendWithRetry(entry)));
-                for (const r of settled) {
-                    if (r.status === "fulfilled") {
-                        results.push(r.value);
-                        if (!r.value.success && r.value.error && /rejected|denied/i.test(r.value.error)) stopped = true;
-                    }
-                }
-                setSendResults([...results]); saveStorage("banmao_airdrop_temp", results);
-                try { localStorage.setItem(STORAGE_PROGRESS, JSON.stringify({ entries, results, timestamp: Date.now() })); } catch {}
-                setSendProgress(Math.min(b + BS, entries.length));
-            }
-        }
-        // ========== SEQUENTIAL MODE (x1) ==========
-        else {
-            for (let i = 0; i < entries.length; i++) {
-                if (cancelRef.current) break;
-                const entry = entries[i]; setCurrentSendingAddress(entry.address); setSendProgress(i);
-                const result = await sendWithRetry(entry);
-                results.push(result);
-                if (!result.success && result.error && /rejected|denied/i.test(result.error)) break;
-                setSendResults([...results]); saveStorage("banmao_airdrop_temp", results);
-                try { localStorage.setItem(STORAGE_PROGRESS, JSON.stringify({ entries, results, timestamp: Date.now() })); } catch {}
-            }
-        }
-
-        setSendProgress(entries.length); setIsSending(false); setStep("done"); scrollToPanel();
-        // #2: Clear progress on completion
-        try { localStorage.removeItem(STORAGE_PROGRESS); } catch {}
-        const sc = results.filter(r => r.success).length;
-        const ts = results.filter(r => r.success).reduce((s, r) => s + (parseFloat(r.amount) || 0), 0);
-        const he: HistoryEntry = { id: Date.now().toString(), timestamp: Date.now(), totalRecipients: entries.length, successCount: sc, failCount: results.filter(r => !r.success).length, totalSent: formatNum(ts), amountPerWallet: amountMode === "equal" ? amountPerWallet : "custom", results };
-        const uh = [he, ...history].slice(0, 50); setHistory(uh); saveStorage(STORAGE_HISTORY, uh);
-        localStorage.removeItem("banmao_airdrop_temp");
-        if (sc > 0) {
-            playSuccess();
-            confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 }, colors: ["#f97316", "#a855f7", "#22c55e", "#3b82f6"] });
-            // Save to backend for leaderboard
-            try {
-                // Group results by txHash for accurate per-TX counts
-                const txMap = new Map<string, { count: number; amount: number; failed: number }>();
-                for (const r of results) {
-                    if (r.txHash) {
-                        const existing = txMap.get(r.txHash) || { count: 0, amount: 0, failed: 0 };
-                        if (r.success) {
-                            existing.count++;
-                            existing.amount += parseFloat(r.amount) || 0;
-                        } else {
-                            existing.failed++;
-                        }
-                        txMap.set(r.txHash, existing);
-                    }
-                }
-                const txBreakdown = Array.from(txMap.entries()).map(([hash, data]) => ({
-                    txHash: hash,
-                    recipientCount: data.count + data.failed,
-                    successCount: data.count,
-                    failedCount: data.failed,
-                    totalAmount: String(BigInt(Math.floor(data.amount * 1e18))),
-                }));
-                fetch("/api/airdrop-records", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        txBreakdown,
-                        sender: address,
-                        tokenAddress,
-                        tokenSymbol,
-                        mode: String(sendMode),
-                        chain: "196",
-                    }),
-                }).then(() => {
-                    // #1: Refresh leaderboard & history after airdrop
-                    const oldRank = leaderboardData.findIndex((r: any) => r.address?.toLowerCase() === address?.toLowerCase()) + 1;
-                    fetch("/api/airdrop-records?type=leaderboard&limit=20").then(r => r.json()).then(d => {
-                        if (d.success) {
-                            setLeaderboardData(d.data);
-                            // #8: Rank change notification
-                            const newRank = d.data.findIndex((r: any) => r.address?.toLowerCase() === address?.toLowerCase()) + 1;
-                            if (newRank > 0 && oldRank > 0 && newRank < oldRank) showToast(`\ud83d\ude80 ${t("rankUp") || "Rank up!"} #${oldRank} → #${newRank}`);
-                            else if (newRank === 1 && oldRank !== 1) showToast(`\ud83c\udfc6 ${t("rankFirst") || "You're #1 on the leaderboard!"}`);
-                            else if (newRank > 0 && oldRank === 0) showToast(`\u2b50 ${t("rankJoined") || "You joined the leaderboard at"} #${newRank}!`);
-                        }
-                    }).catch(() => {});
-                    const tp = tokenAddress ? `&token=${tokenAddress}` : "";
-                    fetch(`/api/airdrop-records?type=stats${tp}`).then(r => r.json()).then(d => { if (d.success) setLbStats(d.data); }).catch(() => {});
-                    if (address) fetch(`/api/airdrop-records?type=history&address=${address}&limit=30`).then(r => r.json()).then(d => { if (d.success) setHistoryData(d.data); }).catch(() => {});
-                }).catch(() => {});
-            } catch {}
-        } else playError();
-    };
-
-    const retryFailed = () => {
-        // Filter out blacklisted addresses from retry list — ensures deleted wallets never come back
-        const f = sendResults.filter(r => !r.success && !blacklist.has(r.address.toLowerCase()));
-        if (f.length) {
-            executeAirdrop(f.map(r => ({ address: r.address, amount: r.amount })));
-        } else {
-            showToast(t("retryAllBlacklisted") || "All failed addresses are blacklisted. Nothing to retry.");
-        }
-    };
-    const exportResults = () => { playClick(); downloadFile(generateResultCSV(sendResults), `banmao_airdrop_${Date.now()}.csv`); showToast("CSV exported!"); };
-    const shareResults = () => {
-        playClick();
-        const sc = sendResults.filter(r => r.success).length, fc = sendResults.filter(r => !r.success).length;
-        const ts = sendResults.filter(r => r.success).reduce((s, r) => s + (parseFloat(r.amount) || 0), 0);
-        const txHashes = sendResults.filter(r => r.success && r.txHash).map(r => r.txHash!);
-        const dateStr = new Date().toLocaleString();
-        const modeStr = sendMode === "batch" ? "Batch 1TX" : `x${sendMode}`;
-
-        // Generate canvas image
-        const W = 800, rowH = 32, headerH = 100, footerH = 50;
-        const txRows = Math.min(txHashes.length, 10);
-        const H = headerH + (8 * rowH) + (txRows * rowH) + footerH + 20;
-        const canvas = document.createElement("canvas");
-        canvas.width = W; canvas.height = H;
-        const ctx = canvas.getContext("2d")!;
-
-        // Background gradient
-        const bg = ctx.createLinearGradient(0, 0, W, H);
-        bg.addColorStop(0, "#0f0b2e"); bg.addColorStop(0.5, "#1a1145"); bg.addColorStop(1, "#0d0925");
-        ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-
-        // Border glow
-        ctx.strokeStyle = "rgba(249, 115, 22, 0.3)"; ctx.lineWidth = 2;
-        ctx.roundRect(10, 10, W - 20, H - 20, 16); ctx.stroke();
-
-        // Header
-        ctx.fillStyle = "#f97316"; ctx.font = "bold 28px 'Segoe UI', sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText(`🪂 ${t("receiptTitle") || "Airdrop Receipt"}`, W / 2, 50);
-        ctx.fillStyle = "rgba(255,255,255,0.4)"; ctx.font = "13px 'Segoe UI', sans-serif";
-        ctx.fillText("banmao.fun/defi/airdrop", W / 2, 75);
-
-        // Divider
-        ctx.strokeStyle = "rgba(249, 115, 22, 0.15)"; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(30, 90); ctx.lineTo(W - 30, 90); ctx.stroke();
-
-        // Rows
-        let y = headerH + 10;
-        const drawRow = (label: string, value: string, highlight = false) => {
-            ctx.textAlign = "left"; ctx.fillStyle = "rgba(255,255,255,0.5)";
-            ctx.font = "14px 'Segoe UI', sans-serif"; ctx.fillText(label, 40, y);
-            ctx.textAlign = "right"; ctx.fillStyle = highlight ? "#22c55e" : "rgba(255,255,255,0.9)";
-            ctx.font = `${highlight ? "bold " : ""}14px 'Segoe UI', sans-serif`; ctx.fillText(value, W - 40, y);
-            y += rowH;
+    const sendSymbol = kind === 0 ? tokenSymbol : labels[kind];
+    const sendToken = kind === 0 ? tokenAddress : kind === 1 ? zeroAddress : collection.trim();
+    const sendDecimals = kind === 0 ? tokenDecimals : kind === 1 ? 18 : 0;
+    const recordBatch = (results: SendResult[], total: bigint, txHash: Hash, verified:boolean) => {
+        const successCount = results.filter(r => r.success).length;
+        const entry: HistoryEntry = {
+            id: txHash, verified, token: sendToken, symbol: sendSymbol, timestamp: Date.now(), totalRecipients: results.length, successCount,
+            failCount: results.length - successCount, totalSent: formatUnits(total, sendDecimals),
+            amountPerWallet: kind === 0 && amountMode === "equal" ? amountPerWallet : "custom", results,
         };
-
-        drawRow(t("receiptSender") || "Sender", address || "-");
-        drawRow("Token", `$${tokenSymbol}`);
-        drawRow(t("receiptTotalSent") || "Total Sent", `${formatNum(ts)} $${tokenSymbol}`, true);
-        drawRow(t("receiptRecipients") || "Recipients", `${sc} ${t("airdropWallets") || "wallets"}`);
-        drawRow(t("receiptMode") || "Mode", modeStr);
-        drawRow("Chain", "XLayer (196)");
-        drawRow(t("receiptDate") || "Date", dateStr);
-        drawRow(t("receiptStatus") || "Status", `✅ ${sc} | ❌ ${fc}`);
-
-        // TX Hashes
-        if (txHashes.length > 0) {
-            ctx.strokeStyle = "rgba(249, 115, 22, 0.1)"; ctx.beginPath(); ctx.moveTo(30, y - 8); ctx.lineTo(W - 30, y - 8); ctx.stroke();
-            y += 4;
-            txHashes.slice(0, 10).forEach((tx, i) => {
-                ctx.textAlign = "left"; ctx.fillStyle = "rgba(255,255,255,0.4)";
-                ctx.font = "12px 'Segoe UI', sans-serif"; ctx.fillText(`TX #${i + 1}`, 40, y);
-                ctx.textAlign = "right"; ctx.fillStyle = "#f97316";
-                ctx.font = "12px 'Segoe UI', monospace"; ctx.fillText(`${XLAYER_EXPLORER}/tx/${tx.slice(0, 12)}...${tx.slice(-6)}`, W - 40, y);
-                y += rowH;
-            });
-        }
-
-        // Footer
-        ctx.fillStyle = "rgba(255,255,255,0.2)"; ctx.font = "11px 'Segoe UI', sans-serif";
-        ctx.textAlign = "center"; ctx.fillText("🐱 Powered by Banmao Airdrop Tool — banmao.fun", W / 2, H - 20);
-
-        // Download
-        canvas.toBlob((blob) => {
-            if (!blob) return;
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url; a.download = `banmao_airdrop_${Date.now()}.png`; a.click();
-            URL.revokeObjectURL(url);
-            showToast(t("receiptDownloaded") || "Receipt image downloaded!");
-        }, "image/png");
+        const updated = [entry, ...loadStorage<HistoryEntry[]>(STORAGE_HISTORY, []).filter(h => h.id !== txHash)].slice(0, 50);
+        setHistory(updated);setHistoryPage(0);
+        saveStorage(STORAGE_HISTORY, updated);
+        void refetchBalance();void refetchOKB();
+        if (!successCount) return;
+        playSuccess();
+        if (kind !== 0) return;
+        void fetch("/api/airdrop-records", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                sender: address, tokenAddress, tokenSymbol, chain: "196", mode: verified ? "Quantum" : "Standard",
+                txBreakdown: [{ txHash, recipientCount: results.length, successCount,
+                    failedCount: entry.failCount, totalAmount: total.toString() }],
+            }),
+        }).catch(() => showToast(t("errNetwork")));
     };
-    const resetAirdrop = () => { setStep("input"); setSendResults([]); setSendProgress(0); setCurrentSendingAddress(""); clearSession(); };
-    const cancelSending = () => { cancelRef.current = true; showToast(t("airdropCancelled") || "Stopping after current batch..."); };
 
     // Export/Import config (#12)
     const exportConfig = () => {
@@ -1787,11 +942,12 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
             };
         }
         // Fallback to local history while DB loads
-        const totalDistributed = history.reduce((s, h) => s + parseFloat(h.totalSent.replace(/,/g, "")) || 0, 0);
-        const totalWallets = history.reduce((s, h) => s + h.successCount, 0);
-        const totalSessions = history.length;
+        const assetHistory = history.filter(h => (h.token ?? BANMAO_TOKEN).toLowerCase() === tokenAddress.toLowerCase());
+        const totalDistributed = assetHistory.reduce((s, h) => s + parseFloat(h.totalSent.replace(/,/g, "")) || 0, 0);
+        const totalWallets = assetHistory.reduce((s, h) => s + h.successCount, 0);
+        const totalSessions = assetHistory.length;
         return { totalDistributed, totalWallets, totalSessions };
-    }, [lbStats, history]);
+    }, [lbStats, history, tokenAddress]);
 
     // ========== QR Scanner (#6) ==========
     const startQrScanner = async () => {
@@ -1822,7 +978,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                                     return prev ? `${prev}\n${addr}` : addr;
                                 });
                                 playSuccess();
-                                showToast(`${t("qrDetected") || "Address detected"}: ${shortAddr(addr)}`);
+                                showToast(`${t("qrDetected") || "Address detected"}: ${compact(addr)}`);
                                 // Don't stop scanner - allow continuous scanning
                                 return;
                             }
@@ -1856,7 +1012,8 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                 clearInterval(scheduleTimerRef.current);
                 setScheduleActive(false);
                 setScheduleCountdown("");
-                executeAirdrop();
+                setStep("preview");
+                scrollToPanel();
                 return;
             }
             const h = Math.floor(remaining / 3600000);
@@ -1875,138 +1032,53 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
     };
     // Cleanup on unmount
     useEffect(() => () => {
+        autoScanRef.current = false;
         if (scheduleTimerRef.current) clearInterval(scheduleTimerRef.current);
         stopQrScanner();
     }, []);
 
-    // ========== Multi-token resolve (#9) ==========
-    const resolveCustomToken = async (addressOverride?: string) => {
-        const addr = addressOverride || customTokenInput;
-        if (!addr || !isAddress(addr)) { showToast(t("invalidTokenAddress") || "Invalid token address"); return; }
-        // Check if address matches a preset token — use preset data directly
-        const preset = PRESET_TOKENS.find(p => p.address.toLowerCase() === addr.toLowerCase());
-        if (preset) {
-            setTokenAddress(preset.address);
-            setTokenSymbol(preset.symbol);
-            setTokenDecimals(preset.decimals);
-            setShowTokenSelector(false);
-            setTokenSearchQuery("");
-            setTokenSearchResults([]);
-            playClick();
-            showToast(`${t("tokenLoaded") || "Token loaded"}: ${preset.symbol}`);
-            setTokenLoading(false);
-            return;
-        }
-        setTokenLoading(true);
-        try {
-            const RPC_URL = "https://rpc.xlayer.tech";
-            // Get symbol: symbol() = 0x95d89b41
-            const symRes = await fetch(RPC_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", method: "eth_call", params: [{ to: addr, data: "0x95d89b41" }, "latest"], id: 1 }) });
-            const symData = await symRes.json();
-            let symbol = "UNKNOWN";
-            if (symData.result && symData.result !== "0x") {
-                try { const hex = symData.result.slice(130); symbol = Buffer.from(hex, "hex").toString("utf8").replace(/\0/g, "").trim() || "UNKNOWN"; } catch { /* non-standard */ }
-            }
-            // Get decimals: decimals() = 0x313ce567
-            const decRes = await fetch(RPC_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", method: "eth_call", params: [{ to: addr, data: "0x313ce567" }, "latest"], id: 2 }) });
-            const decData = await decRes.json();
-            const decimals = decData.result ? Number(BigInt(decData.result)) : 18;
-            setTokenAddress(addr);
-            setTokenSymbol(symbol);
-            setTokenDecimals(decimals);
-            setShowTokenSelector(false);
-            setTokenSearchQuery("");
-            setTokenSearchResults([]);
-            // Save to list if not a preset token
-            const isPreset = PRESET_TOKENS.some(p => p.address.toLowerCase() === addr.toLowerCase());
-            if (!isPreset) {
-                const exists = savedTokens.some(t => t.address.toLowerCase() === addr.toLowerCase());
-                if (!exists) saveTokenList([...savedTokens, { address: addr, symbol, decimals }]);
-            }
-            playSuccess();
-            showToast(`${t("tokenLoaded") || "Token loaded"}: ${symbol} (${decimals} decimals)`);
-        } catch {
-            showToast(t("tokenLoadError") || "Failed to load token info");
-        }
-        setTokenLoading(false);
-    };
-    const resetToDefaultToken = () => {
-        setTokenAddress(BANMAO_TOKEN as string);
-        setTokenSymbol("BANMAO");
-        setTokenDecimals(18);
-        setShowTokenSelector(false);
+    const selectToken = (contract: Address, symbol: string, decimals: number, raw = false) => {
+        setTopUp("");
+        setBaseUnitsOnly(raw);
+        setRawCandidate(null);
+        setTokenAddress(contract);
+        setTokenSymbol(symbol);
+        setTokenDecimals(decimals);
+        setTokenError("");
         setCustomTokenInput("");
-        setTokenSearchQuery("");
-        setTokenSearchResults([]);
+        setDraftNeedsToken(false);
+        setShowTokenSelector(false);
         playClick();
     };
 
-    // ========== Token Search ==========
-    const searchTokens = async (query: string) => {
-        if (!query || query.length < 2) { setTokenSearchResults([]); return; }
-        setTokenSearchLoading(true);
+    const resolveCustomToken = async () => {
+        const contract = customTokenInput.trim();
+        if (!isAddress(contract)) { setTokenError(t("invalidTokenAddress")); return; }
+        if (contract.toLowerCase() === BANMAO_TOKEN) return selectToken(BANMAO_TOKEN, "BANMAO", 18);
+        setTokenLoading(true);
+        setRawCandidate(null);
+        setTokenError("");
         try {
-            const res = await fetch(`/api/okx/token-search?search=${encodeURIComponent(query)}&chains=196`);
-            const data = await res.json();
-            if (data.success && data.tokens) {
-                setTokenSearchResults(data.tokens);
-            } else {
-                setTokenSearchResults([]);
+            if (!tokenClient || await tokenClient.getChainId() !== 196) throw Error();
+            const erc20 = { address: contract, abi: erc20Abi, authorizationList: undefined } as const;
+            const [name, decimals] = await Promise.all([
+                tokenClient.readContract({ ...erc20, functionName: "symbol" }).catch(() => ""),
+                tokenClient.readContract({ ...erc20, functionName: "decimals" }).catch(() => null),
+                tokenClient.readContract({ ...erc20, functionName: "balanceOf", args: [address ?? BANMAO_TOKEN] }),
+                tokenClient.readContract({ ...erc20, functionName: "allowance", args: [address ?? BANMAO_TOKEN, distributorConfigured ? distributor : BANMAO_TOKEN] }),
+            ]);
+            const symbol = name.trim() || contract;
+            if (decimals === null) {
+                setRawCandidate(contract);
+                return;
             }
+            selectToken(contract, symbol, decimals);
+            showToast(t("tokenLoaded") + " · " + symbol);
         } catch {
-            setTokenSearchResults([]);
+            setTokenError(t("tokenLoadError"));
+        } finally {
+            setTokenLoading(false);
         }
-        setTokenSearchLoading(false);
-    };
-    const handleTokenSearchInput = (query: string) => {
-        setTokenSearchQuery(query);
-        setCustomTokenInput(query); // sync for resolveCustomToken
-        // Check if it looks like an address — auto-resolve directly
-        if (/^0x[a-fA-F0-9]{40}$/.test(query.trim())) {
-            setTokenSearchResults([]);
-            // Auto-resolve the address
-            const trimmedAddr = query.trim();
-            setCustomTokenInput(trimmedAddr);
-            if (tokenSearchTimerRef.current) clearTimeout(tokenSearchTimerRef.current);
-            tokenSearchTimerRef.current = setTimeout(() => {
-                // Trigger resolve with address param directly (avoids stale state)
-                resolveCustomToken(trimmedAddr);
-            }, 200);
-            return;
-        }
-        // Debounce search for name/symbol
-        if (tokenSearchTimerRef.current) clearTimeout(tokenSearchTimerRef.current);
-        tokenSearchTimerRef.current = setTimeout(() => searchTokens(query), 350);
-    };
-    const selectSearchResult = (tok: {tokenContractAddress: string; tokenSymbol: string; tokenName: string; decimals: string}) => {
-        // Check if it matches a preset token — use preset data if so
-        const preset = PRESET_TOKENS.find(p => p.address.toLowerCase() === tok.tokenContractAddress.toLowerCase());
-        if (preset) {
-            setTokenAddress(preset.address);
-            setTokenSymbol(preset.symbol);
-            setTokenDecimals(preset.decimals);
-            setShowTokenSelector(false);
-            setTokenSearchQuery("");
-            setTokenSearchResults([]);
-            playClick();
-            showToast(`${t("tokenLoaded") || "Token loaded"}: ${preset.symbol}`);
-            return;
-        }
-        const decimals = parseInt(tok.decimals) || 18;
-        setTokenAddress(tok.tokenContractAddress);
-        setTokenSymbol(tok.tokenSymbol);
-        setTokenDecimals(decimals);
-        setShowTokenSelector(false);
-        setTokenSearchQuery("");
-        setTokenSearchResults([]);
-        // Save to list if not a preset token
-        const isPreset = PRESET_TOKENS.some(p => p.address.toLowerCase() === tok.tokenContractAddress.toLowerCase());
-        if (!isPreset) {
-            const exists = savedTokens.some(t => t.address.toLowerCase() === tok.tokenContractAddress.toLowerCase());
-            if (!exists) saveTokenList([...savedTokens, { address: tok.tokenContractAddress, symbol: tok.tokenSymbol, decimals }]);
-        }
-        playSuccess();
-        showToast(`${t("tokenLoaded") || "Token loaded"}: ${tok.tokenSymbol}`);
     };
 
     // ========== Wallet Balances (Multi-Token) ==========
@@ -2031,56 +1103,47 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
         try {
             // Fetch total value first
             const valData = await fetchWithRetry(`/api/okx/wallet-total-value?address=${walletAddress}&chains=196`);
-            if (valData?.success && valData.totalValue) {
+            if (valData?.success && valData.totalValue != null) {
                 setWalletTotalValues(prev => ({ ...prev, [key]: valData.totalValue }));
             }
             // Small delay to respect rate limits
             await new Promise(r => setTimeout(r, 600));
             // Then fetch token balances
             const balData = await fetchWithRetry(`/api/okx/wallet-balances?address=${walletAddress}&chains=196`);
-            if (balData?.success && balData.tokens) {
-                setWalletTokenBalances(prev => ({ ...prev, [key]: balData.tokens }));
-            }
-        } catch {}
-        setWalletBalancesLoading(prev => { const next = new Set(prev); next.delete(key); return next; });
+            if (!balData?.success || !Array.isArray(balData.tokens)) throw new Error("balances");
+            setWalletTokenBalances(prev => ({ ...prev, [key]: balData.tokens }));
+            if (!valData?.success || valData.totalValue == null) throw new Error("total");
+            setBalanceErrors(prev=>{const next=new Set(prev);next.delete(key);return next;});
+        } catch {
+            setBalanceErrors(prev=>new Set(prev).add(key));
+        } finally {
+            setWalletBalancesLoading(prev => { const next = new Set(prev); next.delete(key); return next; });
+        }
     };
     // Batch fetch: sequential (1 wallet at a time) with delay to avoid rate limits
     const fetchBatchWalletData = async (addresses: string[]) => {
         for (let i = 0; i < addresses.length; i++) {
-            const addr = addresses[i];
-            const key = addr.toLowerCase();
-            try {
-                // Fetch total value
-                const valData = await fetchWithRetry(`/api/okx/wallet-total-value?address=${addr}&chains=196`);
-                if (valData?.success && valData.totalValue) {
-                    setWalletTotalValues(prev => ({ ...prev, [key]: valData.totalValue }));
-                }
-                // Small gap between the 2 calls for same wallet
-                await new Promise(r => setTimeout(r, 400));
-                // Fetch token balances
-                const balData = await fetchWithRetry(`/api/okx/wallet-balances?address=${addr}&chains=196`);
-                if (balData?.success && balData.tokens) {
-                    setWalletTokenBalances(prev => ({ ...prev, [key]: balData.tokens }));
-                }
-            } catch {}
+            await fetchWalletAllBalances(addresses[i]);
             // Delay between wallets
             if (i < addresses.length - 1) await new Promise(r => setTimeout(r, 1200));
         }
     };
 
     // ========== Holder Scanning ==========
-    const fetchHotTokens = useCallback(async (chain: string) => {
+    const fetchHotTokens = useCallback(async (chain: string, signal: AbortSignal) => {
         setHotTokensLoading(true);
         setHotTokens([]);
         try {
-            const res = await fetch(`/api/okx/hot-tokens?chainIndex=${chain}`);
+            const res = await fetch(`/api/okx/hot-tokens?chainIndex=${chain}`, { signal });
             const data = await res.json();
+            if (signal.aborted) return;
             if (data.success && data.tokens) {
                 setHotTokens(data.tokens);
             } else {
                 showToast(t("hotTokensEmpty") || "No trending tokens found");
             }
         } catch {
+            if (signal.aborted) return;
             showToast(t("hotTokensEmpty") || "Failed to load tokens");
         }
         setHotTokensLoading(false);
@@ -2089,18 +1152,22 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
     const handleChainChange = (chain: string) => {
         playClick();
         setHolderChain(chain);
+        setHolderTokenInput("");
+        setHotTokens([]);
         setHolderResults([]);
         setSelectedHotToken("");
         setSelectedHolders(new Set());
         setHolderMinBalance("");
     };
 
-    // Auto-load trending tokens when entering holders mode or changing holder chain
+    // Keep holder discovery separate from the send token. No suggestions until the user searches.
+    const searchHolders = scanMode === "holders" && !!holderTokenInput.trim() && !/^0x/i.test(holderTokenInput.trim());
     useEffect(() => {
-        if (scanMode === "holders") {
-            void fetchHotTokens(holderChain);
-        }
-    }, [scanMode, holderChain, fetchHotTokens]);
+        if (!searchHolders) return;
+        const controller = new AbortController();
+        void fetchHotTokens(holderChain, controller.signal);
+        return () => controller.abort();
+    }, [searchHolders, holderChain, fetchHotTokens]);
 
     const scanHolders = async (tokenAddr?: string) => {
         const addr = tokenAddr || selectedHotToken || holderTokenInput;
@@ -2163,7 +1230,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
             const smartRes = await fetch(`/api/scan-all-holders?tokenAddress=${addr}&chainIndex=${holderChain}&findFirstTransfer=true`);
             const smartData = await smartRes.json();
             if (!smartData.success) { showToast(smartData.error || "Failed"); setFullHolderScanning(false); return; }
-            
+
             let latestBlock = smartData.latestBlock;
             let fromBlock = smartData.firstBlock || Math.max(0, latestBlock - 500000);
             const totalRange = latestBlock - fromBlock;
@@ -2174,7 +1241,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
             // Phase 1: Scan Transfer logs + verify balances in real-time
             while (!fullHolderAbortRef.current) {
                 if (fromBlock > latestBlock) {
-                    // Auto-loop: refresh latestBlock and continue  
+                    // Auto-loop: refresh latestBlock and continue
                     showToast(`🔄 ${t("airdropScanCycleComplete") || "Cycle complete"} — ${allAddresses.size} ${t("holdersFound") || "addresses"}`);
                     await new Promise(r => setTimeout(r, 3000));
                     const refreshRes = await fetch(`/api/scan-all-holders?tokenAddress=${addr}&chainIndex=${holderChain}&fromBlock=0&batchSize=1`);
@@ -2253,8 +1320,9 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
     };
 
     const stopFullHolderScan = () => { fullHolderAbortRef.current = true; };
+    const amountRef=useRef<HTMLDivElement>(null);
     const importHolders = () => {
-        const addrs = selectedHolders.size > 0 ? Array.from(selectedHolders) : holderResults.map(h => h.address);
+        const addrs = selectedHolders.size > 0 ? Array.from(selectedHolders) : filteredHolders.map(h => h.address);
         if (!addrs.length) return;
         playClick();
         const existingMap = new Map(scannedWallets.map(w => [w.address.toLowerCase(), w]));
@@ -2264,7 +1332,6 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
             if (!existingMap.has(key) && key !== address?.toLowerCase()) {
                 existingMap.set(key, {
                     address: addr,
-                    shortAddress: shortAddr(addr),
                     balances: { OKB: "0", USDT: "0" },
                     hasBalance: true,
                 });
@@ -2276,7 +1343,12 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
         setScannedWallets(newWallets);
         // Auto-select imported holders
         const newSelected = new Set(selectedWallets);
-        addrs.forEach(a => newSelected.add(a));
+        for (const addr of addrs) {
+            const canonical = existingMap.get(addr.toLowerCase())?.address;
+            if (canonical && canonical.toLowerCase() !== address?.toLowerCase()) newSelected.add(canonical);
+        }
+        setWalletSearch("");
+        setOnlySelected(false);setFilters(defaults);
         setSelectedWallets(newSelected);
         setScanCount(prev => prev + 1);
         showToast(`+${added} ${t("holdersImported") || "holders imported!"}`);
@@ -2336,481 +1408,45 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
         </div>
     ) : null;
 
-    // #2: Resume prompt UI
-    const resumeEl = showResumePrompt && resumeData ? (
-        <div style={{
-            background: "linear-gradient(135deg, rgba(249,115,22,0.15), rgba(168,85,247,0.15))",
-            border: "1px solid rgba(249,115,22,0.3)", borderRadius: 12, padding: "14px 18px",
-            marginBottom: 12, display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap",
-        }}>
-            <span style={{ fontSize: 20 }}>🔄</span>
-            <div style={{ flex: 1, minWidth: 200 }}>
-                <div style={{ fontWeight: 700, color: "#f97316", fontSize: 13 }}>{t("resumeTitle") || "Unfinished Airdrop Detected"}</div>
-                <div style={{ fontSize: 11, color: "#aaa" }}>
-                    {resumeData.results.filter(r => r.success).length}/{resumeData.entries.length} {t("airdropSuccessful")} · {new Date(resumeData.timestamp).toLocaleString()}
-                </div>
-            </div>
-            <button onClick={() => {
-                playClick();
-                const successAddrs = new Set(resumeData.results.filter(r => r.success).map(r => r.address.toLowerCase()));
-                const remaining = resumeData.entries.filter(e => !successAddrs.has(e.address.toLowerCase()));
-                setSendResults(resumeData.results.filter(r => r.success));
-                setShowResumePrompt(false);
-                executeAirdrop(remaining);
-            }} style={{
-                padding: "8px 16px", borderRadius: 8, border: "none", cursor: "pointer",
-                background: "linear-gradient(135deg, #f97316, #a855f7)", color: "#fff", fontWeight: 700, fontSize: 13,
-            }}>{t("resumeAirdrop") || "Resume"} ({resumeData.entries.length - resumeData.results.filter(r => r.success).length})</button>
-            <button onClick={() => { setShowResumePrompt(false); try { localStorage.removeItem(STORAGE_PROGRESS); } catch {} }} style={{
-                padding: "8px 12px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.15)",
-                background: "transparent", color: "#888", cursor: "pointer", fontSize: 12,
-            }}>✕</button>
-        </div>
-    ) : null;
-
-    // Progress Stepper
-    const stepperSteps: { key: AirdropStep; icon: string; label: string }[] = [
-        { key: "input", icon: "parachute", label: t("stepSetup") || "Setup" },
-        { key: "preview", icon: "chart", label: t("stepPreview") || "Preview" },
-        { key: "sending", icon: "rocket", label: t("stepSending") || "Sending" },
-        { key: "done", icon: "check", label: t("stepDone") || "Done" },
-    ];
-    const stepOrder = ["input", "preview", "sending", "done"];
-    const currentIdx = stepOrder.indexOf(step);
-    const stepperEl = (
-        <div className="airdrop-stepper">
-            {stepperSteps.map((s, i) => (
-                <div key={s.key} className={`airdrop-step ${i === currentIdx ? "active" : ""} ${i < currentIdx ? "completed" : ""}`}>
-                    <div className="airdrop-step-circle">
-                        {i < currentIdx ? <AIcon name="check" size={12} /> : <AIcon name={s.icon as any} size={12} />}
-                    </div>
-                    <span className="airdrop-step-label">{s.label}</span>
-                    {i < stepperSteps.length - 1 && <div className="airdrop-step-line" />}
-                </div>
-            ))}
-        </div>
-    );
+    const needle=walletSearch.trim().toLowerCase();
+    const prior=new Set(history.filter(h=>h.token?.toLowerCase()===tokenAddress.toLowerCase()).flatMap(h=>h.results?.filter(r=>r.success).map(r=>r.address.toLowerCase())??[]));
+    const visibleWallets=scannedWallets.filter(w=>(!onlySelected||selectedWallets.has(w.address))&&w.address.toLowerCase().includes(needle)&&match(w,filters,prior,balanceErrors.has(w.address.toLowerCase())?undefined:walletTotalValues[w.address.toLowerCase()],scanHead,tokenAddress));
+    const hiddenSelected=selectedWallets.size-visibleWallets.filter(w=>selectedWallets.has(w.address)).length;
+    const stepLabels=["stepSetup","stepPreview","stepSending","stepDone"].map(k=>t(k));
+    const estimate=<Estimate kind={kind} token={sendToken} symbol={sendSymbol} decimals={sendDecimals}
+        quantum={quantum} topUp={topUp} raw={rawRows} entries={recipientEntries} lang={lang}/>;
+    const newAirdrop=()=>{
+        if(autoScanActive)stopAutoScan();
+        setAddressInput("");setParsedAddresses([]);setAmountPerWallet("");setAmountMode("equal");setCustomAmounts(new Map());
+        setSelectedWallets(new Set());setCurrentCsvFile(null);setRawRows("");setTopUp("");setCollection("");
+        assetDrafts.current.clear();setUseSegment(false);setSegmentPage(0);setActiveTab("manual");
+        setShowHistory(false);setMobileWorkspace("send");setStep("input");scrollToPanel();
+    };
 
     // ---- PREVIEW ----
     if (step === "preview") {
-        return (
-            <div className="airdrop-panel" ref={panelRef}>
-                {toastEl}
-                {stepperEl}
-                <div className="airdrop-preview-header">
-                    <button className="airdrop-back-btn" onClick={() => { playClick(); setStep("input"); }}>
-                        <AIcon name="arrowLeft" size={14} /> {t("airdropBack")}
-                    </button>
-                    <h3 className="airdrop-panel-title"><AIcon name="chart" size={18} /> {t("airdropPreview")}</h3>
-                </div>
-                {/* Compact 2x2 summary grid */}
-                <div className="airdrop-preview-grid">
-                    <div className="airdrop-preview-stat"><span className="airdrop-preview-label"><AIcon name="users" size={13} /> {t("airdropRecipients")}</span><span className="airdrop-preview-value">{recipients.length}</span></div>
-                    <div className="airdrop-preview-stat"><span className="airdrop-preview-label"><AIcon name="coins" size={13} /> {t("airdropAmountEach")}</span><span className="airdrop-preview-value">{amountMode === "custom" ? "Custom" : formatNum(amountNum)}{tokenPrice > 0 && amountMode !== "custom" && <span className="usd-hint"> ~${(amountNum * tokenPrice).toFixed(4)}</span>}</span></div>
-                    <div className="airdrop-preview-stat highlight"><span className="airdrop-preview-label"><AIcon name="chart" size={13} /> {t("airdropTotalCost")}</span><span className="airdrop-preview-value">{formatNum(totalAmount)} ${tokenSymbol}{tokenPrice > 0 && <span className="usd-hint"> ~${(totalAmount * tokenPrice).toFixed(2)}</span>}</span></div>
-                    <div className={`airdrop-preview-stat ${hasEnough ? "success" : "error"}`}><span className="airdrop-preview-label"><AIcon name="wallet" size={13} /> {t("airdropYourBalance")}</span><span className="airdrop-preview-value">{formatNum(balanceNum)} ${tokenSymbol}{tokenPrice > 0 && <span className="usd-hint"> ~${(balanceNum * tokenPrice).toFixed(2)}</span>}</span></div>
-                </div>
-                {/* Inline gas + warnings */}
-                <div className="airdrop-preview-meta">
-                    {!hasEnough && <span className="preview-warn"><AIcon name="warning" size={12} /> {t("airdropInsufficientBalance")}</span>}
-                    {estimatedGas && <span className="preview-gas"><AIcon name="fuel" size={12} /> {t("airdropGasEstimate") || "Gas"}: <strong>{estimatedGas}</strong></span>}
-                    {okbNum > 0 && <span className="preview-gas"><AIcon name="wallet" size={12} /> OKB: <strong>{okbNum.toFixed(6).replace(/0+$/, '').replace(/\.$/, '')}</strong>{(() => { const gasNeeded = sendMode === "batch" ? (GAS_BATCH_BASE + recipients.length * GAS_PER_BATCH_RECIPIENT) * GAS_PRICE_GWEI / 1e9 : recipients.length * GAS_PER_TRANSFER * GAS_PRICE_GWEI / 1e9; return okbNum < gasNeeded ? <span className="text-red"> ⚠ {t("errInsufficientGas")}</span> : null; })()}</span>}
-                </div>
-                {/* Compact recipient list with search + delete */}
-                <div className="airdrop-preview-recipients">
-                    <div className="preview-recipients-header">
-                        <span><AIcon name="users" size={13} /> {t("airdropRecipientList")} ({recipients.length})</span>
-                    </div>
-                    <div style={{ padding: "6px 10px 2px" }}>
-                        <input
-                            type="text"
-                            value={recipientSearch}
-                            onChange={e => setRecipientSearch(e.target.value)}
-                            placeholder={`🔍 ${t("searchWallet") || "Search wallet..."}`}
-                            style={{
-                                width: "100%", padding: "8px 12px", background: "rgba(255,255,255,0.06)",
-                                border: "1px solid rgba(255,255,255,0.12)", borderRadius: 8,
-                                color: "#fff", fontSize: 13, outline: "none", fontFamily: "monospace",
-                                boxSizing: "border-box",
-                            }}
-                        />
-                    </div>
-                    <div className="preview-recipients-body">
-                        {(() => {
-                            const q = recipientSearch.toLowerCase().trim();
-                            const filtered = q
-                                ? recipientEntries.filter(e => e.address.toLowerCase().includes(q))
-                                : recipientEntries;
-                            return (
-                                <>
-                                    {filtered.map((e, i) => (
-                                        <div key={e.address} className="preview-recipient-row" style={{ display: "flex", alignItems: "center" }}>
-                                            <span className="pr-idx">#{q ? recipientEntries.indexOf(e) + 1 : i + 1}</span>
-                                            <span className="pr-addr" style={{ flex: 1 }}>{e.address}</span>
-                                            <span className="pr-amt">{formatNum(parseFloat(e.amount) || 0)}</span>
-                                            <button
-                                                onClick={() => { playClick(); removeRecipient(e.address); }}
-                                                title={t("delete") || "Delete"}
-                                                style={{
-                                                    background: "transparent", border: "none", cursor: "pointer",
-                                                    color: "#ff4444", fontSize: 16, padding: "2px 6px", marginLeft: 4,
-                                                    opacity: 0.6, transition: "opacity 0.2s",
-                                                }}
-                                                onMouseEnter={e => (e.currentTarget.style.opacity = "1")}
-                                                onMouseLeave={e => (e.currentTarget.style.opacity = "0.6")}
-                                            >🗑️</button>
-                                        </div>
-                                    ))}
-                                    {q && filtered.length === 0 && <div style={{ padding: "10px", textAlign: "center", color: "#666", fontSize: 12 }}>{t("noResults")}</div>}
-                                    {q && <div style={{ padding: "4px 10px", textAlign: "center", color: "#888", fontSize: 11 }}>{filtered.length} / {recipientEntries.length} {t("flagModalAddresses")}</div>}
-                                </>
-                            );
-                        })()}
-                    </div>
-                </div>
-                <div className="airdrop-speed-mode">
-                    <span className="airdrop-speed-label"><AIcon name="bolt" size={14} /> {t("airdropSpeedMode") || "Mode"}</span>
-                    <div className="airdrop-speed-options">
-                        <button className={`airdrop-speed-btn batch-btn ${sendMode === "batch" ? "active" : ""}`} onClick={() => { playClick(); setSendMode("batch"); }} title={t("batchModeDesc") || "Smart contract batch transfer"}>
-                            <AIcon name="rocket" size={13} /> {t("batchMode") || "Batch 1TX"}
-                        </button>
-                        {([3, 5, 10, 20] as const).map(n => (
-                            <button key={n} className={`airdrop-speed-btn parallel-btn ${sendMode === n ? "active" : ""}`} onClick={() => { playClick(); setSendMode(n); }} title={`${t("parallelModeDesc") || "Send"} ${n} ${t("parallelModeDescEnd") || "transactions simultaneously"}`}>
-                                <AIcon name="rocket" size={13} /> x{n}
-                            </button>
-                        ))}
-                        <button className={`airdrop-speed-btn sequential-btn ${sendMode === 1 ? "active" : ""}`} onClick={() => { playClick(); setSendMode(1); }} title={t("sequentialModeDesc") || "Send one transaction at a time"}>
-                            <AIcon name="refresh" size={13} /> {t("airdropSequentialMode") || "x1"}
-                        </button>
-                    </div>
-                </div>
-                {/* Batch Size Selector (only for batch mode) */}
-                {sendMode === "batch" && (
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 0", marginTop: -4 }}>
-                        <span style={{ fontSize: 12, color: "#888" }}>📦 {t("batchSize") || "Batch size"}:</span>
-                        <div style={{ display: "flex", gap: 4 }}>
-                            {BATCH_SIZE_OPTIONS.map(n => (
-                                <button
-                                    key={n}
-                                    onClick={() => { playClick(); setBatchSizeConfig(n); try { const cfg = JSON.parse(localStorage.getItem(STORAGE_CONFIG) || "{}"); cfg.batchSize = n; localStorage.setItem(STORAGE_CONFIG, JSON.stringify(cfg)); } catch {} }}
-                                    style={{
-                                        padding: "4px 10px", borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: "pointer",
-                                        background: batchSizeConfig === n ? "linear-gradient(135deg, #f97316, #a855f7)" : "rgba(255,255,255,0.06)",
-                                        border: batchSizeConfig === n ? "none" : "1px solid rgba(255,255,255,0.1)",
-                                        color: batchSizeConfig === n ? "#fff" : "#888",
-                                    }}
-                                >{n}</button>
-                            ))}
-                        </div>
-                        <span style={{ fontSize: 11, color: "#555" }}>({Math.ceil(recipients.length / batchSizeConfig)} TX{recipients.length > batchSizeConfig ? 's' : ''})</span>
-                    </div>
-                )}
-                {/* Mode description card */}
-                <div className={`airdrop-mode-info-card ${sendMode === "batch" ? "mode-batch" : sendMode === 1 ? "mode-sequential" : "mode-parallel"}`}>
-                    <div className="mode-info-header">
-                        <span className="mode-info-icon">{sendMode === "batch" ? "⚡" : sendMode === 1 ? "🔄" : "🚀"}</span>
-                        <span className="mode-info-title">{sendMode === "batch" ? (t("batchModeTitle") || "Smart Contract Batch") : sendMode === 1 ? (t("sequentialModeTitle") || "Sequential (1 by 1)") : (t("parallelModeTitle") || `Parallel x${sendMode}`)}</span>
-                        <span className={`mode-info-badge ${sendMode === "batch" ? "badge-batch" : sendMode === 1 ? "badge-sequential" : "badge-parallel"}`}>{sendMode === "batch" ? (t("modeBadgeFastest") || "Fastest") : sendMode === 1 ? (t("modeBadgeSafest") || "Safest") : (t("modeBadgeBalanced") || "Balanced")}</span>
-                    </div>
-                    <p className="mode-info-desc">
-                        {sendMode === "batch"
-                            ? (t("batchModeNote") || "All recipients in 1 transaction via smart contract. Requires 2 wallet confirmations: Approve + Send. Max 200 per batch.")
-                            : sendMode === 1
-                            ? (t("sequentialModeNote") || "Sends 1 transaction at a time. Slowest but most reliable — ideal for unstable networks or small lists.")
-                            : (t("parallelModeNote") || `Sends ${sendMode} transactions simultaneously. Faster than sequential, requires ${sendMode} wallet confirmations at once.`)}
-                    </p>
-                    {/* Batch mode: Contract info + Approval status */}
-                    {sendMode === "batch" && (
-                        <div className="batch-contract-info">
-                            <div className="batch-contract-row">
-                                <span className="batch-contract-label"><AIcon name="link" size={11} /> {t("batchContract") || "Contract"}</span>
-                                <a className="batch-contract-addr" href={`${XLAYER_EXPLORER}/address/${AIRDROP_CONTRACT}`} target="_blank" rel="noopener noreferrer">
-                                    {AIRDROP_CONTRACT.slice(0, 6)}...{AIRDROP_CONTRACT.slice(-4)} <AIcon name="link" size={10} />
-                                </a>
-                            </div>
-                            <div className="batch-contract-row">
-                                <span className="batch-contract-label"><AIcon name="check" size={11} /> {t("batchAllowance") || "Allowance"}</span>
-                                {(() => {
-                                    const allowanceBig = BigInt(currentAllowance?.toString() || "0");
-                                    const neededWei = totalAmount > 0 ? parseUnits(totalAmount.toFixed(tokenDecimals > 6 ? 6 : tokenDecimals), tokenDecimals) : BigInt(0);
-                                    const isApproved = allowanceBig >= neededWei && neededWei > BigInt(0);
-                                    return isApproved
-                                        ? <span className="batch-status approved"><AIcon name="check" size={11} /> {t("batchApproved") || "Approved"} ✓</span>
-                                        : <span className="batch-status not-approved"><AIcon name="warning" size={11} /> {t("batchNotApproved") || "Not approved"}</span>;
-                                })()}
-                            </div>
-                        </div>
-                    )}
-                    <div className="mode-info-stats">
-                        <span className="mode-stat"><AIcon name="bolt" size={11} /> {t("modeTxCount") || "TX"}: {sendMode === "batch" ? Math.ceil(recipients.length / MAX_BATCH_SIZE) || 1 : sendMode === 1 ? recipients.length : Math.ceil(recipients.length / (sendMode as number))}</span>
-                        <span className="mode-stat"><AIcon name="wallet" size={11} /> {t("modeConfirms") || "Confirms"}: {sendMode === "batch" ? 2 : sendMode === 1 ? recipients.length : Math.ceil(recipients.length / (sendMode as number))}</span>
-                    </div>
-                </div>
-                {/* Batch mode: 2-step approve + send */}
-                {sendMode === "batch" ? (
-                    <div className="batch-steps-container">
-                        {(() => {
-                            const allowanceBig = BigInt(currentAllowance?.toString() || "0");
-                            const neededWei = totalAmount > 0 ? parseUnits(totalAmount.toFixed(tokenDecimals > 6 ? 6 : tokenDecimals), tokenDecimals) : BigInt(0);
-                            const isApproved = allowanceBig >= neededWei && neededWei > BigInt(0);
-                            return (
-                                <>
-                                    {/* Step 1: Approve */}
-                                    <button
-                                        className={`batch-step-btn ${isApproved ? "completed" : "active"}`}
-                                        disabled={isApproved || !hasEnough || !recipients.length || batchStep === "approving"}
-                                        onClick={async () => {
-                                            playClick();
-                                            setBatchStep("approving");
-                                            try {
-                                                const txHash = await writeContractAsync({
-                                                    address: tokenAddress as `0x${string}`,
-                                                    abi: ERC20_ABI,
-                                                    functionName: "approve",
-                                                    args: [AIRDROP_CONTRACT, BigInt("0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff")],
-                                                    gas: BigInt(60000) // Force Metamask popup
-                                                } as any);
-                                                // Wait for TX to be mined before refreshing allowance
-                                                if (publicClient && txHash) {
-                                                    await publicClient.waitForTransactionReceipt({ hash: txHash as `0x${string}` });
-                                                }
-                                                await refetchAllowance();
-                                                playSuccess();
-                                                setBatchStep("approved");
-                                                showToast(t("batchApproveSuccess") || "Approved! Now click Send.");
-                                            } catch (err: any) {
-                                                setBatchStep("idle");
-                                                playError();
-                                                showToast(translateError(err?.shortMessage || err?.message || "Failed", t));
-                                            }
-                                        }}
-                                        onMouseEnter={() => playHover()}
-                                    >
-                                        <span className="batch-step-number">{isApproved ? "✓" : "1"}</span>
-                                        {batchStep === "approving" ? <><span className="airdrop-spinner" /> {t("batchApproving") || "Approving..."}</> : isApproved ? <>{t("batchApproved") || "Approved"}</> : <><AIcon name="check" size={14} /> {t("batchApproveBtn") || "Approve Contract"}</>}
-                                    </button>
-                                    {!isApproved && <p className="approve-unlimited-hint">💡 {t("approveUnlimitedHint") || "Tip: Select 'Unlimited' in your wallet popup to approve once for all future airdrops."}</p>}
-                                    {/* Step 2: Send */}
-                                    <button
-                                        className={`batch-step-btn send-btn ${isApproved ? "active" : ""}`}
-                                        disabled={!isApproved || !hasEnough || !recipients.length}
-                                        onClick={() => { playClick(); executeAirdrop(); }}
-                                        onMouseEnter={() => playHover()}
-                                    >
-                                        <span className="batch-step-number">{isApproved ? "2" : "2"}</span>
-                                        <AIcon name="rocket" size={14} /> {t("batchSendBtn") || "Send Airdrop"} ({recipients.length} {t("airdropWallets")})
-                                    </button>
-                                </>
-                            );
-                        })()}
-                    </div>
-                ) : (
-                    <button className="airdrop-execute-btn" disabled={!hasEnough || !recipients.length} onClick={() => executeAirdrop()} onMouseEnter={() => playHover()}>
-                        <AIcon name="rocket" size={16} /> {t("airdropExecute")} ({recipients.length} {t("airdropWallets")})
-                    </button>
-                )}
-            </div>
-        );
-    }
-
-    // ---- SENDING ----
-    if (step === "sending") {
-        const pct = sendTotal > 0 ? Math.round((sendProgress / sendTotal) * 100) : 0;
-        const sc = sendResults.filter(r => r.success).length, fc = sendResults.filter(r => !r.success).length;
-        const elapsed = (Date.now() - sendStartTimeRef.current) / 1000;
-        const speed = elapsed > 0 && sendProgress > 0 ? (sendProgress / elapsed).toFixed(1) : "—";
-        const etaSeconds = sendProgress > 0 ? Math.round(((sendTotal - sendProgress) / (sendProgress / elapsed))) : 0;
-        const etaMin = Math.floor(etaSeconds / 60);
-        const etaSec = etaSeconds % 60;
-        const etaStr = sendProgress > 0 ? (etaMin > 0 ? `${etaMin}m ${etaSec}s` : `${etaSec}s`) : "—";
-        return (
-            <div className="airdrop-panel" ref={panelRef}>
-                {toastEl}
-                {stepperEl}
-                <div className="airdrop-panel-header"><h3 className="airdrop-panel-title"><AIcon name="rocket" size={20} className="title-icon spin" /> {t("airdropSending")}</h3></div>
-                {/* Progress bar (#3) */}
-                <div className="airdrop-progress-bar-container">
-                    <div className="airdrop-progress-bar" style={{ width: `${pct}%` }} />
-                    <span className="airdrop-progress-text">{pct}% · {sendProgress}/{sendTotal} · {speed} TX/s · ⏱ {etaStr}</span>
-                </div>
-                <div className="airdrop-sending-status">
-                    <div className="airdrop-progress-ring">
-                        <svg viewBox="0 0 120 120">
-                            <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="8" />
-                            <circle cx="60" cy="60" r="50" fill="none" stroke="url(#aGrad)" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${pct * 3.14} ${(100 - pct) * 3.14}`} transform="rotate(-90 60 60)" style={{ transition: "stroke-dasharray 0.5s ease" }} />
-                            <defs><linearGradient id="aGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#f97316" /><stop offset="100%" stopColor="#a855f7" /></linearGradient></defs>
-                            <text x="60" y="55" textAnchor="middle" fill="#fff" fontSize="20" fontWeight="700">{sendProgress}/{sendTotal}</text>
-                            <text x="60" y="75" textAnchor="middle" fill="rgba(255,255,255,0.5)" fontSize="11">{pct}%</text>
-                        </svg>
-                    </div>
-                    <div className="airdrop-sending-info">
-                        <div className="airdrop-sending-label">{isSending ? t("airdropProcessing") : t("airdropComplete")}</div>
-                        {currentSendingAddress && isSending && <div className="airdrop-sending-current">{currentSendingAddress}</div>}
-                        <div className="airdrop-sending-counts"><span className="airdrop-count-success"><AIcon name="check" size={12} /> {sc}</span>{fc > 0 && <span className="airdrop-count-fail"><AIcon name="xCircle" size={12} /> {fc}</span>}</div>
-                        {isSending && sendProgress > 0 && <div style={{ fontSize: 11, color: "#aaa", marginTop: 4 }}>⏱ ETA: {etaStr}</div>}
-                    </div>
-                </div>
-                {/* Cancel button (#5) */}
-                {isSending && sendMode !== "batch" && (
-                    <button className="airdrop-cancel-btn" onClick={cancelSending}><AIcon name="xCircle" size={14} /> {t("airdropStop") || "Stop"}</button>
-                )}
-                
-                {/* Massive Airdrop Advisory */}
-                {sendTotal > 100 && (
-                    <div style={{ margin: "16px 0", padding: "16px", background: "rgba(34, 197, 94, 0.08)", border: "1px solid rgba(34, 197, 94, 0.3)", borderRadius: "12px", textAlign: "left" }}>
-                        <div style={{ display: "flex", alignItems: "flex-start", gap: "12px" }}>
-                            <div style={{ color: "#22c55e", flexShrink: 0, marginTop: "2px" }}><AIcon name="info" size={24} /></div>
-                            <div>
-                                <strong style={{ display: "block", marginBottom: "6px", fontSize: "15px", color: "#4ade80" }}>{t("airdropMassiveNoticeTitle") || "Massive Airdrop Advisory"}</strong>
-                                <div style={{ color: "#86efac", fontSize: "13px", lineHeight: "1.6" }}>{t("airdropMassiveNotice") || "If you are airdropping to a large number of addresses, please pay attention to the gas fee for each transaction. During network congestion, gas fees can spike—consider pausing and retrying the failed wallets later when gas is cheaper. Also, if the wallet popup doesn't appear, please manually open your wallet extension to sign the transaction while the process is running."}</div>
-                            </div>
-                        </div>
-                    </div>
-                )}
-                <div className="airdrop-results-list">
-                    {sendResults.slice(-10).reverse().map((r, i) => (
-                        <div key={i} className={`airdrop-result-row ${r.success ? "success" : "error"}`}>
-                            <span className="airdrop-result-icon">{r.success ? <AIcon name="check" size={14} /> : <AIcon name="xCircle" size={14} />}</span>
-                            <span className="airdrop-result-full-addr">{r.address}</span>
-                            {r.success && r.txHash && <a href={`${XLAYER_EXPLORER}/tx/${r.txHash}`} target="_blank" rel="noopener noreferrer" className="airdrop-result-link"><AIcon name="link" size={12} /></a>}
-                            {!r.success && <span className="airdrop-result-error">{r.error?.slice(0, 30)}</span>}
-                        </div>
-                    ))}
-                </div>
-            </div>
-        );
-    }
-
-    // ---- DONE ----
-    if (step === "done") {
-        const sc = sendResults.filter(r => r.success).length, fc = sendResults.filter(r => !r.success).length;
-        const ts = sendResults.filter(r => r.success).reduce((s, r) => s + (parseFloat(r.amount) || 0), 0);
-        return (
-            <div className={`airdrop-panel ${sc > 0 ? "airdrop-confetti" : ""}`}>
-                {toastEl}
-                {stepperEl}
-                <div className="airdrop-panel-header"><h3 className="airdrop-panel-title">{sc > 0 ? <AIcon name="check" size={20} className="title-icon text-green" /> : <AIcon name="xCircle" size={20} className="title-icon text-red" />} {t("airdropResults")}</h3></div>
-                <div className="airdrop-done-summary">
-                    <div className="airdrop-done-icon">{sc > 0 ? <AIcon name="check" size={48} className="text-green" /> : <AIcon name="xCircle" size={48} className="text-red" />}</div>
-                    <h4 className="airdrop-done-title">{sc > 0 ? t("airdropSuccess") : t("airdropFailed")}</h4>
-                    <div className="airdrop-done-stats">
-                        <div className="airdrop-done-stat"><span className="airdrop-done-stat-label"><AIcon name="check" size={13} /> {t("airdropSuccessful")}</span><span className="airdrop-done-stat-value success">{sc}</span></div>
-                        {fc > 0 && <div className="airdrop-done-stat"><span className="airdrop-done-stat-label"><AIcon name="xCircle" size={13} /> {t("airdropFailedCount")}</span><span className="airdrop-done-stat-value error">{fc}</span></div>}
-                        <div className="airdrop-done-stat"><span className="airdrop-done-stat-label"><AIcon name="coins" size={13} /> {t("airdropTotalSent")}</span><span className="airdrop-done-stat-value">{formatNum(ts)}</span></div>
-                    </div>
-                </div>
-                <div style={{ padding: "6px 12px 2px" }}>
-                    <input
-                        type="text"
-                        value={recipientSearch}
-                        onChange={e => setRecipientSearch(e.target.value)}
-                        placeholder={`🔍 ${t("searchWallet")}`}
-                        style={{
-                            width: "100%", padding: "8px 12px", background: "rgba(255,255,255,0.06)",
-                            border: "1px solid rgba(255,255,255,0.12)", borderRadius: 8,
-                            color: "#fff", fontSize: 13, outline: "none", fontFamily: "monospace",
-                            boxSizing: "border-box" as const,
-                        }}
-                    />
-                </div>
-                {/* Filter tabs */}
-                <div style={{ display: "flex", gap: 6, padding: "4px 12px" }}>
-                    {(["all", "success", "failed"] as const).map(f => (
-                        <button
-                            key={f}
-                            onClick={() => { playClick(); setResultFilter(f); }}
-                            style={{
-                                padding: "5px 14px", borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: "pointer",
-                                background: resultFilter === f ? (f === "success" ? "#166534" : f === "failed" ? "#7f1d1d" : "rgba(255,255,255,0.1)") : "rgba(255,255,255,0.04)",
-                                border: resultFilter === f ? "none" : "1px solid rgba(255,255,255,0.08)",
-                                color: resultFilter === f ? "#fff" : "#888",
-                            }}
-                        >
-                            {f === "all" ? `${t("all") || "All"} (${sendResults.length})` : f === "success" ? `✅ ${t("airdropSuccessful")} (${sc})` : `❌ ${t("airdropFailedCount")} (${fc})`}
-                        </button>
-                    ))}
-                </div>
-                <div className="airdrop-results-list full">
-                    {(() => {
-                        const q = recipientSearch.toLowerCase().trim();
-                        const byTab = resultFilter === "all" ? sendResults : resultFilter === "success" ? sendResults.filter(r => r.success) : sendResults.filter(r => !r.success);
-                        const filtered = q ? byTab.filter(r => r.address.toLowerCase().includes(q)) : byTab;
-                        return (
-                            <>
-                                {filtered.map((r, i) => (
-                                    <div key={i} className={`airdrop-result-card ${r.success ? "success" : "error"}`}>
-                                        <div className="airdrop-result-card-top">
-                                            <span className="airdrop-result-icon">{r.success ? <AIcon name="check" size={14} /> : <AIcon name="xCircle" size={14} />}</span>
-                                            <span className="airdrop-result-full-addr">{r.address}</span>
-                                            <button className="airdrop-wallet-action-btn" title={t("airdropCopyAddress")} onClick={() => { copyText(r.address); showToast(t("airdropAddressCopied")); }}><AIcon name="copy" size={11} /></button>
-                                        </div>
-                                        <div className="airdrop-result-card-bottom">
-                                            <span className="airdrop-result-amount">{r.amount} ${tokenSymbol}</span>
-                                            {r.success && r.txHash && (
-                                                <div className="airdrop-result-tx-group">
-                                                    <a href={`${XLAYER_EXPLORER}/tx/${r.txHash}`} target="_blank" rel="noopener noreferrer" className="airdrop-result-tx-link"><AIcon name="link" size={11} /> TX</a>
-                                                    <button className="airdrop-wallet-action-btn" title={t("airdropCopyTxHash")} onClick={() => { copyText(r.txHash!); showToast(t("airdropTxCopied")); }}><AIcon name="copy" size={11} /></button>
-                                                </div>
-                                            )}
-                                            {!r.success && <span className="airdrop-result-error">{r.error?.slice(0, 50)}</span>}
-                                        </div>
-                                    </div>
-                                ))}
-                                {q && filtered.length === 0 && <div style={{ padding: "14px", textAlign: "center", color: "#666", fontSize: 12 }}>{t("noResults")}</div>}
-                                {q && <div style={{ padding: "4px 10px", textAlign: "center", color: "#888", fontSize: 11 }}>{filtered.length} / {sendResults.length}</div>}
-                            </>
-                        );
-                    })()}
-                </div>
-                <div className="airdrop-action-buttons">
-                    {fc > 0 && <button className="airdrop-action-btn retry" onClick={retryFailed} onMouseEnter={() => playHover()}><AIcon name="refresh" size={13} /> {t("airdropRetryFailed") || "Retry"} ({fc})</button>}
-                    <button className="airdrop-action-btn export" onClick={exportResults} onMouseEnter={() => playHover()}><AIcon name="download" size={13} /> {t("airdropExportCsv") || "Export"}</button>
-                    <button className="airdrop-action-btn share" onClick={shareResults} onMouseEnter={() => playHover()}><AIcon name="share" size={13} /> {t("airdropShareResults") || "Share"}</button>
-                </div>
-                {/* #4: Airdrop Receipt */}
-                {sc > 0 && (
-                    <div className="airdrop-receipt">
-                        <div className="airdrop-receipt-header">🪂 {t("receiptTitle") || "Airdrop Receipt"}</div>
-                        <div className="airdrop-receipt-body">
-                            <div className="airdrop-receipt-row"><span>{t("receiptSender") || "Sender"}</span><span>{address ? `${address.slice(0, 6)}...${address.slice(-4)}` : "-"}</span></div>
-                            <div className="airdrop-receipt-row"><span>Token</span><span>${tokenSymbol}</span></div>
-                            <div className="airdrop-receipt-row"><span>{t("receiptTotalSent") || "Total Sent"}</span><span className="receipt-highlight">{formatNum(ts)} ${tokenSymbol}</span></div>
-                            <div className="airdrop-receipt-row"><span>{t("receiptRecipients") || "Recipients"}</span><span>{sc} {t("airdropWallets") || "wallets"}</span></div>
-                            <div className="airdrop-receipt-row"><span>{t("receiptMode") || "Mode"}</span><span>{sendMode === "batch" ? "Batch 1TX" : `x${sendMode}`}</span></div>
-                            <div className="airdrop-receipt-row"><span>Chain</span><span>XLayer (196)</span></div>
-                            <div className="airdrop-receipt-row"><span>{t("receiptDate") || "Date"}</span><span>{new Date().toLocaleString()}</span></div>
-                            {sendResults.filter(r => r.success && r.txHash).slice(0, 5).map((r, i) => (
-                                <div key={i} className="airdrop-receipt-row"><span>TX #{i + 1}</span><a href={`${XLAYER_EXPLORER}/tx/${r.txHash}`} target="_blank" rel="noopener noreferrer" className="receipt-tx-link">{r.txHash!.slice(0, 10)}...{r.txHash!.slice(-6)}</a></div>
-                            ))}
-                        </div>
-                        <button className="airdrop-receipt-copy" onClick={() => {
-                            const txList = sendResults.filter(r => r.success && r.txHash).map(r => r.txHash).join('\n');
-                            const receipt = `🪂 ${t("receiptTitle") || "Airdrop Receipt"}\n━━━━━━━━━━━━━━━━\n${t("receiptSender") || "Sender"}: ${address}\nToken: $${tokenSymbol}\n${t("receiptTotalSent") || "Total"}: ${formatNum(ts)} $${tokenSymbol}\n${t("receiptRecipients") || "Recipients"}: ${sc} ${t("airdropWallets") || "wallets"}\n${t("receiptMode") || "Mode"}: ${sendMode === "batch" ? "Batch 1TX" : `x${sendMode}`}\nChain: XLayer\n${t("receiptDate") || "Date"}: ${new Date().toLocaleString()}\n\nTransactions:\n${txList}\n━━━━━━━━━━━━━━━━\n🐱 banmao.fun/defi/airdrop`;
-                            copyText(receipt); showToast(t("airdropCopiedClipboard")); playClick();
-                        }}><AIcon name="copy" size={12} /> {t("receiptCopy") || "Copy Receipt"}</button>
-                    </div>
-                )}
-                <button className="airdrop-execute-btn" onClick={resetAirdrop} onMouseEnter={() => playHover()}><AIcon name="refresh" size={16} /> {t("airdropNewAirdrop")}</button>
-            </div>
-        );
+        return <div className="airdrop-panel transfer-review-shell" ref={panelRef}>
+            <SendPanel price={price} stepLabels={stepLabels} newAirdrop={newAirdrop} kind={kind} token={sendToken} symbol={sendSymbol} decimals={sendDecimals}
+                baseUnitsOnly={kind === 0 && baseUnitsOnly} entries={recipientEntries} lang={lang}
+                raw={rawRows} topUp={topUp} blacklist={blacklist}
+                onBatch={recordBatch} quantum={quantum} back={() => { setStep("input"); scrollToPanel(); }} />
+        </div>;
     }
 
     // ---- INPUT ----
     const mainPanel = (
-        <div className="airdrop-panel">
+        <div className="airdrop-panel" ref={panelRef}>
             {toastEl}
-            {stepperEl}
-            {resumeEl}
+            <Steps step={0} labels={stepLabels}/>
             {/* Compact Header */}
             <div className="airdrop-panel-header-v2">
                 <div className="airdrop-header-left">
                     <AIcon name="parachute" size={20} className="title-icon" />
                     <div>
                         <h3 className="airdrop-panel-title-v2">{t("airdropTitle")}</h3>
-                        <p className="airdrop-panel-subtitle-v2">{(t("airdropSubtitle") || "").replace(/\$BANMAO/g, `$${tokenSymbol}`)}</p>
+                        <p className="airdrop-panel-subtitle-v2">{(t("airdropSubtitle") || "").replace(/\$BANMAO|\{token\}/g, () => sendSymbol)}</p>
                     </div>
                 </div>
-                {/* Utility actions - icon only */}
                 <div className="airdrop-header-utils">
                     <button className="airdrop-util-btn" onClick={generateShareLink} title={t("shareLink") || "Share"}><AIcon name="share" size={14} /></button>
                     <button className="airdrop-util-btn" onClick={exportConfig} title={t("exportConfig") || "Export"}><AIcon name="download" size={14} /></button>
@@ -2821,22 +1457,22 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
 
             {/* Data quick-access tabs */}
             <div className="airdrop-data-tabs">
-                <button className={`airdrop-data-tab ${showHistory ? "active" : ""}`} onClick={() => { playClick(); setShowHistory(!showHistory); }}>
-                    <AIcon name="clock" size={13} /><span>{t("airdropHistory") || "History"}</span>{history.length > 0 && <span className="airdrop-tab-badge">{history.length}</span>}
+                <button aria-expanded={showHistory} className={`airdrop-data-tab ${showHistory?"active":""}`} onClick={()=>{playClick();setShowHistory(!showHistory);setShowBook(false);setShowBlacklist(false);setShowTemplates(false);}}>
+                    <AIcon name="clock" size={13}/><span>{t("airdropHistory")}</span>{history.length>0 && <span className="airdrop-tab-badge">{history.length}</span>}
                 </button>
-                <button className={`airdrop-data-tab ${showBook ? "active" : ""}`} onClick={() => { playClick(); setShowBook(!showBook); }}>
+                <button aria-expanded={showBook} className={`airdrop-data-tab ${showBook ? "active" : ""}`} onClick={() => { playClick(); setShowBook(!showBook);setShowHistory(false);setShowBlacklist(false);setShowTemplates(false); }}>
                     <AIcon name="book" size={13} /><span>{t("airdropAddressBook") || "Book"}</span>{addressBook.length > 0 && <span className="airdrop-tab-badge">{addressBook.length}</span>}
                 </button>
-                <button className={`airdrop-data-tab ${showBlacklist ? "active" : ""}`} onClick={() => { playClick(); setShowBlacklist(!showBlacklist); }}>
+                <button aria-expanded={showBlacklist} className={`airdrop-data-tab ${showBlacklist ? "active" : ""}`} onClick={() => { playClick(); setShowBlacklist(!showBlacklist);setShowHistory(false);setShowBook(false);setShowTemplates(false); }}>
                     <AIcon name="xCircle" size={13} /><span>{t("blacklistTitle") || "Blacklist"}</span>{blacklist.size > 0 && <span className="airdrop-tab-badge">{blacklist.size}</span>}
                 </button>
-                <button className={`airdrop-data-tab ${showTemplates ? "active" : ""}`} onClick={() => { playClick(); setShowTemplates(!showTemplates); }}>
+                <button aria-expanded={showTemplates} className={`airdrop-data-tab ${showTemplates ? "active" : ""}`} onClick={() => { playClick(); setShowTemplates(!showTemplates);setShowHistory(false);setShowBlacklist(false);setShowBook(false); }}>
                     <AIcon name="bookmark" size={13} /><span>{t("templatesTitle") || "Templates"}</span>{templates.length > 0 && <span className="airdrop-tab-badge">{templates.length}</span>}
                 </button>
             </div>
 
             {/* Dashboard stats */}
-            {(dashboardStats.totalSessions > 0 || tokenPrice > 0) && (
+            {kind === 0 && (dashboardStats.totalSessions > 0 || tokenPrice > 0) && (
                 <div className="airdrop-dashboard">
                     {tokenPrice > 0 && <div className="airdrop-dash-stat price"><AIcon name="chart" size={15} /><div><span className="airdrop-dash-value">${tokenPrice.toFixed(10).replace(/0+$/, '').replace(/\.$/, '')}</span><span className="airdrop-dash-label">${tokenSymbol} {t("tokenPrice") || "Price"}</span></div></div>}
                     <div className="airdrop-dash-stat"><AIcon name="coins" size={15} /><div><span className="airdrop-dash-value">{formatNum(dashboardStats.totalDistributed)}</span><span className="airdrop-dash-label">{t("dashTotalDistributed") || "Distributed"} ${tokenSymbol}</span></div></div>
@@ -2849,18 +1485,26 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
             {/* History */}
             {showHistory && (
                 <div className="airdrop-history-panel">
-                    <div className="airdrop-history-title"><AIcon name="clock" size={15} /> {t("airdropHistory") || "History"}</div>
+                    <div className="airdrop-history-title"><AIcon name="clock" size={15} /> {translator(lang)("Lịch sử trên thiết bị","On this device")}</div>
                     {history.length === 0 ? <div className="airdrop-history-empty">{t("airdropNoHistory") || "No history"}</div> : (
-                        <div className="airdrop-history-list">{history.slice(0, 10).map(h => (
-                            <div key={h.id} className="airdrop-history-item">
+                        <div className="airdrop-history-list">{history.slice(historyPage*10, (historyPage+1)*10).map(h => (
+                            <div key={h.id} className={"airdrop-history-item "+multiStyles.historyRow}>
                                 <div className="airdrop-history-date">{new Date(h.timestamp).toLocaleDateString()} {new Date(h.timestamp).toLocaleTimeString()}</div>
-                                <div className="airdrop-history-stats"><AIcon name="check" size={11} /> {h.successCount} <AIcon name="xCircle" size={11} /> {h.failCount} · {h.totalSent} ${tokenSymbol}</div>
+                                <div className="airdrop-history-stats"><AIcon name="check" size={11} /> {h.successCount} <AIcon name="xCircle" size={11} /> {h.failCount} · {h.totalSent} {h.symbol ?? ""}</div>
+                                {h.verified && <span className={multiStyles.badge} data-ok="true">✓ Quantum · ML-DSA-65</span>}
+                                {h.results?.length > 0 && <button className="airdrop-select-btn" onClick={() => downloadFile(generateResultCSV(h.results), "banmao-" + h.id + ".csv")}>CSV</button>}
+                                {/^0x[0-9a-f]{64}$/i.test(h.id) && <a target="_blank" rel="noreferrer" href={XLAYER_EXPLORER + "/tx/" + h.id}><code title={h.id}>{compact(h.id)}</code></a>}
                             </div>
                         ))}</div>
                     )}
                 </div>
             )}
 
+            {showHistory&&history.length>10&&<nav className={multiStyles.pagination} aria-label={t("airdropHistory")}>
+                <button disabled={!historyPage} onClick={()=>setHistoryPage(p=>p-1)}>{translator(lang)("Trước","Previous")}</button>
+                <span>{historyPage+1} / {Math.ceil(history.length/10)}</span>
+                <button disabled={(historyPage+1)*10>=history.length} onClick={()=>setHistoryPage(p=>p+1)}>{translator(lang)("Sau","Next")}</button>
+            </nav>}
             {/* Address Book */}
             {showBook && (
                 <div className="airdrop-history-panel">
@@ -2877,7 +1521,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                                 <div className="airdrop-book-info"><span className="airdrop-book-name">{g.name}</span><span className="airdrop-book-count">{g.addresses.length} {t("airdropWallets") || "wallets"}</span></div>
                                 <div className="airdrop-book-actions">
                                     <button className="airdrop-select-btn" title={t("loadGroup") || "Load"} onClick={() => loadFromBook(g)}><AIcon name="upload" size={12} /></button>
-                                    <button className="airdrop-select-btn" title={t("mergeGroup") || "Merge"} onClick={() => mergeFromBook(g)} style={{ color: "#a855f7" }}>➕</button>
+                                    <button className="airdrop-select-btn" title={t("mergeGroup") || "Merge"} onClick={() => mergeFromBook(g)} style={{ color: "var(--drop-focus)" }}>➕</button>
                                     <button className="airdrop-select-btn" onClick={() => deleteFromBook(i)}><AIcon name="trash" size={12} /></button>
                                 </div>
                             </div>
@@ -2895,9 +1539,8 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                         className="airdrop-textarea"
                         value={blacklistInput}
                         onChange={e => saveBlacklist(e.target.value)}
-                        placeholder={"0x1234...abcd\n0x5678...efgh"}
+                        placeholder={translator(lang)("Nhập mỗi dòng một địa chỉ ví đầy đủ","Enter one full wallet address per line")}
                         rows={4}
-                        style={{ fontSize: 11 }}
                     />
                     {blacklist.size > 0 && <div className="airdrop-stat-valid" style={{ marginTop: 6 }}><AIcon name="check" size={12} /> {blacklist.size} {t("blacklistActive")}</div>}
                 </div>
@@ -2926,159 +1569,104 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                     )}
                 </div>
             )}
+            <div className={multiStyles.sectionTitle}><strong>{translator(lang)("Tài sản gửi","Asset")}</strong><span>X Layer</span></div>
+            <div className={multiStyles.assets} role="group" aria-label={translator(lang)("Tài sản gửi","Asset")}>
+                {labels.map((label,i) => <button type="button" key={label} aria-pressed={kind === i} disabled={scheduleActive || isScanning} onClick={() => {
+                    if(kind === i) return;
+                    assetDrafts.current.set(kind,{topUp,rawRows,collection});
+                    const draft=assetDrafts.current.get(i as Kind);
+                    setKind(i as Kind); setTopUp(draft?.topUp??""); setRawRows(draft?.rawRows??""); setCollection(draft?.collection??"");
+                }}>
+                    {[<Coins key="token" size={18}/>,<Gem key="okb" size={18}/>,<NftIcon key="nft" size={18}/>,<Layers key="items" size={18}/>][i]}
+                    <span>{label}<small>{["Token",translator(lang)("Đồng gốc","Native"),"NFT",translator(lang)("NFT theo lô","Multi-token")][i]}</small></span>
+                </button>)}
+            </div>
+            {kind === 0 && <>
             <div className="airdrop-token-selector">
-                <button className="airdrop-token-current" onClick={() => { playClick(); const opening = !showTokenSelector; setShowTokenSelector(opening); if (opening) { fetchTokenBalances(); fetchPresetTokenMeta(); } }}>
-                    {(() => { const preset = PRESET_TOKENS.find(p => p.address.toLowerCase() === tokenAddress.toLowerCase()); return preset ? <Image loader={passthroughImageLoader} unoptimized src={preset.logo} alt="" width={20} height={20} className="token-current-logo" onError={e => { e.currentTarget.style.display = "none"; }} /> : <AIcon name="coins" size={14} />; })()}
-                    <span className="airdrop-token-symbol">${tokenSymbol}</span>
-                    <span className="airdrop-token-addr-full">{tokenAddress}</span>
-                    <span className="airdrop-token-copy-btn" role="button" tabIndex={0} onClick={e => { e.stopPropagation(); copyText(tokenAddress); showToast(t("airdropAddressCopied")); }} title="Copy address"><AIcon name="copy" size={10} /></span>
-                    <a href={`${XLAYER_EXPLORER}/token/${tokenAddress}`} target="_blank" rel="noopener noreferrer" className="airdrop-token-explorer-link" onClick={e => e.stopPropagation()} title="View on Explorer"><AIcon name="link" size={10} /></a>
-                    {currentTokenHolders && <span className="token-holders-badge"><AIcon name="users" size={10} /> {Number(currentTokenHolders).toLocaleString()}</span>}
-                    {currentTokenLiquidity && <span className="token-holders-badge" style={{background: "rgba(34,197,94,0.15)", color: "#4ade80"}}><AIcon name="water" size={10} /> ${parseFloat(currentTokenLiquidity).toLocaleString(undefined, {maximumFractionDigits: 0})}</span>}
-                    <span className="lang-arrow">{showTokenSelector ? "▲" : "▼"}</span>
-                </button>
+                <div className="airdrop-token-current">
+                    <button type="button" className="airdrop-token-toggle" aria-expanded={showTokenSelector}
+                        disabled={tokenLoading || scheduleActive} aria-controls="airdrop-custom-token"
+                        onClick={() => { playClick(); setTokenError(""); setRawCandidate(null); setCustomTokenInput(""); setShowTokenSelector(v => !v); }}>
+                        {tokenAddress === BANMAO_TOKEN
+                            ? <Image loader={passthroughImageLoader} unoptimized src={`/tokens/${BANMAO_TOKEN}.png`} alt="" width={20} height={20} className="token-current-logo" />
+                            : <AIcon name="coins" size={15} />}
+                        <span className="airdrop-token-symbol">${tokenSymbol}</span>
+                        <span className="airdrop-token-addr-full" title={tokenAddress}>{compact(tokenAddress)}</span>
+                        <span className="token-change-label">{t("changeSendToken")}</span>
+                    </button>
+                    <button className="airdrop-token-copy-btn" type="button" onClick={() => { copyText(tokenAddress); showToast(t("airdropAddressCopied")); }} title={t("copyTokenAddress")}><AIcon name="copy" size={13} /></button>
+                    <a href={`${XLAYER_EXPLORER}/token/${tokenAddress}`} target="_blank" rel="noopener noreferrer" className="airdrop-token-explorer-link" title="X Layer Explorer"><AIcon name="link" size={13} /></a>
+                </div>
                 {tokenAddress !== BANMAO_TOKEN && (
-                    <button className="airdrop-token-reset" onClick={resetToDefaultToken} title="Reset to BANMAO"><AIcon name="refresh" size={12} /></button>
+                    <button type="button" className="airdrop-token-reset" disabled={tokenLoading || scheduleActive} onClick={() => selectToken(BANMAO_TOKEN, "BANMAO", 18)} title={t("defaultBanmao")}><AIcon name="refresh" size={13} /></button>
                 )}
             </div>
-            <p className="token-selector-hint"><AIcon name="info" size={11} /> {(t("tokenSelectorHint") || "Tap above to change the airdrop token. You can airdrop any ERC-20 token on XLayer.").replace("{token}", `$${tokenSymbol}`)}</p>
             {showTokenSelector && (
-                <div className="airdrop-history-panel">
-                    <div className="airdrop-history-title"><AIcon name="coins" size={15} /> {t("selectToken") || "Select Token"}</div>
-                    {/* Preset tokens */}
-                    {PRESET_TOKENS.map(pt => {
-                        const isActive = tokenAddress.toLowerCase() === pt.address.toLowerCase();
-                        const meta = presetTokenMeta[pt.address.toLowerCase()];
-                        const priceRaw = meta?.price || "";
-                        const holdersVal = meta?.holders || "";
-                        const liquidityVal = meta?.liquidity || "";
-                        // Full precision price display
-                        const formatFullPrice = (p: string) => {
-                            const n = parseFloat(p);
-                            if (isNaN(n) || n === 0) return "";
-                            if (n < 0.000001) return "$" + n.toFixed(12).replace(/0+$/, '').replace(/\.$/, '');
-                            if (n < 0.0001) return "$" + n.toFixed(10).replace(/0+$/, '').replace(/\.$/, '');
-                            if (n < 0.01) return "$" + n.toFixed(8).replace(/0+$/, '').replace(/\.$/, '');
-                            if (n < 1) return "$" + n.toFixed(6).replace(/0+$/, '').replace(/\.$/, '');
-                            return "$" + n.toLocaleString(undefined, {maximumFractionDigits: 4});
-                        };
-                        const priceDisplay = formatFullPrice(priceRaw);
-                        return (
-                            <div key={pt.address} className={`airdrop-book-item preset-token-item ${isActive ? "selected" : ""}`}
-                                style={{ cursor: "pointer", border: "none", background: isActive ? "rgba(249,115,22,0.12)" : "transparent", width: "100%", display: "flex", alignItems: "center" }}
-                                onClick={() => { setTokenAddress(pt.address); setTokenSymbol(pt.symbol); setTokenDecimals(pt.decimals); setShowTokenSelector(false); playClick(); }}>
-                                <Image loader={passthroughImageLoader} unoptimized src={pt.logo} alt="" width={32} height={32} className="preset-token-logo" onError={e => { e.currentTarget.style.display = "none"; }} />
-                                <div className="preset-token-info">
-                                    <div className="preset-token-top">
-                                        <span className="preset-token-symbol">${pt.symbol}</span>
-                                        {priceDisplay && <span className="preset-token-price">{priceDisplay}</span>}
-                                    </div>
-                                    <div className="preset-token-addr-row">
-                                        <span className="preset-token-addr">{pt.address}</span>
-                                        <button className="preset-token-action-btn" onClick={e => { e.stopPropagation(); copyText(pt.address); showToast(t("airdropAddressCopied")); }} title="Copy"><AIcon name="copy" size={9} /></button>
-                                        <a href={`${XLAYER_EXPLORER}/token/${pt.address}`} target="_blank" rel="noopener noreferrer" className="preset-token-action-btn" onClick={e => e.stopPropagation()} title="Explorer"><AIcon name="link" size={9} /></a>
-                                    </div>
-                                    {(holdersVal || liquidityVal) && (
-                                        <div className="preset-token-stats-row">
-                                            {holdersVal && <span className="preset-token-holders"><AIcon name="users" size={9} /> {Number(holdersVal).toLocaleString()} holders</span>}
-                                            {liquidityVal && <span className="preset-token-liquidity"><AIcon name="water" size={9} /> ${parseFloat(liquidityVal).toLocaleString(undefined, {maximumFractionDigits: 0})} liq</span>}
-                                        </div>
-                                    )}
-                                </div>
-                                <div style={{ flexShrink: 0, marginLeft: "auto" }}>
-                                    {isActive && <AIcon name="check" size={14} className="text-green" />}
-                                </div>
-                            </div>
-                        );
-                    })}
-                    {/* Saved custom tokens (not in presets) */}
-                    {savedTokens.filter(st => !PRESET_TOKENS.some(p => p.address.toLowerCase() === st.address.toLowerCase())).map((st) => (
-                        <div key={st.address} className={`airdrop-book-item ${tokenAddress.toLowerCase() === st.address.toLowerCase() ? "selected" : ""}`}
-                            style={{ cursor: "pointer", border: "none", background: tokenAddress.toLowerCase() === st.address.toLowerCase() ? "rgba(168,85,247,0.1)" : "transparent", width: "100%", display: "flex", alignItems: "center" }}
-                            onClick={() => { setTokenAddress(st.address); setTokenSymbol(st.symbol); setTokenDecimals(st.decimals); setShowTokenSelector(false); playClick(); }}>
-                            <span className="preset-token-logo-placeholder"><AIcon name="coins" size={16} /></span>
-                            <div className="preset-token-info">
-                                <div className="preset-token-top">
-                                    <span className="preset-token-symbol">${st.symbol}</span>
-                                    {savedTokenBalances[st.address.toLowerCase()] && <span className="token-balance-badge">{savedTokenBalances[st.address.toLowerCase()]}</span>}
-                                </div>
-                                <div className="preset-token-addr-row">
-                                    <span className="preset-token-addr">{st.address}</span>
-                                    <button className="preset-token-action-btn" onClick={e => { e.stopPropagation(); copyText(st.address); showToast(t("airdropAddressCopied")); }} title="Copy"><AIcon name="copy" size={9} /></button>
-                                    <a href={`${XLAYER_EXPLORER}/token/${st.address}`} target="_blank" rel="noopener noreferrer" className="preset-token-action-btn" onClick={e => e.stopPropagation()} title="Explorer"><AIcon name="link" size={9} /></a>
-                                </div>
-                            </div>
-                            <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
-                                <button className="airdrop-saved-token-delete" onClick={e => { e.stopPropagation(); const wasActive = tokenAddress.toLowerCase() === st.address.toLowerCase(); removeSavedToken(st.address); if (wasActive) resetToDefaultToken(); playClick(); }} title="Remove"><AIcon name="trash" size={11} /></button>
-                                {tokenAddress.toLowerCase() === st.address.toLowerCase() && <AIcon name="check" size={14} className="text-green" />}
-                            </div>
-                        </div>
-                    ))}
-                    {/* Unified Token Search (name/symbol/address) */}
-                    <div className="token-search-container">
-                        <div className="token-search-input-wrap">
-                            <AIcon name="target" size={13} />
-                            <input
-                                type="text"
-                                className="token-search-input"
-                                placeholder={t("tokenSearchPlaceholder") || "Search by name, symbol or 0x address..."}
-                                value={tokenSearchQuery}
-                                onChange={e => handleTokenSearchInput(e.target.value)}
-                                onKeyDown={e => {
-                                    if (e.key === "Enter" && /^0x[a-fA-F0-9]{40}$/i.test(tokenSearchQuery.trim())) {
-                                        resolveCustomToken(tokenSearchQuery.trim());
-                                    }
-                                }}
-                                autoFocus
-                            />
-                            {(tokenSearchLoading || tokenLoading) && <span className="airdrop-spinner" />}
-                        </div>
-                        {tokenSearchResults.length > 0 && (
-                            <div className="token-search-results">
-                                {tokenSearchResults.map(tok => (
-                                    <div
-                                        key={tok.tokenContractAddress}
-                                        className="token-search-result"
-                                    >
-                                        <div className="token-search-result-main" onClick={() => selectSearchResult(tok)}>
-                                            {tok.tokenLogoUrl ? (
-                                                <Image loader={passthroughImageLoader} unoptimized src={tok.tokenLogoUrl} alt="" width={28} height={28} className="token-search-logo" onError={e => { e.currentTarget.style.display = "none"; }} />
-                                            ) : (
-                                                <span className="token-search-logo-placeholder"><AIcon name="coins" size={16} /></span>
-                                            )}
-                                            <div className="token-search-info">
-                                                <div className="token-search-top-row">
-                                                    <span className="token-search-symbol">${tok.tokenSymbol}</span>
-                                                    <span className="token-search-name">{tok.tokenName}</span>
-                                                    {tok.price && parseFloat(tok.price) > 0 && <span className="token-search-price">${parseFloat(tok.price) < 0.01 ? parseFloat(tok.price).toFixed(8).replace(/0+$/, '').replace(/\.$/, '') : parseFloat(tok.price).toFixed(4)}</span>}
-                                                </div>
-                                                <div className="token-search-addr-row">
-                                                    <span className="token-search-addr-full">{tok.tokenContractAddress}</span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div className="token-search-actions">
-                                            <button className="preset-token-action-btn" onClick={e => { e.stopPropagation(); copyText(tok.tokenContractAddress); showToast(t("airdropAddressCopied")); }} title="Copy address"><AIcon name="copy" size={10} /></button>
-                                            <a href={`${XLAYER_EXPLORER}/token/${tok.tokenContractAddress}`} target="_blank" rel="noopener noreferrer" className="preset-token-action-btn" onClick={e => e.stopPropagation()} title="View on Explorer"><AIcon name="link" size={10} /></a>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                        {tokenSearchQuery.length >= 2 && !tokenSearchLoading && !tokenLoading && tokenSearchResults.length === 0 && !/^0x[a-fA-F0-9]{38,40}$/i.test(tokenSearchQuery.trim()) && (
-                            <div className="token-search-empty">
-                                <AIcon name="info" size={12} /> {t("tokenSearchNoResults") || "No tokens found"}
-                            </div>
-                        )}
+                <div className="airdrop-history-panel token-entry" id="airdrop-custom-token">
+                    <label className="airdrop-label" htmlFor="send-token-address">{t("tokenSelectorHint")}</label>
+                    <div className="token-entry-row">
+                        <textarea rows={2} id="send-token-address" className="airdrop-book-input" placeholder="0x" autoComplete="off"
+                            spellCheck={false} disabled={tokenLoading} value={customTokenInput}
+                            aria-invalid={!!tokenError} onChange={e => { setCustomTokenInput(e.target.value); setRawCandidate(null); setTokenError(""); }}
+                            onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); void resolveCustomToken(); } }} />
+                        <button className="airdrop-book-btn" type="button" disabled={!customTokenInput.trim() || tokenLoading} onClick={() => void resolveCustomToken()}>
+                            {tokenLoading ? "…" : t("loadToken")}
+                        </button>
+                    </div>
+                    {tokenError && <div role="alert" className="token-entry-error">{tokenError}</div>}
+                    {rawCandidate && <div className="token-draft-warning" role="status">
+                        {t("rawTokenWarning")}
+                        <button type="button" onClick={() => selectToken(rawCandidate, "RAW", 0, true)}>{t("useRawToken")}</button>
+                    </div>}
+                    <div className="token-entry-meta">
+                        <span>{tokenSymbol} · {tokenDecimals} decimals</span>
+                        {currentTokenHolders && <span className="token-holders-badge"><AIcon name="users" size={11} /> {Number(currentTokenHolders).toLocaleString()}</span>}
+                        {currentTokenLiquidity && <span className="token-holders-badge"><AIcon name="water" size={11} /> ${parseFloat(currentTokenLiquidity).toLocaleString(undefined, {maximumFractionDigits: 0})}</span>}
                     </div>
                 </div>
             )}
+            {baseUnitsOnly && <div className="token-draft-warning" role="status">{t("rawTokenWarning")} · {tokenAddress}</div>}
+            {draftNeedsToken && <div className="token-draft-warning" role="status">
+                {t("draftTokenWarning")} <code>{saved.current.tokenAddress}</code>
+                <button type="button" disabled={tokenLoading} onClick={() => selectToken(BANMAO_TOKEN, "BANMAO", 18)}>{t("defaultBanmao")}</button>
+            </div>}
 
+            </>}
+            <DistributionPicker mode={quantum ? "quantum" : "standard"} locked={scheduleActive} t={t}
+                onSelect={mode => { playClick(); setQuantum(mode === "quantum"); }} />
+
+            <WalletAction lang={lang}/>
+            {kind !== 1 && <label className={multiStyles.fuel}>
+                <Fuel size={18} aria-hidden/>
+                <span>{translator(lang)("Gửi kèm OKB","Include OKB")}<small>{translator(lang)("Mỗi lượt chuyển · tùy chọn","Per transfer · optional")}</small></span>
+                <span className={multiStyles.fuelAmount}>
+                    <input aria-label={translator(lang)("OKB gửi kèm mỗi lượt","Extra OKB per transfer")} inputMode="decimal" placeholder="0.00" value={topUp} onChange={e => setTopUp(e.target.value.trim())}/>
+                    <b>OKB</b>
+                </span>
+            </label>}
+            {kind!==1&&<TopUp value={topUp} change={setTopUp} count={kind===0?recipientEntries.length:rawRows.split(/\r?\n/).filter(x=>x.trim()&&!/^address[,;\s]/i.test(x.trim())).length} balance={okbBalance?.value} lang={lang} price={price}/>}
+            {kind !== 0 ? <div className={multiStyles.extra}>
+                {kind >= 2 && <label>{translator(lang)("Hợp đồng bộ sưu tập","Collection contract")}<textarea rows={2} className="drop-address-field" spellCheck={false} aria-invalid={!!collection&&!isAddress(collection.trim())} aria-label="NFT contract" placeholder={translator(lang)("Địa chỉ hợp đồng NFT","NFT contract")} value={collection} onChange={e => setCollection(e.target.value.trim())}/>{collection&&!isAddress(collection.trim())&&<small role="alert">{t("invalidTokenAddress")}</small>}</label>}
+                <div className={multiStyles.sectionTitle}><label htmlFor="multi-rows">{translator(lang)("Danh sách người nhận","Recipients")}</label>
+                    <label className={multiStyles.upload} htmlFor="multi-file"><FileUp size={16}/> {translator(lang)("Nhập CSV / TXT","Import CSV / TXT")}
+                    <input key={kind} id="multi-file" type="file" accept=".csv,.txt" onChange={async e=>{
+                        const input=e.currentTarget; const file=input.files?.[0]; input.value="";
+                        if(file) try { const text=await file.text(); if(input.isConnected)setRawRows(text); } catch { showToast(t("errNetwork")); }
+                    }}/></label>
+                </div>
+                <small id="multi-format">{translator(lang)("Mỗi dòng một lượt chuyển","One transfer per line")} · {kind===1?"address, OKB":kind===2?"address, tokenId":"address, tokenId, quantity"}</small>
+                <textarea aria-describedby="multi-format" id="multi-rows" rows={6} spellCheck={false} placeholder={kind === 1 ? "address,0.001" : kind === 2 ? "address,42" : "address,42,5"} value={rawRows} onChange={e=>setRawRows(e.target.value)}/>
+
+                {estimate}
+                <button className="airdrop-execute-btn" disabled={!rawRows.trim() || (kind >= 2 && !isAddress(collection.trim()))} onClick={()=>{setStep("preview");scrollToPanel();}}>
+                    {t(distributorConfigured ? "distributorReview" : "distributorDemo")} · {sendSymbol}
+                </button>
+            </div> : <>
             {/* Tabs */}
             <div className="airdrop-tabs">
-                <button className={`airdrop-tab ${activeTab === "manual" ? "active" : ""}`} data-tab="manual" onClick={() => { playClick(); setActiveTab("manual"); }}><AIcon name="edit" size={14} /> {t("airdropManualTab")}</button>
-                <button className={`airdrop-tab ${activeTab === "scan" ? "active" : ""}`} data-tab="scan" onClick={() => { playClick(); setActiveTab("scan"); }}><AIcon name="target" size={14} /> {t("airdropScanTab")}</button>
-                <button className={`airdrop-tab ${activeTab === "csv" ? "active" : ""}`} data-tab="csv" onClick={() => { playClick(); setActiveTab("csv"); }}><AIcon name="file" size={14} /> {t("airdropCsvTab") || "CSV"}</button>
+                <button className={`airdrop-tab ${activeTab === "manual" ? "active" : ""}`} aria-pressed={activeTab === "manual"} data-tab="manual" onClick={() => { playClick(); setActiveTab("manual"); }}><AIcon name="edit" size={14} /> {t("airdropManualTab")}</button>
+                <button className={`airdrop-tab ${activeTab === "scan" ? "active" : ""}`} aria-pressed={activeTab === "scan"} data-tab="scan" onClick={() => { playClick(); setActiveTab("scan"); }}><AIcon name="target" size={14} /> {t("airdropScanTab")}</button>
+                <button className={`airdrop-tab ${activeTab === "csv" ? "active" : ""}`} aria-pressed={activeTab === "csv"} data-tab="csv" onClick={() => { playClick(); setActiveTab("csv"); }}><AIcon name="file" size={14} /> {t("airdropCsvTab") || "CSV"}</button>
             </div>
 
             {/* Manual */}
@@ -3086,7 +1674,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                 <div className="airdrop-tab-content">
                     <div className="airdrop-input-group">
                         <label className="airdrop-label"><AIcon name="users" size={14} /> {t("airdropAddressLabel")}</label>
-                        <textarea className="airdrop-textarea" value={addressInput} onChange={e => setAddressInput(e.target.value)} placeholder={amountMode === "custom" ? "0x1234...abcd, 100\n0x5678...efgh, 500" : t("airdropAddressPlaceholder")} rows={6} />
+                        <textarea className="airdrop-textarea" value={addressInput} onChange={e => setAddressInput(e.target.value)} placeholder={amountMode === "custom" ? "address, 100\naddress, 500" : t("airdropAddressPlaceholder")} rows={6} />
                         <div className="airdrop-address-stats">
                             {parsedAddresses.length > 0 && <span className="airdrop-stat-valid"><AIcon name="check" size={12} /> {parsedAddresses.length} {t("airdropValidAddresses")}</span>}
                             {invalidAddresses.length > 0 && <span className="airdrop-stat-invalid"><AIcon name="xCircle" size={12} /> {invalidAddresses.length} {t("airdropInvalidAddresses")}</span>}
@@ -3094,11 +1682,11 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                         </div>
                         {/* Duplicate address details */}
                         {duplicateAddresses.length > 0 && (
-                            <details style={{ marginTop: 4, fontSize: 11, color: "#f97316" }}>
+                            <details style={{ marginTop: 4, fontSize: 11, color: "var(--drop-warning)" }}>
                                 <summary style={{ cursor: "pointer" }}>⚠️ {duplicateAddresses.length} {t("airdropDuplicates")}: {t("clickToRemoveDupes") || "click to see"}</summary>
                                 <div style={{ maxHeight: 100, overflowY: "auto", marginTop: 4, padding: 4, background: "rgba(249,115,22,0.08)", borderRadius: 6 }}>
                                     {duplicateAddresses.map((a, i) => (
-                                        <div key={i} style={{ fontFamily: "monospace", fontSize: 10, color: "#ccc", padding: "1px 0" }}>{a}</div>
+                                        <div key={i} style={{ fontFamily: "monospace", fontSize: 10, color: "var(--drop-muted)", padding: "1px 0" }}>{a}</div>
                                     ))}
                                 </div>
                             </details>
@@ -3107,9 +1695,9 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                         {parsedAddresses.length > 500 && (
                             <div className="airdrop-segment-panel" style={{ marginTop: 12, padding: 12, background: "rgba(168,85,247,0.1)", borderRadius: 8, border: "1px solid rgba(168,85,247,0.3)" }}>
                                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: useSegment ? 8 : 0 }}>
-                                    <span style={{ fontSize: 13, fontWeight: 600, color: "#a855f7", display: "flex", alignItems: "center", gap: 6 }}><AIcon name="layers" size={14} /> {t("segmentTitle") || "Smart Segmentation"}</span>
-                                    <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, cursor: "pointer", color: "#ccc" }}>
-                                        <input type="checkbox" checked={useSegment} onChange={e => { playClick(); setUseSegment(e.target.checked); }} style={{ accentColor: "#a855f7" }} />
+                                    <span style={{ fontSize: 13, fontWeight: 600, color: "var(--drop-focus)", display: "flex", alignItems: "center", gap: 6 }}><AIcon name="layers" size={14} /> {t("segmentTitle") || "Smart Segmentation"}</span>
+                                    <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, cursor: "pointer", color: "var(--drop-muted)" }}>
+                                        <input type="checkbox" checked={useSegment} onChange={e => { playClick(); setUseSegment(e.target.checked); }} style={{ accentColor: "var(--drop-focus)" }} />
                                         {t("segmentEnable") || "Bật chia đợt"}
                                     </label>
                                 </div>
@@ -3132,26 +1720,26 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                                 )}
                             </div>
                         )}
-                        
+
                         {/* CSV Upload History & Current File */}
                         {(currentCsvFile || csvFileHistory.length > 0) && (
                             <div className="airdrop-csv-meta" style={{ marginTop: 16 }}>
                                 {currentCsvFile && (
                                     <div className="current-csv-info" style={{ padding: 12, background: "rgba(168,85,247,0.1)", border: "1px solid rgba(168,85,247,0.3)", borderRadius: 8, marginBottom: 12 }}>
-                                        <div style={{ fontSize: 13, color: "#a855f7", fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>📄 {t("csvSourceCurrent") || "Current Data Source"}</div>
-                                        <div style={{ fontSize: 13, color: "#e2e8f0", marginTop: 4, wordBreak: "break-all" }}>{t("csvFileName") || "File Name"}: <strong>{currentCsvFile.name}</strong> <span style={{ color: "#94a3b8", fontSize: 12 }}>({currentCsvFile.size})</span></div>
-                                        <div style={{ fontSize: 11, color: "#f59e0b", marginTop: 6, lineHeight: 1.4 }}>⚠️ <strong>{t("csvPathNoticeTitle") || "Path Privacy Notice"}:</strong> {t("csvPathNoticeBody") || "Web browsers automatically hide the absolute local path of the file from your computer to protect user privacy (Browser Security Sandbox)."}</div>
+                                        <div style={{ fontSize: 13, color: "var(--drop-focus)", fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>📄 {t("csvSourceCurrent") || "Current Data Source"}</div>
+                                        <div style={{ fontSize: 13, color: "var(--drop-ink)", marginTop: 4, wordBreak: "break-all" }}>{t("csvFileName") || "File Name"}: <strong>{currentCsvFile.name}</strong> <span style={{ color: "var(--drop-muted)", fontSize: 12 }}>({currentCsvFile.size})</span></div>
+                                        <div style={{ fontSize: 11, color: "var(--drop-warning)", marginTop: 6, lineHeight: 1.4 }}>⚠️ <strong>{t("csvPathNoticeTitle") || "Path Privacy Notice"}:</strong> {t("csvPathNoticeBody") || "Web browsers automatically hide the absolute local path of the file from your computer to protect user privacy (Browser Security Sandbox)."}</div>
                                     </div>
                                 )}
-                                
+
                                 {csvFileHistory.length > 0 && (
                                     <div className="csv-history-list" style={{ padding: 12, background: "rgba(255,255,255,0.03)", borderRadius: 8 }}>
-                                        <div style={{ fontSize: 12, color: "#94a3b8", marginBottom: 8, fontWeight: 500 }}>🕒 {t("csvHistoryTitle") || "Recent Used Files History"}</div>
+                                        <div style={{ fontSize: 12, color: "var(--drop-muted)", marginBottom: 8, fontWeight: 500 }}>🕒 {t("csvHistoryTitle") || "Recent Used Files History"}</div>
                                         <div style={{maxHeight: "80px", overflowY: "auto"}}>
                                             {csvFileHistory.map((h, i) => (
                                                 <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 11, padding: "5px 0", borderBottom: i < csvFileHistory.length - 1 ? "1px solid rgba(255,255,255,0.05)" : "none" }}>
-                                                    <div style={{ color: "#cbd5e1", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "60%" }} title={h.name}>{h.name}</div>
-                                                    <div style={{ color: "#64748b" }}>{new Date(h.ts).toLocaleString(lang === "vi" ? "vi-VN" : undefined)}</div>
+                                                    <div style={{ color: "var(--drop-ink)", whiteSpace: "normal", overflowWrap:"anywhere", maxWidth: "60%" }} title={h.name}>{h.name}</div>
+                                                    <div style={{ color: "var(--drop-muted)" }}>{new Date(h.ts).toLocaleString(lang === "vi" ? "vi-VN" : undefined)}</div>
                                                 </div>
                                             ))}
                                         </div>
@@ -3187,11 +1775,13 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                     {scanMode === "wallets" && (
                         <>
                             <div className="airdrop-scan-header">
-                                <p className="airdrop-scan-desc">{(scanChain === "xlayer" ? t("airdropScanDesc") : `${t("scanChainDesc") || "Scan"} ${WALLET_CHAINS.find(c => c.key === scanChain)?.name || scanChain} ${t("scanChainDescEnd") || "for active wallets. Addresses without {token} on XLayer will be shown."}`).replace(/\$BANMAO/g, `$${tokenSymbol}`).replace(/\{token\}/g, `$${tokenSymbol}`)}</p>
+                                {!!saved.current?.scanDraft?.length&&scannedWallets.some(w=>saved.current.scanDraft[0]?.address===w.address)&&<small>{translator(lang)("Đã khôi phục ví đã chọn. Số dư quét là ảnh chụp cũ.","Selected wallets restored. Scan balances are snapshots.")}</small>}
+                                <ScanTools f={filters} update={setFilters} lang={lang} disabled={isScanning||autoScanActive} xlayer={scanChain==="xlayer"} visible={visibleWallets.map(w=>w.address)} hidden={hiddenSelected} head={scanHead} clearHidden={()=>setSelectedWallets(prev=>new Set(visibleWallets.map(w=>w.address).filter(addr=>prev.has(addr))))} choose={rows=>setSelectedWallets(new Set(rows))}/>
+                                <p className="airdrop-scan-desc">{(scanChain === "xlayer" ? filters.holders?"X Layer · "+tokenSymbol : t("airdropScanDesc") : `${t("scanChainDesc") || "Scan"} ${WALLET_CHAINS.find(c => c.key === scanChain)?.name || scanChain} ${t("scanChainDescEnd") || "for active wallets. Addresses without {token} on XLayer will be shown."}`).replace(/\$BANMAO|\{token\}/g, () => `${tokenSymbol}`).replace(/\{token\}/g, `$${tokenSymbol}`)}</p>
                                 {/* Chain selector */}
                                 <div className="scan-chain-selector">
                                     {WALLET_CHAINS.map(c => (
-                                        <button key={c.key} className={`scan-chain-btn ${scanChain === c.key ? "active" : ""}`} onClick={() => { playClick(); setScanChain(c.key); }} onMouseEnter={() => playHover()}>
+                                        <button key={c.key} className={`scan-chain-btn ${scanChain === c.key ? "active" : ""}`} disabled={isScanning || autoScanActive} onClick={() => { playClick(); setScanChain(c.key); setFilters(defaults); setScanError(""); }} onMouseEnter={() => playHover()}>
                                             <span className="scan-chain-icon">{c.icon}</span>
                                             <span className="scan-chain-name">{c.name}</span>
                                         </button>
@@ -3206,15 +1796,15 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                                 </div>
                                 <div className="airdrop-scan-btn-group">
                                     {autoScanActive ? (
-                                        <button className="airdrop-scan-btn" style={{ background: "linear-gradient(135deg, #ef4444 0%, #dc2626 100%)" }} onClick={stopAutoScan} onMouseEnter={() => playHover()}>
+                                        <button className="airdrop-scan-btn" style={{ background: "linear-gradient(135deg, #bf302b 0%, #a12621 100%)" }} onClick={stopAutoScan} onMouseEnter={() => playHover()}>
                                             <span className="airdrop-spinner" /> {t("autoScanStop") || "Stop Auto-Scan"} (#{scanCount})
                                         </button>
                                     ) : (
                                         <>
-                                            <button className="airdrop-scan-btn" onClick={handleScan} disabled={isScanning} onMouseEnter={() => playHover()}>
+                                            <button className="airdrop-scan-btn" onClick={handleScan} disabled={isScanning || tokenPending} onMouseEnter={() => playHover()}>
                                                 {isScanning ? <><span className="airdrop-spinner" /> {t("airdropScanning")} ({WALLET_CHAINS.find(c => c.key === scanChain)?.name})</> : <><AIcon name="target" size={14} /> {scannedWallets.length > 0 ? `${t("airdropScanMore")} (#${scanCount + 1})` : t("airdropScanButton")} — {WALLET_CHAINS.find(c => c.key === scanChain)?.name}</>}
                                             </button>
-                                            <button className="airdrop-scan-btn" style={{ background: "linear-gradient(135deg, #22c55e 0%, #16a34a 100%)", flex: "0 0 auto", padding: "0 16px" }} onClick={startAutoScan} disabled={isScanning} onMouseEnter={() => playHover()} title={t("autoScanStart") || "Auto-scan continuously"}>
+                                            <button className="airdrop-scan-btn" style={{ background: "linear-gradient(135deg, #06765b 0%, #006046 100%)", flex: "0 0 auto", padding: "0 16px" }} onClick={startAutoScan} disabled={isScanning || tokenPending} onMouseEnter={() => playHover()} title={t("autoScanStart") || "Auto-scan continuously"}>
                                                 🔄 {t("autoScanStart") || "Auto"}
                                             </button>
                                         </>
@@ -3228,37 +1818,37 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                             </div>
                             {/* ═══ Professional Scan Dashboard ═══ */}
                             {(isScanning || autoScanActive || scannedWallets.length > 0 || scanStats.totalBlocksScanned > 0) && (
-                                <div className="scan-dashboard">
+                                <div className="scan-dashboard"><details className="drop-scan-details"><summary>{translator(lang)("Chi tiết quét","Scan details")} · {scannedWallets.length} {t("airdropWallets")}</summary>
                                     {/* Stats Grid — 6 cards */}
                                     <div className="scan-stats-grid">
                                         <div className="scan-stat-card">
-                                            <div className="scan-stat-icon" style={{color: "#a855f7"}}>👛</div>
-                                            <div className="scan-stat-value" style={{color: "#c084fc"}}>{scannedWallets.length.toLocaleString()}</div>
+
+                                            <div className="scan-stat-value" style={{color: "var(--drop-focus)"}}>{scannedWallets.length.toLocaleString()}</div>
                                             <div className="scan-stat-label">{t("airdropScanCount") || "Wallets"}</div>
                                         </div>
                                         <div className="scan-stat-card">
-                                            <div className="scan-stat-icon" style={{color: "#3b82f6"}}>🔄</div>
-                                            <div className="scan-stat-value" style={{color: "#60a5fa"}}>{scanCount}</div>
+
+                                            <div className="scan-stat-value" style={{color: "var(--drop-focus)"}}>{scanCount}</div>
                                             <div className="scan-stat-label">{t("airdropScanTimes") || "Rounds"}</div>
                                         </div>
                                         <div className="scan-stat-card">
-                                            <div className="scan-stat-icon" style={{color: "#f97316"}}>📦</div>
-                                            <div className="scan-stat-value" style={{color: "#fb923c"}}>{scanStats.totalBlocksScanned.toLocaleString()}</div>
+
+                                            <div className="scan-stat-value" style={{color: "var(--drop-warning)"}}>{scanStats.totalBlocksScanned.toLocaleString()}</div>
                                             <div className="scan-stat-label">Blocks</div>
                                         </div>
                                         <div className="scan-stat-card">
-                                            <div className="scan-stat-icon" style={{color: "#ef4444"}}>🚫</div>
-                                            <div className="scan-stat-value" style={{color: "#f87171"}}>{scanStats.walletsSkipped.toLocaleString()}</div>
+
+                                            <div className="scan-stat-value" style={{color: "var(--drop-danger)"}}>{scanStats.walletsSkipped.toLocaleString()}</div>
                                             <div className="scan-stat-label">Skipped</div>
                                         </div>
                                         <div className="scan-stat-card">
-                                            <div className="scan-stat-icon" style={{color: "#eab308"}}>⚡</div>
-                                            <div className="scan-stat-value" style={{color: "#facc15"}}>{scanStats.scanSpeed}/s</div>
+
+                                            <div className="scan-stat-value" style={{color: "var(--drop-warning)"}}>{scanStats.scanSpeed}/s</div>
                                             <div className="scan-stat-label">Speed</div>
                                         </div>
                                         <div className="scan-stat-card">
-                                            <div className="scan-stat-icon" style={{color: "#22c55e"}}>⏱</div>
-                                            <div className="scan-stat-value" style={{color: "#4ade80"}}>{scanElapsed}</div>
+
+                                            <div className="scan-stat-value" style={{color: "var(--drop-success)"}}>{scanElapsed}</div>
                                             <div className="scan-stat-label">Elapsed</div>
                                         </div>
                                     </div>
@@ -3286,10 +1876,10 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                                                 <div className="scan-hitrate">
                                                     <svg viewBox="0 0 36 36" className="scan-hitrate-svg">
                                                         <path className="scan-hitrate-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="3" />
-                                                        <path className="scan-hitrate-fill" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke={scanStats.hitRate > 50 ? "#4ade80" : scanStats.hitRate > 20 ? "#facc15" : "#f87171"} strokeWidth="3" strokeDasharray={`${scanStats.hitRate}, 100`} strokeLinecap="round" />
+                                                        <path className="scan-hitrate-fill" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke={scanStats.hitRate > 50 ? "var(--drop-success)" : scanStats.hitRate > 20 ? "var(--drop-warning)" : "var(--drop-danger)"} strokeWidth="3" strokeDasharray={`${scanStats.hitRate}, 100`} strokeLinecap="round" />
                                                     </svg>
                                                     <div className="scan-hitrate-text">
-                                                        <span className="scan-hitrate-value" style={{color: scanStats.hitRate > 50 ? "#4ade80" : scanStats.hitRate > 20 ? "#facc15" : "#f87171"}}>{scanStats.hitRate}%</span>
+                                                        <span className="scan-hitrate-value" style={{color: scanStats.hitRate > 50 ? "var(--drop-success)" : scanStats.hitRate > 20 ? "var(--drop-warning)" : "var(--drop-danger)"}}>{scanStats.hitRate}%</span>
                                                         <span className="scan-hitrate-label">hit rate</span>
                                                     </div>
                                                 </div>
@@ -3302,7 +1892,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                                         <div className="scan-feed">
                                             <div className="scan-feed-header" onClick={() => setShowActivityLog(!showActivityLog)}>
                                                 <span><AIcon name="list" size={11} /> Activity Log ({scanActivityLog.length})</span>
-                                                <span className="lang-arrow">{showActivityLog ? "▲" : "▼"}</span>
+                                                <span>{showActivityLog ? "−" : "+"}</span>
                                             </div>
                                             {showActivityLog && (
                                                 <div className="scan-feed-body">
@@ -3326,42 +1916,50 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                                             <AIcon name="trophy" size={10} /> All-time: {lifetimeStats.totalBlocks.toLocaleString()} blocks · {lifetimeStats.totalWallets.toLocaleString()} wallets · {lifetimeStats.totalSessions} sessions · {lifetimeStats.totalSkipped.toLocaleString()} skipped
                                         </div>
                                     )}
+                                </details>
                                 </div>
                             )}
                             {scanError && <div className="airdrop-scan-error"><AIcon name="warning" size={14} /> {scanError}</div>}
                             {scannedWallets.length > 0 && (
                                 <>
+                                    <div className="drop-filters">
+                                        <input type="search" value={walletSearch} onChange={e=>setWalletSearch(e.target.value)}
+                                            aria-label={translator(lang)("Tìm địa chỉ ví","Find wallet")} placeholder={translator(lang)("Tìm theo địa chỉ ví","Search wallets")}/>
+                                        <label><input type="checkbox" checked={onlySelected} onChange={e=>setOnlySelected(e.target.checked)}/>{translator(lang)("Chỉ ví đã chọn","Selected only")}</label>
+                                    </div>
                                     <div className="airdrop-scan-actions">
-                                        <span className="airdrop-scan-count">{scannedWallets.length} {t("airdropScanCount")} · {scanCount} {t("airdropScanTimes")}{scanStats.walletsSkipped > 0 ? ` · 🚫${scanStats.walletsSkipped} skipped` : ""}</span>
+                                        <span className="airdrop-scan-count">{(needle||onlySelected)&&<span>{visibleWallets.length} {translator(lang)("ví hiển thị","shown")} · </span>}<strong>{t("scanSelectedCount")} {selectedWallets.size}/{scannedWallets.length}</strong> · {scannedWallets.length} {t("airdropScanCount")} · {scanCount} {t("airdropScanTimes")}{scanStats.walletsSkipped > 0 ? ` · ${scanStats.walletsSkipped} ${translator(lang)("đã bỏ qua","skipped")}` : ""}</span>
                                         <div className="airdrop-scan-buttons">
-                                            <button className="airdrop-select-btn" onClick={() => { playClick(); setSelectedWallets(new Set(scannedWallets.map(w => w.address))); }}><AIcon name="checkSmall" size={12} /> {t("airdropSelectAll")}</button>
-                                            <button className="airdrop-select-btn" onClick={() => { playClick(); setSelectedWallets(new Set()); }}><AIcon name="xCircle" size={12} /> {t("airdropDeselectAll")}</button>
-                                            <button className="airdrop-select-btn export" onClick={() => {
+                                            <button className="airdrop-select-btn" onClick={() => { playClick(); setSelectedWallets(prev=>new Set([...prev,...visibleWallets.map(w=>w.address)])); }}><AIcon name="checkSmall" size={12} /> {t("airdropSelectAll")}</button>
+                                            <button className="airdrop-select-btn" onClick={() => { playClick(); setSelectedWallets(prev=>{const next=new Set(prev);visibleWallets.forEach(w=>next.delete(w.address));return next;}); }}><AIcon name="xCircle" size={12} /> {t("airdropDeselectAll")}</button>
+                                            <button className="airdrop-select-btn export" disabled={!visibleWallets.length} onClick={() => {
                                                 playClick();
-                                                const csv = ["address,OKB,USDT", ...scannedWallets.map(w => `${w.address},${w.balances.OKB || "0"},${w.balances.USDT || "0"}`)];
+                                                const csv = ["address,OKB,USDT", ...visibleWallets.map(w => `${w.address},${w.balances.OKB || "0"},${w.balances.USDT || "0"}`)];
                                                 downloadFile(csv.join("\n"), `scanned_wallets_${Date.now()}.csv`);
-                                                showToast(`${scannedWallets.length} ${t("addressesImported")} → CSV`);
-                                            }}>📥 {t("airdropExportCsv")}</button>
+                                                showToast(`${visibleWallets.length} ${t("addressesImported")} · CSV`);
+                                            }}><AIcon name="download" size={14}/> {t("airdropExportCsv")}</button>
                                         </div>
                                     </div>
                                     <div className="airdrop-wallet-list">
-                                        {scannedWallets.map(w => {
+                                        {!visibleWallets.length && <p role="status">{translator(lang)("Không có ví phù hợp","No matching wallets")}</p>}
+                                        {visibleWallets.map(w => {
                                             const wKey = w.address.toLowerCase();
                                             const wTokens = walletTokenBalances[wKey] || [];
                                             const wTotal = walletTotalValues[wKey];
                                             const wLoading = walletBalancesLoading.has(wKey);
                                             return (
                                             <div key={w.address} className={`airdrop-wallet-card ${selectedWallets.has(w.address) ? "selected" : ""}`}>
-                                                <div className="airdrop-wallet-row" onClick={() => { playClick(); toggleWallet(w.address); }}>
-                                                    <div className="airdrop-wallet-check">{selectedWallets.has(w.address) ? <AIcon name="check" size={16} className="text-green" /> : <span className="check-empty" />}</div>
-                                                    <span className="airdrop-wallet-full-addr">{w.address}</span>
-                                                </div>
+                                                <label className="airdrop-wallet-row">
+                                                    <input type="checkbox" checked={selectedWallets.has(w.address)} onChange={()=>{playClick();toggleWallet(w.address);}}/>
+                                                    <span className="airdrop-wallet-full-addr" title={w.address}>{compact(w.address)}</span>
+                                                    {w.isContract&&<small>Contract</small>}{w.hasToken&&w.checkedToken?.toLowerCase()===tokenAddress.toLowerCase()&&<small>Holder</small>}{w.observedBlock&&<small>#{w.observedBlock}</small>}
+                                                </label>
                                                 <div className="airdrop-wallet-meta">
                                                     <div className="airdrop-wallet-balances">
                                                         {/* 1. Total Value badge (first position) */}
-                                                        {wTotal && parseFloat(wTotal) > 0 && <span className="wallet-total-value-badge"><AIcon name="chart" size={11} /> ${fmtBal(wTotal)}</span>}
+                                                        {wTotal != null && !balanceErrors.has(wKey) && <span className="wallet-total-value-badge"><AIcon name="chart" size={11} /> ${fmtBal(wTotal)}</span>}
                                                         {/* 2. OKB from scan — always show, styled badge */}
-                                                        {parseFloat(w.balances.OKB) > 0 && <span className="wallet-okb-badge"><AIcon name="coins" size={11} /> {fmtBal(w.balances.OKB)} OKB</span>}
+                                                        {w.balances.OKB != null && <span className="wallet-okb-badge"><AIcon name="coins" size={11} /> {fmtBal(w.balances.OKB)} OKB</span>}
                                                         {/* 3. Multi-token chips (top 3, exclude OKB to avoid duplication) */}
                                                         {wTokens.filter(t => t.symbol !== "OKB").slice(0, 3).map(tok => (
                                                             <span key={tok.symbol + tok.tokenAddress} className="airdrop-wallet-bal">
@@ -3370,27 +1968,27 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                                                             </span>
                                                         ))}
                                                         {wTokens.filter(t => t.symbol !== "OKB").length > 3 && <span className="airdrop-wallet-bal dim" style={{ cursor: "pointer" }} onClick={(e) => { e.stopPropagation(); setExpandedWallet(expandedWallet === w.address ? null : w.address); }}>+{wTokens.filter(t => t.symbol !== "OKB").length - 3}</span>}
-                                                        {wTokens.length === 0 && !wTotal && parseFloat(w.balances.OKB) === 0 && <span className="airdrop-wallet-bal dim">{t("airdropActiveWallet")}</span>}
+                                                        {wLoading ? <span role="status" className="airdrop-wallet-bal dim">{t("walletLoadingBalances")}</span> : balanceErrors.has(wKey) && <span role="status" className="drop-error">{translator(lang)("Chưa cập nhật đủ số dư. Hãy làm mới.","Incomplete balances. Refresh to retry.")}</span>}
                                                     </div>
                                                     <div className="airdrop-wallet-actions">
                                                         <button className="airdrop-wallet-action-btn" title={t("airdropCopyAddress")} onClick={(e) => { e.stopPropagation(); copyText(w.address); showToast(t("airdropAddressCopied")); }}><AIcon name="copy" size={12} /></button>
                                                         <a className="airdrop-wallet-action-btn" title={t("airdropViewOnExplorer")} href={`${XLAYER_EXPLORER}/address/${w.address}`} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()}><AIcon name="link" size={12} /></a>
-                                                        <button className={`airdrop-wallet-action-btn ${wLoading ? "spin-icon" : ""}`} title="Refresh balances" onClick={(e) => {
+                                                        <button className={`airdrop-wallet-action-btn ${wLoading ? "spin-icon" : ""}`} title={translator(lang)("Làm mới số dư","Refresh balances")} onClick={(e) => {
                                                             e.stopPropagation();
                                                             if (!wLoading) fetchWalletAllBalances(w.address);
                                                         }}>{wLoading ? <span className="airdrop-spinner" style={{ width: 12, height: 12 }} /> : <AIcon name="refresh" size={12} />}</button>
-                                                        <button className="airdrop-wallet-action-btn" title={t("airdropViewAssets")} onClick={(e) => {
+                                                        <button className="airdrop-wallet-action-btn" aria-expanded={expandedWallet===w.address} title={t("airdropViewAssets")} onClick={(e) => {
                                                             e.stopPropagation();
                                                             const newAddr = expandedWallet === w.address ? null : w.address;
                                                             setExpandedWallet(newAddr);
                                                             // Lazy-load full balances on expand
-                                                            if (newAddr && !walletTokenBalances[wKey]) fetchWalletAllBalances(w.address);
-                                                        }}><AIcon name="wallet" size={12} /></button>
+                                                            if (newAddr && !wLoading && (!walletTokenBalances[wKey] || balanceErrors.has(wKey))) fetchWalletAllBalances(w.address);
+                                                        }}>{expandedWallet===w.address?(translator(lang)("Thu gọn","Collapse")):(translator(lang)("Tài sản","Assets"))}</button>
                                                     </div>
                                                 </div>
                                                 {expandedWallet === w.address && (
                                                     <div className="airdrop-wallet-detail">
-                                                        <div className="airdrop-wallet-detail-title"><AIcon name="wallet" size={13} /> {t("airdropViewAssets")} {wTotal && <span className="wallet-detail-total">· ${parseFloat(wTotal).toFixed(2)} USD</span>}</div>
+                                                        <div className="airdrop-wallet-detail-title"><AIcon name="wallet" size={13} /> {t("airdropViewAssets")} {wTotal!=null && !balanceErrors.has(wKey) && <span className="wallet-detail-total">· ${parseFloat(wTotal).toFixed(2)} USD</span>}</div>
                                                         {wLoading && <div className="wallet-detail-loading"><span className="airdrop-spinner" /> {t("walletLoadingBalances") || "Loading balances..."}</div>}
                                                         <div className="airdrop-wallet-detail-grid">
                                                             {/* Legacy fallback */}
@@ -3422,9 +2020,11 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                                                 )}
                                             </div>
                                         );})}
-                                        
+
                                     </div>
-                                    {selectedWallets.size > 0 && <div className="airdrop-selected-count"><AIcon name="check" size={13} /> {selectedWallets.size} {t("airdropSelected")}</div>}
+                                    {selectedWallets.size > 0 && <button type="button" className="airdrop-scan-btn drop-use-wallets" onClick={()=>amountRef.current?.scrollIntoView({block:"center"})}>
+                                        {lang==="vi"?"Sử dụng "+selectedWallets.size+" ví đã chọn":"Use "+selectedWallets.size+" selected wallets"}
+                                    </button>}
                                 </>
                             )}
                         </>
@@ -3443,7 +2043,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                             </div>
 
                             {/* Row 2: Token Selection (collapsible) */}
-                            {!selectedHotToken && !(holderTokenInput && holderTokenInput.startsWith("0x") && holderTokenInput.length >= 40) ? (
+                            {!selectedHotToken && !isAddress(holderTokenInput) ? (
                                 <>
                                     {/* Search input (same style as token selector above) */}
                                     <div className="airdrop-holder-input-row">
@@ -3453,14 +2053,15 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                                         </div>
                                     </div>
 
-                                    {/* Token list (auto-loaded) */}
-                                    {hotTokensLoading && <div className="airdrop-scan-note" style={{ textAlign: "center" }}><span className="airdrop-spinner" /> {t("hotTokensLoading")}</div>}
-                                    {hotTokens.length > 0 && (
+                                    {holderChain === "196" && !holderTokenInput.trim() && (
+                                        <button type="button" className="airdrop-quick-btn" onClick={() => { playClick(); setHolderTokenInput(BANMAO_TOKEN); }}>{t("defaultBanmao")}</button>
+                                    )}
+                                    {searchHolders && hotTokensLoading && <div className="airdrop-scan-note" style={{ textAlign: "center" }}><span className="airdrop-spinner" /> {t("hotTokensLoading")}</div>}
+                                    {searchHolders && hotTokens.length > 0 && (
                                         <div className="holder-token-list">
                                             {hotTokens
                                                 .filter(tok => {
-                                                    if (!holderTokenInput) return true;
-                                                    const q = holderTokenInput.toLowerCase();
+                                                    const q = holderTokenInput.trim().toLowerCase();
                                                     return tok.tokenSymbol?.toLowerCase().includes(q) || tok.tokenName?.toLowerCase().includes(q) || tok.tokenContractAddress?.toLowerCase().includes(q);
                                                 })
                                                 .slice(0, 8).map(tok => (
@@ -3509,7 +2110,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                                             <div className="holder-token-addr-full">{selectedHotToken}</div>
                                         );
                                     })() : (
-                                        <div className="holder-token-addr-full">{holderTokenInput}
+                                        <div className="holder-token-addr-full" title={holderTokenInput}>{compact(holderTokenInput)}
                                             <button className="holder-addr-copy" onClick={(e) => { e.stopPropagation(); copyText(holderTokenInput); showToast(t("airdropAddressCopied")); }}><AIcon name="copy" size={11} /></button>
                                         </div>
                                     )}
@@ -3522,11 +2123,11 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                             )}
 
                             {/* Row 3: Scan mode toggle + Scan button group (centered, like XLayer pattern) */}
-                            {(() => { const hasValidToken = selectedHotToken || (holderTokenInput && holderTokenInput.startsWith("0x") && holderTokenInput.length >= 40); return hasValidToken; })() && (
+                            {(selectedHotToken || isAddress(holderTokenInput)) && (
                                 <>
                                     <div className="holder-scan-mode-toggle">
                                         <button className={`holder-scan-mode-btn ${holderScanMode === "top" ? "active" : ""}`} onClick={() => { playClick(); setHolderScanMode("top"); }}>
-                                            ⚡ {t("scanHolders") || "Quick Scan"}
+                                            {t("scanHolders") || "Quick Scan"}
                                             <span className="holder-mode-badge">API</span>
                                         </button>
                                         <button className={`holder-scan-mode-btn ${holderScanMode === "all" ? "active" : ""}`} onClick={() => { playClick(); setHolderScanMode("all"); }}>
@@ -3538,7 +2139,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                                     {/* Scan / Stop / Auto button group (centered) */}
                                     <div className="airdrop-scan-btn-group" style={{ justifyContent: "center" }}>
                                         {fullHolderScanning ? (
-                                            <button className="airdrop-scan-btn" style={{ background: "linear-gradient(135deg, #ef4444 0%, #dc2626 100%)" }} onClick={stopFullHolderScan}>
+                                            <button className="airdrop-scan-btn" style={{ background: "linear-gradient(135deg, #bf302b 0%, #a12621 100%)" }} onClick={stopFullHolderScan}>
                                                 <span className="airdrop-spinner" /> {t("stopScan") || "Stop"}
                                             </button>
                                         ) : (
@@ -3547,7 +2148,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                                                     {holderScanning ? <><span className="airdrop-spinner" /> {t("scanningHolders")}</> : <><AIcon name="target" size={14} /> {holderResults.length > 0 ? `${t("airdropScanMore") || "Scan More"} (#${holderResults.length})` : (holderScanMode === "all" ? (t("scanAllHolders") || "Deep Scan") : t("scanHolders"))}</>}
                                                 </button>
                                                 {holderScanMode === "all" && (
-                                                    <button className="airdrop-scan-btn" style={{ background: "linear-gradient(135deg, #22c55e 0%, #16a34a 100%)", flex: "0 0 auto", padding: "0 16px" }} onClick={() => { fullHolderAbortRef.current = false; scanAllHolders(); }} disabled={holderScanning || fullHolderScanning} onMouseEnter={() => playHover()} title={t("autoScanStart") || "Auto-scan"}>
+                                                    <button className="airdrop-scan-btn" style={{ background: "linear-gradient(135deg, #06765b 0%, #006046 100%)", flex: "0 0 auto", padding: "0 16px" }} onClick={() => { fullHolderAbortRef.current = false; scanAllHolders(); }} disabled={holderScanning || fullHolderScanning} onMouseEnter={() => playHover()} title={t("autoScanStart") || "Auto-scan"}>
                                                         🔄 {t("autoScanStart") || "Auto"}
                                                     </button>
                                                 )}
@@ -3578,7 +2179,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                                         </div>
                                         <div className="holder-progress-stat">
                                             <span className="holder-progress-icon">👛</span>
-                                            <span className="holder-progress-val" style={{color: "#4ade80"}}>{fullHolderProgress.found.toLocaleString()}</span>
+                                            <span className="holder-progress-val" style={{color: "var(--drop-success)"}}>{fullHolderProgress.found.toLocaleString()}</span>
                                             <span className="holder-progress-label">holders</span>
                                         </div>
                                     </div>
@@ -3632,11 +2233,11 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                                             <div key={h.address} className={`airdrop-holder-item ${selectedHolders.has(h.address) ? "selected" : ""}`} onClick={() => { playClick(); setSelectedHolders(prev => { const s = new Set(prev); s.has(h.address) ? s.delete(h.address) : s.add(h.address); return s; }); }}>
                                                 <div className="airdrop-wallet-check">{selectedHolders.has(h.address) ? <AIcon name="check" size={14} className="text-green" /> : <span className="check-empty" />}</div>
                                                 <span className="airdrop-recipient-index">#{i + 1}</span>
-                                                <span className="airdrop-wallet-full-addr">{h.address}</span>
+                                                <span className="airdrop-wallet-full-addr" title={h.address}>{compact(h.address)}</span>
                                                 {parseFloat(h.amount) > 0 && <span className="holder-balance-badge">{parseFloat(h.amount) > 1e6 ? `${(parseFloat(h.amount)/1e6).toFixed(1)}M` : parseFloat(h.amount) > 1e3 ? `${(parseFloat(h.amount)/1e3).toFixed(1)}K` : parseFloat(h.amount).toFixed(2)}</span>}
                                                 <div className="holder-item-actions" onClick={e => e.stopPropagation()}>
-                                                    <button className="airdrop-wallet-action-btn" onClick={() => { copyText(h.address); showToast(t("airdropAddressCopied")); }}><AIcon name="copy" size={11} /></button>
-                                                    <a className="airdrop-wallet-action-btn" href={getHolderExplorerUrl(h.address)} target="_blank" rel="noopener noreferrer"><AIcon name="link" size={11} /></a>
+                                                    <button className="airdrop-wallet-action-btn" aria-label={t("airdropCopyAddress")} onClick={() => { copyText(h.address); showToast(t("airdropAddressCopied")); }}><AIcon name="copy" size={11} /></button>
+                                                    <a className="airdrop-wallet-action-btn" aria-label={t("airdropViewOnExplorer")} href={getHolderExplorerUrl(h.address)} target="_blank" rel="noopener noreferrer"><AIcon name="link" size={11} /></a>
                                                 </div>
                                             </div>
                                         ))}
@@ -3649,8 +2250,8 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                                             <button className="airdrop-select-btn" onClick={importHolders} style={{ padding: "8px 16px" }}>
                                                 <AIcon name="download" size={13} /> {t("importHolders")}
                                             </button>
-                                            <button className="airdrop-scan-btn holder-airdrop-now-btn" onClick={() => { importHolders(); setTimeout(() => { const manualTab = document.querySelector('[data-tab="manual"]') as HTMLButtonElement; if (manualTab) manualTab.click(); }, 200); }} style={{ padding: "8px 20px", fontSize: 13 }}>
-                                                ⚡ Airdrop
+                                            <button className="airdrop-scan-btn holder-airdrop-now-btn" onClick={() => { importHolders(); requestAnimationFrame(()=>amountRef.current?.scrollIntoView({block:"center"})); }} style={{ padding: "8px 20px", fontSize: 13 }}>
+                                                Airdrop
                                             </button>
                                         </div>
                                     </div>
@@ -3675,7 +2276,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
 
 
             {/* Amount */}
-            <div className="airdrop-amount-section">
+            <div ref={amountRef} className="airdrop-amount-section">
                 <div className="airdrop-amount-mode-toggle">
                     <label className="airdrop-label"><AIcon name="coins" size={14} /> {t("airdropAmountLabel")}</label>
                     <div className="airdrop-mode-btns">
@@ -3686,11 +2287,11 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                 {amountMode === "equal" ? (
                     <>
                         <div className="airdrop-amount-input-wrapper">
-                            <input type="number" className="airdrop-amount-input" value={amountPerWallet} onChange={e => setAmountPerWallet(e.target.value)} placeholder="100" min="1" />
+                            <input type="number" className="airdrop-amount-input" inputMode="decimal" value={amountPerWallet} onChange={e => setAmountPerWallet(e.target.value)} placeholder="100" min="0" step="any" />
                             <div className="airdrop-amount-actions">
                                 {amountPerWallet && <button className="airdrop-clear-amount-btn" onClick={() => { playClick(); setAmountPerWallet(""); }} title="Clear">×</button>}
-                                {isConnected && recipients.length > 0 && balanceNum > 0 && (
-                                    <button className="airdrop-max-btn" onClick={() => { playClick(); setAmountPerWallet(String(Math.floor(balanceNum / recipients.length))); }} title={`Max: ${formatNum(Math.floor(balanceNum / recipients.length))} per wallet`}>MAX</button>
+                                {isConnected && recipients.length > 0 && balanceUnits > 0n && (
+                                    <button className="airdrop-max-btn" onClick={() => { playClick(); setAmountPerWallet(maxEach); }} title={`Max: ${maxEach} per wallet`}>MAX</button>
                                 )}
                                 <span className="airdrop-amount-suffix">${tokenSymbol}</span>
                             </div>
@@ -3702,43 +2303,31 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                                 {recipients.length > 0 && <span className="airdrop-usd-total">Σ {recipients.length} {t("airdropWallets") || "wallets"} = <strong>${(parseFloat(amountPerWallet) * tokenPrice * recipients.length).toFixed(4).replace(/0+$/, '').replace(/\.$/, '')} USD</strong></span>}
                             </div>
                         )}
-                        <div className="airdrop-quick-amounts">{[
-                            11, 22, 33, 44, 55, 66, 77, 88, 99,
-                            111, 222, 333, 444, 555, 666, 777, 888, 999,
-                            1111, 2222, 3333, 4444, 5555, 6666, 7777, 8888, 9999,
-                            11111, 22222, 33333, 44444, 55555, 66666, 77777, 88888, 99999
-                        ].map(a => (
+                        <div className="airdrop-quick-amounts">
+                            {(showAllAmounts ? QUICK_AMOUNTS : QUICK_AMOUNTS.slice(0, 5)).map(a => (
                             <button key={a} className={`airdrop-quick-btn ${amountPerWallet === a.toString() ? "active" : ""}`} onClick={() => { playClick(); setAmountPerWallet(a.toString()); }} onMouseEnter={() => playHover()}>{a.toLocaleString("en-US")}</button>
-                        ))}</div>
+                            ))}
+                            <button type="button" className="airdrop-quick-btn amount-expand" aria-expanded={showAllAmounts}
+                                onClick={() => { playClick(); setShowAllAmounts(!showAllAmounts); }}>
+                                {showAllAmounts ? t("lessAmounts") : t("moreAmounts") + " +" + (QUICK_AMOUNTS.length - 5)}
+                            </button>
+                        </div>
                     </>
                 ) : (
                     <div className="airdrop-custom-info"><p className="airdrop-scan-desc">{t("airdropCustomAmountDesc") || "address,amount per line"}</p>{customAmounts.size > 0 && <div className="airdrop-stat-valid"><AIcon name="check" size={12} /> {customAmounts.size} {t("airdropCustomAmountsDetected") || "custom amounts"}</div>}</div>
                 )}
                 <div className="airdrop-balance-gas-row">
-                    {isConnected && banmaoBalance && <div className="airdrop-balance-display" title={t("tooltipBanmaoBalance")}><AIcon name="wallet" size={13} /> {formatNum(balanceNum)} ${tokenSymbol}</div>}
-                    {isConnected && okbBalance && <div className="airdrop-gas-display" title={t("tooltipOkbBalance")}><AIcon name="fuel" size={13} /> {okbNum.toFixed(4)} OKB</div>}
-                    {estimatedGas && <div className="airdrop-gas-display" title={t("tooltipGasEstimate")} style={{ opacity: 0.7 }}><AIcon name="chart" size={13} /> {estimatedGas}</div>}
+                    {isConnected && banmaoBalance && <div className="airdrop-balance-display" title={t("tooltipBanmaoBalance")}><AIcon name="wallet" size={13} /> {formatUnits(balanceUnits,tokenDecimals)} ${tokenSymbol}</div>}
+                    {isConnected && okbBalance && <div className="airdrop-gas-display" title={t("tooltipOkbBalance")}><AIcon name="fuel" size={13} /> {formatUnits(okbBalance.value,18)} OKB</div>}
                 </div>
                 {/* Real-time Gas Oracle */}
                 {isConnected && <div style={{ marginTop: 8 }}><GasOracleWidget t={t} compact={true} /></div>}
-                <a href="/gamefi/banmaosnake" target="_blank" rel="noopener noreferrer" className="airdrop-game-tip">
+                {tokenAddress === BANMAO_TOKEN && <a href="/gamefi/banmaosnake" target="_blank" rel="noopener noreferrer" className="airdrop-game-tip">
                     <AIcon name="bolt" size={13} />
-                    <span>{(t("airdropGameTip") || "").replace(/\$BANMAO/g, `$${tokenSymbol}`)}</span>
+                    <span>{(t("airdropGameTip") || "").replace(/\$BANMAO|\{token\}/g, () => `${tokenSymbol}`)}</span>
                     <AIcon name="link" size={11} />
-                </a>
-                {recipients.length > 0 && totalAmount > 0 && (
-                    <div className="airdrop-summary">
-                        <div className="airdrop-summary-row"><span><AIcon name="users" size={12} /> {t("airdropRecipients")}:</span><span>{recipients.length}</span></div>
-                        {amountMode === "equal" && <div className="airdrop-summary-row"><span><AIcon name="coins" size={12} /> {t("airdropEach")}:</span><span>{formatNum(amountNum)}</span></div>}
-                        <div className="airdrop-summary-row total"><span><AIcon name="chart" size={12} /> {t("airdropTotal")}:</span><span>{formatNum(totalAmount)} ${tokenSymbol}</span></div>
-                        {/* #15 Gas Optimization Info */}
-                        {sendMode === "batch" && recipients.length > 1 && (
-                            <div className="airdrop-summary-row">
-                                <span className="gas-savings-badge">⛽ {lang === "vi" ? "Tiết kiệm" : "Save"} ~{((recipients.length - 1) * 0.00015).toFixed(4)} OKB {lang === "vi" ? "so với gửi riêng" : "vs sequential"}</span>
-                            </div>
-                        )}
-                    </div>
-                )}
+                </a>}
+                {totalAmount>0&&!tokenPending&&estimate}
             </div>
 
             {/* Scheduler (#7) */}
@@ -3746,12 +2335,12 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                 <div className="airdrop-scheduler">
                     <div className="airdrop-scheduler-header">
                         <AIcon name="clock" size={14} />
-                        <span>{t("scheduleAirdrop") || "Schedule Airdrop"}</span>
+                        <span>{translator(lang)("Hẹn giờ mở màn hình xác nhận","Schedule review")}</span>
                     </div>
                     {!scheduleActive ? (
                         <div className="airdrop-scheduler-row">
                             <input type="datetime-local" className="airdrop-schedule-input" value={scheduledTime} onChange={e => setScheduledTime(e.target.value)} min={new Date().toISOString().slice(0, 16)} />
-                            <button className="airdrop-schedule-btn" onClick={startSchedule} disabled={!scheduledTime}><AIcon name="clock" size={13} /> {t("scheduleStart") || "Set"}</button>
+                            <button className="airdrop-schedule-btn" onClick={startSchedule} disabled={!scheduledTime || tokenPending}><AIcon name="clock" size={13} /> {t("scheduleStart") || "Set"}</button>
                         </div>
                     ) : (
                         <div className="airdrop-scheduler-active">
@@ -3777,16 +2366,13 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
             )}
 
             {/* Action */}
-            {!isConnected ? (
-                <div className="airdrop-connect-msg"><AIcon name="wallet" size={16} /> {t("airdropConnectWallet")}</div>
-            ) : (
-                <button className="airdrop-execute-btn" disabled={!recipients.length || totalAmount <= 0 || !hasEnough || scheduleActive} onClick={() => { playClick(); setStep("preview"); scrollToPanel(); }} onMouseEnter={() => playHover()}>
-                    {scheduleActive ? <><AIcon name="clock" size={16} /> {scheduleCountdown}</>
-                        : !hasEnough && totalAmount > 0 ? <><AIcon name="warning" size={16} /> {t("airdropInsufficientBalance")}</>
-                            : !recipients.length ? <><AIcon name="plus" size={16} /> {t("airdropAddAddresses")}</>
-                                : <><AIcon name="parachute" size={16} /> {t("airdropPreviewBtn")} ({recipients.length} {t("airdropWallets")})</>}
+                <button className="airdrop-execute-btn" disabled={!recipients.length || !(totalAmount > 0) || scheduleActive || tokenPending}
+                    onClick={() => { playClick(); setStep("preview"); scrollToPanel(); }} onMouseEnter={playHover}>
+                    <AIcon name="rocket" size={16} />
+                    {!recipients.length ? (activeTab === "scan" && scannedWallets.length ? t("scanPickFirst") : t("airdropAddAddresses")) : !(totalAmount > 0) ? t("enterDistributionAmount")
+                        : t(distributorConfigured ? "distributorReview" : "distributorDemo") + " · " + recipients.length + " " + t("airdropWallets")}
                 </button>
-            )}
+            </>}
         </div>
     );
 
@@ -3844,7 +2430,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                     <div className="lb-header">
                         <span className="lb-col-rank">#</span>
                         <span className="lb-col-addr">{t("lbWallet") || "Wallet"}</span>
-                        <span className="lb-col-amount">{t("lbTotalAmount") || "Total"} ${tokenSymbol}</span>
+                        <span className="lb-col-amount" title={tokenSymbol}>{t("lbTotalAmount") || "Total"}</span>
                         <span className="lb-col-recip">👛</span>
                         <span className="lb-col-count">{t("lbTimes") || "×"}</span>
                     </div>
@@ -3859,16 +2445,16 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                             const isMe = address?.toLowerCase() === row.address?.toLowerCase();
                             const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `${i + 1}`;
                             const profile = profileMap[row.address?.toLowerCase()];
-                            const displayName = profile?.name || row.name || `${row.address.slice(0, 6)}...${row.address.slice(-4)}`;
+                            const displayName = profile?.name || row.name;
                             const displayAvatar = profile ? AVATARS[profile.avatar] || AVATARS[0] : "";
                             return (
                                 <div key={row.address} className={`lb-row ${isMe ? "lb-row-me" : ""}`}>
                                     <span className="lb-col-rank">{medal}</span>
                                     <span className="lb-col-addr">
                                         {displayAvatar && <span style={{ marginRight: 3 }}>{displayAvatar}</span>}
-                                        <span style={{ cursor: "pointer", color: "#e2e8f0" }} onClick={() => setViewProfileAddr(row.address)} title={t("viewProfile") || "View profile"}>{displayName}</span>
+                                        <span style={{ cursor: "pointer", color: "var(--drop-ink)" }} onClick={() => setViewProfileAddr(row.address)} title={row.address}>{displayName || compact(row.address)}</span>
                                         {isMe && <span className="lb-you-badge">YOU</span>}
-                                        {isMe && <button className="lb-edit-profile-btn" onClick={() => setShowProfileEdit(true)} title={t("editProfile") || "Edit Profile"}>✏️</button>}
+                                        {isMe && <button className="lb-edit-profile-btn" onClick={() => setShowProfileEdit(true)} title={t("editProfile") || "Edit Profile"}><AIcon name="edit" size={16}/></button>}
                                         <span className="lb-wallet-actions">
                                             <button className="lb-wallet-action" title={t("airdropCopyAddress") || "Copy address"} onClick={() => { copyText(row.address); showToast(t("airdropAddressCopied")); }}><AIcon name="copy" size={10} /></button>
                                             <button className="lb-wallet-action" title={t("airdropViewOnExplorer") || "View on Explorer"} onClick={() => window.open(`${XLAYER_EXPLORER}/address/${row.address}`, "_blank")}><AIcon name="link" size={10} /></button>
@@ -3935,8 +2521,8 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
             {/* #4 Filter Bar */}
             <div className="hist-filter-bar">
                 <div className="hist-filter-group">
-                    <button className={`hist-filter-chip ${histFilter === "all" ? "active" : ""}`} onClick={() => setHistFilter("all")}>🌍 {lang === "vi" ? "Tất cả" : "All"}</button>
-                    <button className={`hist-filter-chip ${histFilter === "mine" ? "active" : ""}`} onClick={() => setHistFilter("mine")} disabled={!address}>👤 {lang === "vi" ? "Của tôi" : "Mine"}</button>
+                    <button className={`hist-filter-chip ${histFilter === "all" ? "active" : ""}`} onClick={() => setHistFilter("all")}>🌍 {translator(lang)("Tất cả","All")}</button>
+                    <button className={`hist-filter-chip ${histFilter === "mine" ? "active" : ""}`} onClick={() => setHistFilter("mine")} disabled={!address}>👤 {translator(lang)("Của tôi","Mine")}</button>
                 </div>
                 <div className="hist-filter-group">
                     <button className={`hist-filter-chip mini ${histStatusFilter === "all" ? "active" : ""}`} onClick={() => setHistStatusFilter("all")}>All</button>
@@ -3956,7 +2542,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                     ))}
                 </div>
             ) : filteredHistory.length === 0 ? (
-                <div className="side-empty">{histFilter === "mine" ? (lang === "vi" ? "Bạn chưa có airdrop nào" : "No airdrops from you yet") : (t("histEmpty") || "No airdrop history yet.")}</div>
+                <div className="side-empty">{histFilter === "mine" ? (translator(lang)("Bạn chưa có airdrop nào","No airdrops from you yet")) : (t("histEmpty") || "No airdrop history yet.")}</div>
             ) : (
                 <div className="hist-list">
                     {filteredHistory.slice(0, 20).map((row: any) => {
@@ -3970,25 +2556,25 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                                 <div className="hist-card-header">
                                     <span className={`hist-status ${isSuccess ? "green" : "red"}`}>{isSuccess ? "✅" : "❌"}</span>
                                     <span className="hist-date">{date.toLocaleDateString()} {date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
-                                    <span className="hist-mode-badge">{row.mode === "batch" ? "Batch" : `x${row.mode}`}</span>
+                                    <span className="hist-mode-badge">{row.mode === "batch" ? "Batch" : /^\d+$/.test(row.mode) ? `x${row.mode}` : row.mode}</span>
                                 </div>
                                 <div className="hist-sender">
-                                    <a href={`${XLAYER_EXPLORER}/address/${sender}`} target="_blank" rel="noopener noreferrer" className="hist-sender-link">
-                                        {sender.slice(0, 6)}...{sender.slice(-4)}
+                                    <a href={`${XLAYER_EXPLORER}/address/${sender}`} target="_blank" rel="noopener noreferrer" className="hist-sender-link" title={sender}>
+                                        {compact(sender)}
                                     </a>
                                     {/* #2 Copy Address */}
-                                    <button className="hist-copy-btn" onClick={() => { copyText(sender); showToast(t("airdropAddressCopied")); }} title="Copy">📋</button>
+                                    <button className="hist-copy-btn" onClick={() => { copyText(sender); showToast(t("airdropAddressCopied")); }} title="Copy"><AIcon name="copy" size={16}/></button>
                                     {isMe && <span className="hist-you-badge">YOU</span>}
                                 </div>
                                 <div className="hist-card-body">
                                     <span className="hist-amount">{amt > 1e6 ? `${(amt / 1e6).toFixed(1)}M` : amt > 1e3 ? `${(amt / 1e3).toFixed(1)}K` : amt.toLocaleString()} {row.token_symbol}</span>
-                                    <span className="hist-arrow">→</span>
-                                    <span className="hist-recipients">{row.recipient_count} {lang === "vi" ? "ví airdrop" : "wallets airdropped"}</span>
+
+                                    <span className="hist-recipients">{row.recipient_count} {translator(lang)("ví airdrop","wallets airdropped")}</span>
                                 </div>
                                 <div className="hist-card-footer">
-                                    <span className="hist-stats">✅ {row.success_count} {lang === "vi" ? "thành công" : "sent"}{Number(row.failed_count) > 0 ? ` · ❌ ${row.failed_count} ${lang === "vi" ? "lỗi" : "failed"}` : ""}</span>
-                                    <a className="hist-tx-link" href={`${XLAYER_EXPLORER}/tx/${row.tx_hash}`} target="_blank" rel="noopener noreferrer">
-                                        TX: {row.tx_hash.slice(0, 8)}...{row.tx_hash.slice(-4)} <AIcon name="link" size={10} />
+                                    <span className="hist-stats">✅ {row.success_count} {translator(lang)("thành công","sent")}{Number(row.failed_count) > 0 ? ` · ❌ ${row.failed_count} ${translator(lang)("lỗi","failed")}` : ""}</span>
+                                    <a title={row.tx_hash} className="hist-tx-link" href={`${XLAYER_EXPLORER}/tx/${row.tx_hash}`} target="_blank" rel="noopener noreferrer">
+                                        TX {compact(row.tx_hash)}
                                     </a>
                                 </div>
                             </div>
@@ -4004,7 +2590,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
         <div className="airdrop-side-panel side-analytics">
             <div className="side-panel-header">
                 <AIcon name="chart" size={16} />
-                <span>📊 {lang === "vi" ? "Phân Tích" : "Analytics"}</span>
+                <span>📊 {translator(lang)("Phân Tích","Analytics")}</span>
             </div>
             {!analyticsData ? (
                 <div className="hist-skeleton-list">
@@ -4019,13 +2605,13 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                 <div className="analytics-content">
                     {/* Daily Chart */}
                     <div className="analytics-section">
-                        <div className="analytics-section-title">{lang === "vi" ? "Airdrop 14 ngày qua" : "Airdrops (14 days)"}</div>
+                        <div className="analytics-section-title">{translator(lang)("Airdrop 14 ngày qua","Airdrops (14 days)")}</div>
                         <div className="analytics-chart">
                             {(() => {
                                 const daily = analyticsData.daily || [];
                                 const maxCount = Math.max(...daily.map((d: any) => Number(d.count)), 1);
                                 return daily.length === 0 ? (
-                                    <div className="analytics-empty">{lang === "vi" ? "Chưa có dữ liệu" : "No data yet"}</div>
+                                    <div className="analytics-empty">{translator(lang)("Chưa có dữ liệu","No data yet")}</div>
                                 ) : (
                                     <div className="analytics-bars">
                                         {daily.map((d: any, i: number) => {
@@ -4048,15 +2634,15 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                     </div>
                     {/* Top Senders */}
                     <div className="analytics-section">
-                        <div className="analytics-section-title">🏆 {lang === "vi" ? "Top Người Gửi" : "Top Senders"}</div>
+                        <div className="analytics-section-title">{translator(lang)("Top Người Gửi","Top Senders")}</div>
                         <div className="analytics-top-list">
                             {(analyticsData.topSenders || []).map((s: any, i: number) => (
                                 <div key={i} className="analytics-top-item">
                                     <span className="analytics-top-rank">#{i + 1}</span>
-                                    <a href={`${XLAYER_EXPLORER}/address/${s.sender_address}`} target="_blank" rel="noopener noreferrer" className="analytics-top-addr">
-                                        {s.sender_address.slice(0, 6)}...{s.sender_address.slice(-4)}
+                                    <a href={`${XLAYER_EXPLORER}/address/${s.sender_address}`} target="_blank" rel="noopener noreferrer" className="analytics-top-addr" title={s.sender_address}>
+                                        {compact(s.sender_address)}
                                     </a>
-                                    <span className="analytics-top-count">{s.count}x → {s.total_recipients} {t("airdropWallets")}</span>
+                                    <span className="analytics-top-count">{s.count}x · {s.total_recipients} {t("airdropWallets")}</span>
                                 </div>
                             ))}
                         </div>
@@ -4070,8 +2656,8 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
     const rightPanel = (
         <div className="airdrop-right-panel">
             <div className="right-panel-tabs">
-                <button className={`right-tab ${rightTab === "history" ? "active" : ""}`} onClick={() => setRightTab("history")}>🕐 {t("histTab") || "History"}</button>
-                <button className={`right-tab ${rightTab === "analytics" ? "active" : ""}`} onClick={() => setRightTab("analytics")}>📊 {lang === "vi" ? "Phân Tích" : "Analytics"}</button>
+                <button className={rightTab === "history" ? "right-tab active" : "right-tab"} onClick={() => setRightTab("history")}>🕐 {t("histTab") || "History"}</button>
+                <button className={rightTab === "analytics" ? "right-tab active" : "right-tab"} onClick={() => setRightTab("analytics")}>📊 {translator(lang)("Phân tích","Analytics")}</button>
             </div>
             {rightTab === "history" ? historyPanel : analyticsPanel}
         </div>
@@ -4079,16 +2665,17 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
 
     return (
         <>
-            <nav className="airdrop-mobile-workspace-tabs" aria-label={lang === "vi" ? "Không gian làm việc" : "Airdrop workspace"}>
-                <button type="button" className={mobileWorkspace === "send" ? "active" : ""} onClick={() => setMobileWorkspace("send")}>🚀 {lang === "vi" ? "Gửi" : "Send"}</button>
+            <nav className="airdrop-mobile-workspace-tabs" aria-label={translator(lang)("Không gian làm việc","Airdrop workspace")}>
+                <button type="button" className={mobileWorkspace === "send" ? "active" : ""} onClick={() => setMobileWorkspace("send")}>🚀 {translator(lang)("Gửi","Send")}</button>
                 <button type="button" className={mobileWorkspace === "leaderboard" ? "active" : ""} onClick={() => setMobileWorkspace("leaderboard")}>🏆 {t("lbTab") || "Leaderboard"}</button>
-                <button type="button" className={mobileWorkspace === "history" ? "active" : ""} onClick={() => { setRightTab("history"); setMobileWorkspace("history"); }}>🕐 {t("histTab") || "History"}</button>
+                <button type="button" className={mobileWorkspace === "history" ? "active" : ""} onClick={() => setMobileWorkspace("history")}>🕐 {t("histTab") || "History"}</button>
             </nav>
-            <div className={`airdrop-layout-3col mobile-workspace-${mobileWorkspace}`}>
+            <div className={"airdrop-layout-3col mobile-workspace-" + mobileWorkspace}>
                 {leaderboardPanel}
                 {mainPanel}
                 {rightPanel}
             </div>
+            <DistributorHub lang={lang} access={access} />
             {/* Profile Edit Modal — rendered at top level to escape stacking context */}
             {showProfileEdit && (
                 <div className="lb-profile-modal-overlay" onClick={() => setShowProfileEdit(false)}>
@@ -4126,7 +2713,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                 const vAmt = vRow ? parseFloat(vRow.total_amount || "0") / 1e18 : 0;
                 const vCount = vRow ? Number(vRow.total_airdrops || 0) : 0;
                 const vRecip = vRow ? Number(vRow.total_recipients || 0) : 0;
-                const vName = vp?.name || (vRow?.name) || `${viewProfileAddr.slice(0, 6)}...${viewProfileAddr.slice(-4)}`;
+                const vName = vp?.name || vRow?.name;
                 const vAvatar = vp ? AVATARS[vp.avatar] || AVATARS[0] : "🐱";
                 const isViewMe = address?.toLowerCase() === viewProfileAddr.toLowerCase();
                 return (
@@ -4135,7 +2722,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                             <div className="lb-profile-view-avatar">{vAvatar}</div>
                             <div className="lb-profile-view-name">{vName}</div>
                             <div className="lb-profile-view-address">
-                                <a href={`${XLAYER_EXPLORER}/address/${viewProfileAddr}`} target="_blank" rel="noopener noreferrer">{viewProfileAddr}</a>
+                                <a href={`${XLAYER_EXPLORER}/address/${viewProfileAddr}`} target="_blank" rel="noopener noreferrer" title={viewProfileAddr}>{compact(viewProfileAddr)}</a>
                             </div>
                             <div className="lb-profile-view-stats">
                                 <div className="lb-profile-view-stat">

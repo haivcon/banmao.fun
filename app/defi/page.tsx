@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { multiSenderAddress as AIRDROP_CONTRACT_ADDRESS } from "./airdrop/distributor/deployment";
 import {
   ArrowRight,
   Check,
@@ -60,8 +61,6 @@ import "./defi.css";
 const COMMUNITY_WALLET = "0x92809f2837f708163d375960063c8a3156fceacb";
 const DEAD_WALLET = "0x000000000000000000000000000000000000dead";
 
-const AIRDROP_CONTRACT_ADDRESS =
-  "0xf2d471711D24646b2C50E1F74a063caA7a6863a0";
 const IS_DEVELOPMENT = process.env.NODE_ENV === "development";
 
 const DEVELOPMENT_COPY: Record<Language, string> = {
@@ -1579,10 +1578,7 @@ export default function DeFiPage() {
                 label: copy.stakingContract,
                 address: STAKING_CONTRACT_ADDRESS,
               },
-              {
-                label: copy.airdropContract,
-                address: AIRDROP_CONTRACT_ADDRESS,
-              },
+              ...(AIRDROP_CONTRACT_ADDRESS ? [{ label: copy.airdropContract, address: AIRDROP_CONTRACT_ADDRESS }] : []),
               {
                 label: copy.communityWallet,
                 address: COMMUNITY_WALLET,

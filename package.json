@@ -17,6 +17,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "multisender:build": "node contracts/BanmaoAirdrop/build.mjs --multi",
+    "multisender:verify": "node contracts/BanmaoAirdrop/build.mjs --multi --check && node contracts/BanmaoAirdrop/verify-panel.cjs && node contracts/BanmaoAirdrop/verify-multi.mjs --multi",
+    "distributor:build": "node contracts/BanmaoAirdrop/build.mjs",
+    "distributor:verify": "node contracts/BanmaoAirdrop/build.mjs --check && node contracts/BanmaoAirdrop/verify.mjs",
     "typecheck": "tsc --noEmit --incremental false",
     "test": "jest",
     "test:contracts": "jest __tests__/contracts/banmaoBox.security.test.ts --runInBand",
@@ -56,6 +60,7 @@
     "three": "^0.182.0",
     "viem": "^2.38.6",
     "wagmi": "^2.19.2",
+    "xlayer-pqc": "file:vendor/xlayer-pqc",
     "zod": "4.4.3",
     "zustand": "^5.0.11"
   },
