@@ -98,6 +98,10 @@ export function Estimate({ kind, token, decimals, symbol, quantum, entries, raw,
                 </div>
                 <dl>
                     <div>
+                        <dt>{t("Số ví nhận","Recipient wallets")}</dt>
+                        <dd>{new Set(rows.map(row=>row.address.toLowerCase())).size}</dd>
+                    </div>
+                    <div>
                         <dt>{t("Số lượt chuyển", "Transfers")}</dt>
                         <dd>
                             {rows.length} · {batches.length} {t("lô", batches.length === 1 ? "batch" : "batches")}
@@ -126,6 +130,10 @@ export function Estimate({ kind, token, decimals, symbol, quantum, entries, raw,
                     <div>
                         <dt>{t("Phí dịch vụ", "Service fee")}</dt>
                         <dd>{feeText}</dd>
+                    </div>
+                    <div>
+                        <dt>{t("Gas dự kiến","Estimated gas")}</dt>
+                        <dd>{t("Sau khi mô phỏng","After simulation")}</dd>
                     </div>
                     <div>
                         <dt>{t("Tổng OKB chưa gồm gas", "Total OKB excluding gas")}</dt>

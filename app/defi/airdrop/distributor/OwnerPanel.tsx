@@ -1,4 +1,6 @@
 "use client";
+import {ChoiceMenu} from "../components/ChoiceMenu";
+import {Coins,Images,Layers} from "lucide-react";
 import { translator } from "./locale";
 import { Forecast, Audit } from "./Audit";
 import { usd, useOKBPrice } from "./Extras";
@@ -679,19 +681,9 @@ export default function OwnerPanel({ lang, reloadRoles }: Props) {
                         </button>
                         <label>
                             {t("Loại tài sản trong hợp đồng", "Asset held by contract")}
-                            <select
-                                value={kind}
-                                onChange={(e) => {
-                                    setKind(e.target.value);
-                                    setAsset("");
-                                    setUnits("");
-                                    setId("");
-                                }}
-                            >
-                                {["ERC-20", "ERC-721", "ERC-1155"].map((k) => (
-                                    <option key={k}>{k}</option>
-                                ))}
-                            </select>
+                            <ChoiceMenu label={t("Loại tài sản trong hợp đồng","Asset held by contract")} value={kind}
+                                onChange={next=>{setKind(next);setAsset("");setUnits("");setId("")}}
+                                options={["ERC-20","ERC-721","ERC-1155"].map((k,i)=>({value:k,label:k,icon:[Coins,Images,Layers][i]}))}/>
                         </label>
                         <p>
                             {kind === "ERC-20"

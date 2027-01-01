@@ -1,7 +1,7 @@
 import { createSharingMetadata } from "../../../lib/sharing/metadata";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { createDesktopViewport } from "../../../lib/responsive/displayStandard";
+import { createStandardViewport } from "../../../lib/responsive/displayStandard";
 
 export const metadata: Metadata = {
   ...createSharingMetadata("/defi/box"),
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport = {
-  ...createDesktopViewport("#07090f"),
+  ...createStandardViewport("#07090f"),
   colorScheme: "dark" as const,
 };
 
