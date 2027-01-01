@@ -47,6 +47,7 @@ import {
     Users,
     Layers,
     Plus,
+    ArrowLeft,
     ShieldCheck,
     CircleCheck,
     CircleAlert,
@@ -668,8 +669,8 @@ function Review({
         <section className={styles.box + " " + styles.review}>
             <Steps labels={stepLabels} step={done ? 3 : pending || (busy && operation === "send") ? 2 : 1} />
             <div className={styles.row}>
-                <button disabled={busy} onClick={back}>
-                    {t("Quay lại", "Back")}
+                <button className={styles.returnButton} disabled={busy||!!pending} onClick={back}>
+                    <ArrowLeft size={19} aria-hidden/>{t("Quay lại", "Back")}
                 </button>
                 <strong>
                     {done ? t("Đã gửi xong", "Sent") : t("Xác nhận gửi", "Review transfer")} · {symbol}

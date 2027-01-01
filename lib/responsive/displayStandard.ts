@@ -136,8 +136,8 @@ export const DISPLAY_PROFILES = Object.freeze([
 
 export function resolveDisplayProfile(pathname: string | null | undefined): DisplayProfile {
   const normalizedPath = pathname?.startsWith("/") ? pathname : "/";
-  // Only the overview opts in; legacy product canvases retain their profiles.
-  if (normalizedPath === "/defi") {
+  // Match the device-width viewports used by these DeFi layouts.
+  if (/^\/defi(?:\/(?:burn|airdrop|box)(?:\/.*)?|\/)?$/.test(normalizedPath)) {
     const defi = DISPLAY_PROFILES.find((profile) => profile.id === "defi")!;
     return { ...defi, mode: "responsive", minimumLayoutWidth: 320 };
   }

@@ -2650,3 +2650,25 @@ body,
     .burn-success-dialog > div[style*="font-size: 32px"] { font-size: 24px !important; overflow-wrap: anywhere; }
     .burn-success-dialog button { min-height: 44px; }
 }
+
+@media(max-width:768px){
+  .burn-page .burn-bento-container {margin-inline:8px;width:auto}
+  .burn-page .burn-bento-cell {padding:10px 6px}
+  .burn-page .burn-bento-stat .stat-label,.burn-page .burn-bento-stat .stat-unit,
+  .burn-page .burn-bento-allocation .alloc-desc,.burn-page .burn-bento-info p {
+    font-size:12px !important;line-height:1.35 !important;letter-spacing:normal;white-space:normal;overflow-wrap:anywhere
+  }
+  .burn-page .burn-bento-allocation .alloc-title {font-size:14px}
+  .burn-page .burn-bento-allocation .alloc-icon,.burn-page .burn-bento-allocation .alloc-icon img{
+    display:block;width:40px;height:40px;object-fit:contain
+  }
+  .burn-page .burn-bento-info p {color:var(--burn-text-muted) !important}
+  .burn-page .burn-leaderboard-item {display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:6px;padding:10px}
+  .burn-page .burn-user-info {min-width:0}
+  .burn-page .burn-user-address,.burn-page .burn-user-address>div {flex-wrap:wrap !important;flex-shrink:1 !important;min-width:0;max-width:100%}
+  .burn-page .burn-user-address .burn-social-link {white-space:normal !important;overflow-wrap:anywhere;max-width:100%;min-height:28px}
+  .burn-page .burn-user-stats {grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;overflow-wrap:anywhere}
+  .burn-page .burn-header-left:empty {display:none}
+  .burn-page .burn-header-right{margin-left:auto;flex:none}
+  .burn-page .burn-header-center {min-width:0;overflow-x:auto}
+}

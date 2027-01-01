@@ -685,3 +685,100 @@ body > .defi-lang-dropdown .defi-lang-check {
   .defi-app-shell__actions { gap: 4px; }
   .defi-app-shell__wallet-target .banmao-wallet-button { padding: 8px 10px; font-size: 12px; }
 }
+
+/* Shared navigation palette. Keep legacy content palettes scoped to each module. */
+.defi-app-shell {
+  --nav-base: #101222f7;
+  --nav-surface: #22243b;
+  --nav-ink: #f6f4ff;
+  --nav-muted: #c0bdd4;
+  --nav-edge: #a798e536;
+  --nav-ok: #67e7ba;
+  --nav-active: #f8f4ff;
+  --nav-tint: #9873fa22;
+  --nav-pill: linear-gradient(110deg,#503582,#343362,#64394f,#503582);
+  --nav-ribbon: linear-gradient(95deg,#8959ed,#c18bff,#fa87be,#ff9646,#f1b94a,#8959ed);
+}
+.defi-app-shell:has(:is(.burn-page,.defi-airdrop-page).light),
+.defi-app-shell[data-nav-theme="light"]:not(:has(:is(.burn-page,.defi-airdrop-page).dark)) {
+  --nav-base: #fffaf3f7;
+  --nav-surface: #fffdfb;
+  --nav-ink: #2e2438;
+  --nav-muted: #62576d;
+  --nav-edge: #65468832;
+  --nav-ok: #006955;
+  --nav-active: #512675;
+  --nav-tint: #b98ce521;
+  --nav-pill: linear-gradient(110deg,#ebddff,#f1e8ff,#ffdfcd,#ebddff);
+  --nav-ribbon: linear-gradient(95deg,#8542d9,#b476fb,#db63ae,#ed782c,#ecab43,#8542d9);
+}
+.defi-app-shell :is(.defi-app-shell__header,.defi-app-shell__bottom-nav) {
+  --defi-shell-text: var(--nav-ink);
+  --defi-shell-muted: var(--nav-muted);
+  background: linear-gradient(110deg,var(--nav-tint),transparent 45%,#fc91460b),var(--nav-base);
+  color:var(--nav-ink);
+  border-color:var(--nav-edge);
+  box-shadow:0 3px 18px #160b2810;
+}
+.defi-app-shell__header::after,.defi-app-shell__bottom-nav::before {
+  content:"";position:absolute;left:0;right:0;height:2px;pointer-events:none;
+  background:var(--nav-ribbon);background-size:220% 100%;opacity:.8;
+}
+.defi-app-shell__header::after {bottom:-1px}
+.defi-app-shell__bottom-nav::before {top:0}
+.defi-app-shell .defi-app-shell__brand-mark,
+.defi-app-shell .defi-app-shell__actions :is(.defi-network-status:not(.defi-network-status--wrong),.defi-lang-btn) {
+  background:var(--nav-surface);
+  color:var(--nav-ink);
+  border-color:var(--nav-edge);
+}
+.defi-app-shell .defi-app-shell__actions .defi-network-status.defi-network-status--ready {color:var(--nav-ok)}
+.defi-app-shell .defi-network-status--wrong {background:#641e37;color:#fff0f4}
+.defi-app-shell .defi-app-shell__nav-status {background:var(--nav-surface);color:var(--nav-muted)}
+.defi-app-shell :is(.defi-app-shell__nav-link,.defi-app-shell__bottom-link) {color:var(--nav-muted)}
+.defi-app-shell :is(.defi-app-shell__nav-link,.defi-app-shell__bottom-link):hover {background:var(--nav-tint);color:var(--nav-ink)}
+.defi-app-shell :is(.defi-app-shell__nav-link,.defi-app-shell__bottom-link)[aria-current="page"] {
+  position:relative;color:var(--nav-active);background:var(--nav-pill);background-size:220% 100%;
+  box-shadow:inset 0 0 0 1px var(--nav-edge);border-radius:12px;
+}
+.defi-app-shell .defi-app-shell__nav-link[aria-current="page"]::after {
+  display:block;bottom:0;left:15%;right:15%;background:var(--nav-ribbon);background-size:220% 100%;
+}
+body:has(:is(.burn-page,.defi-airdrop-page).light) > .defi-lang-dropdown,
+body:has(.defi-app-shell[data-nav-theme="light"]):not(:has(:is(.burn-page,.defi-airdrop-page).dark)) > .defi-lang-dropdown {
+  --defi-shell-muted:#655871;
+  --defi-shell-primary:#7740ad;
+  background:#fffaf6;
+  border-color:#dbcbe6;
+  box-shadow:0 16px 40px #34194229;
+  color:#32243f;
+}
+body > .defi-lang-dropdown .defi-lang-option {color:inherit}
+body > .defi-lang-dropdown .defi-lang-option:is(.active,:hover) {background:#ac82ef29;color:inherit}
+@keyframes defiNavSpectrum {from{background-position:0% 50%}to{background-position:100% 50%}}
+@media(prefers-reduced-motion:no-preference){
+  .defi-app-shell__header::after,.defi-app-shell__bottom-nav::before,
+  .defi-app-shell :is(.defi-app-shell__nav-link,.defi-app-shell__bottom-link)[aria-current="page"],
+  .defi-app-shell .defi-app-shell__nav-link[aria-current="page"]::after {
+    animation:defiNavSpectrum 7s ease-in-out infinite alternate;
+  }
+}
+
+@media (max-width: 900px) {
+  html:has(.defi-app-shell) {scroll-padding-block: calc(var(--defi-shell-header-height) + 8px) calc(78px + env(safe-area-inset-bottom))}
+  .defi-app-shell :is(.burn-header, .defi-airdrop-header) {
+    min-height: 52px !important; height:auto !important; padding:4px 10px !important;
+  }
+  .defi-app-shell :is(.burn-header-right, .defi-airdrop-actions) button,
+  .defi-app-shell .staking-page .header-controls-bottom .help-button {
+    min-width:44px !important;min-height:44px !important;flex-shrink:0;
+  }
+  .defi-app-shell .defi-contract-row code {white-space:normal;overflow-wrap:anywhere;font-size:12px;line-height:1.5}
+  .defi-app-shell .staking-page .menu-toggle-hint {color:#bac7dc;font-size:12px}
+  .defi-app-shell__content :is(input:not([type="checkbox"],[type="radio"],[type="range"]),textarea,select):focus {font-size:max(16px,1rem) !important}
+}
+@media (max-width: 480px) {
+  .defi-app-shell .defi-contract-row {grid-template-columns:minmax(0,1fr) auto}
+  .defi-app-shell .defi-contract-row dd {grid-row:2;grid-column:1/-1}
+  .defi-app-shell .defi-contract-actions {grid-column:2;grid-row:1}
+}

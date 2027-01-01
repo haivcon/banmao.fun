@@ -1,5 +1,8 @@
 "use client";
-import {AssetStudio,TokenChoices} from "../distributor/AssetStudio";
+import {ChoiceMenu} from "./ChoiceMenu";
+import {Activity,Ranking,panelData,type Rank} from "./ActivityPanels";
+import {useQuery} from "@tanstack/react-query";
+import {AssetStudio,TokenChoices,TokenPickerDialog,TokenIcon,tokenUSD} from "../distributor/AssetStudio";
 import {translator} from "../distributor/locale";
 
 import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
@@ -7,17 +10,17 @@ import Image from "next/image";
 import { useAccount, useBalance, usePublicClient } from "wagmi";
 import { type Address, type Hash, erc20Abi, isAddress, formatUnits, zeroAddress } from "viem";
 import AIcon from "./AirdropIcons";
-import { Estimate, Steps, WalletAction } from "../distributor/TransferUI";
+import { Estimate, WalletAction } from "../distributor/TransferUI";
 import { SendPanel } from "../distributor/SendPanel";
-import { labels, type Kind } from "../distributor/multi";
-import { Coins, Image as NftIcon, Layers, Gem, FileUp, Fuel } from "lucide-react";
+import { labels, type Kind, parseRows, prepare, totalOf, nativeValue } from "../distributor/multi";
+import { Trophy,Clock3,Send,ArrowLeft, ArrowLeftRight, Coins, Image as NftIcon, Layers, Gem, FileUp, Fuel } from "lucide-react";
 import multiStyles from "../distributor/distributor.module.css";
 import { DistributionPicker } from "../distributor/DistributionPicker";
 import { configured as distributorConfigured, distributor } from "../distributor/network";
 import DistributorHub, {useMultiSenderRole} from "../distributor/DistributorHub";
 import { ScanTools,defaults,match } from "../distributor/ScanTools";
 import { TopUp,useOKBPrice } from "../distributor/Extras";
-import { compact } from "../distributor/compact";
+import { compact, displayBalance } from "../distributor/compact";
 import GasOracleWidget from "./GasOracle";
 import { BANMAO_TOKEN, type RecipientEntry, type SendResult } from "./airdropTypes";
 // ===================== CONSTANTS =====================
@@ -136,7 +139,7 @@ function parseCSVContent(text: string): { address: string; amount?: string }[] {
         // Strip quotes from each field, handle Excel quoting
         const parts = line.split(/[,;\t]+/).map(s => s.trim().replace(/^"|"$/g, ''));
         // Find address (0x + 40 hex chars)
-        const addrPart = parts.find(p => /0x[a-fA-F0-9]{40}/i.test(p));
+        const addrPart = parts.find(p => /^0x[a-fA-F0-9]{40}$/i.test(p));
         if (addrPart) {
             const match = addrPart.match(/0x[a-fA-F0-9]{40}/i);
             if (match) {
@@ -180,7 +183,7 @@ function downloadFile(content: string, filename: string) {
 
 // ===================== COMPONENT =====================
 export default function AirdropPanel({ t, lang, playClick, playHover, playSuccess, playError }: AirdropPanelProps) {
-    const { address, isConnected } = useAccount();
+    const { address, isConnected, chainId:walletChain } = useAccount();
     const tokenClient = usePublicClient({ chainId: 196 });
 
     // === Session persistence helper ===
@@ -199,7 +202,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
     const [collection, setCollection] = useState<string>(()=>saved.current?.collection??"");
     const [nativeEqual,setNativeEqual]=useState(!saved.current?.rawRows);
     const [rawRows, setRawRows] = useState<string>(()=>saved.current?.rawRows??"");
-    const assetDrafts=useRef(new Map<Kind,{topUp:string;rawRows:string;collection:string}>());
+    const assetDrafts=useRef(new Map<Kind,{topUp:string;rawRows:string;collection:string;nativeEqual:boolean}>());
     const [topUp, setTopUp] = useState<string>(()=>saved.current?.topUp??"");
     const [showAllAmounts, setShowAllAmounts] = useState(false);
     // Never resume a custom-token preview with BANMAO silently substituted.
@@ -207,6 +210,10 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
 
     // State (with session restore)
     const [activeTab, setActiveTab] = useState<AirdropTab>(() => saved.current?.activeTab || "manual");
+    const [phase,setPhase]=useState(0);
+    const [chosen,setChosen]=useState(false);
+    const [tokenLogo,setTokenLogo]=useState("");
+    const lookupId=useRef(0);
     const [step, setStep] = useState<AirdropStep>("input");
     const [amountMode, setAmountMode] = useState<AmountMode>(() => saved.current?.amountMode || "equal");
     const [addressInput, setAddressInput] = useState(() => saved.current?.addressInput || "");
@@ -273,9 +280,6 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
     scanStatsRef.current = scanStats;
     // Lifetime persistent stats
     const [lifetimeStats, setLifetimeStats] = useState<{totalBlocks: number; totalWallets: number; totalSessions: number; totalSkipped: number} | null>(null);
-    // History filters
-    const [histFilter, setHistFilter] = useState<"all" | "mine">("all");
-    const [histStatusFilter, setHistStatusFilter] = useState<"all" | "success" | "failed">("all");
     const [autoScanActive, setAutoScanActive] = useState(false);
     const autoScanRef = useRef<boolean>(false);
     const [expandedWallet, setExpandedWallet] = useState<string | null>(null);
@@ -293,7 +297,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
     const [rawCandidate, setRawCandidate] = useState<Address | null>(null);
     const [recentTokens,setRecentTokens]=useState<{tokenAddress:string;symbol:string}[]>([]);
     useEffect(()=>setRecentTokens(loadStorage("banmao_recent_tokens",[])),[]);
-    const [showTokenSelector, setShowTokenSelector] = useState(Boolean(customDraft));
+    const [showTokenSelector, setShowTokenSelector] = useState(false);
     const [customTokenInput, setCustomTokenInput] = useState("");
     const [tokenLoading, setTokenLoading] = useState(false);
     const [tokenError, setTokenError] = useState("");
@@ -331,16 +335,16 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
     const [holderScanMode, setHolderScanMode] = useState<"top" | "all">("top");
 
     // Leaderboard & History state
-    const [leaderboardData, setLeaderboardData] = useState<any[]>([]);
-    const [leaderboardLoading, setLeaderboardLoading] = useState(false);
-    const [historyData, setHistoryData] = useState<any[]>([]);
-    const [historyLoading, setHistoryLoading] = useState(false);
+    const [lookupRequest,setLookupRequest]=useState<{hash:string}>();
     const [lbStats, setLbStats] = useState<any>(null);
     const [lbSortBy, setLbSortBy] = useState<"amount" | "recipients" | "airdrops">("amount");
-    // Analytics state (#12)
-    const [analyticsData, setAnalyticsData] = useState<any>(null);
     const access = useMultiSenderRole();
-    const [rightTab, setRightTab] = useState<"history" | "analytics">("history");
+    const rankQuery=useQuery({
+        queryKey:["airdrop-ranks",tokenAddress,lbSortBy,address],
+        queryFn:()=>panelData<Rank[]>({type:"leaderboard",token:tokenAddress,limit:"20",sort:lbSortBy,wallet:address||""}),
+        refetchInterval:60000,retry:1
+    });
+    const leaderboardData=rankQuery.data||[];
     const [mobileWorkspace, setMobileWorkspace] = useState<"send" | "leaderboard" | "history">("send");
     useEffect(()=>{
         const showSender=()=>setMobileWorkspace("send");
@@ -450,36 +454,24 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
         });
     }, [step, activeTab, amountMode, addressInput, parsedAddresses, amountPerWallet, customAmounts, tokenAddress, tokenSymbol, tokenDecimals, quantum, draftNeedsToken, saveSession,kind,collection,rawRows,topUp,scannedWallets,selectedWallets,scanHead]);
 
-    // Auto-fetch leaderboard & history — re-runs when tokenAddress changes
-    useEffect(() => {
-        let current=true;setLbStats(null);
-        const tokenParam = tokenAddress ? `&token=${tokenAddress}` : "";
-        fetch(`/api/airdrop-records?type=leaderboard&limit=20${tokenParam}`).then(r => r.json()).then(d => {
-            if (d.success) {
-                setLeaderboardData(d.data);
-                const addrs = (d.data as any[]).map((r: any) => r.address).filter(Boolean);
-                addrs.forEach((addr: string) => {
-                    fetch(`/api/burn-profiles?address=${addr}`).then(r => r.json()).then(pd => {
-                        if (pd.success && pd.profile) {
-                            setProfileMap(prev => ({ ...prev, [addr.toLowerCase()]: pd.profile }));
-                        }
-                    }).catch(() => {});
-                });
-            }
-        }).catch(() => {});
-        fetch(`/api/airdrop-records?type=stats${tokenParam}`).then(r => r.json()).then(d => { if (current && d.success) setLbStats(d.data); }).catch(() => {});
-        // Fetch ALL users' history
-        setHistoryLoading(true);
-        fetch(`/api/airdrop-records?type=all-history&limit=50${tokenParam}`).then(r => r.json()).then(d => { if (d.success) setHistoryData(d.data); }).catch(() => {}).finally(() => setHistoryLoading(false));
-        // #12 Fetch analytics
-        fetch(`/api/airdrop-records?type=analytics${tokenParam}`).then(r => r.json()).then(d => { if (d.success) setAnalyticsData(d.data); }).catch(() => {});
-        // Auto-refresh history every 30s (#1 Realtime History)
-        const histInterval = setInterval(() => {
-            fetch(`/api/airdrop-records?type=all-history&limit=50${tokenParam}`).then(r => r.json()).then(d => { if (d.success) setHistoryData(d.data); }).catch(() => {});
-            fetch(`/api/airdrop-records?type=stats${tokenParam}`).then(r => r.json()).then(d => { if (current && d.success) setLbStats(d.data); }).catch(() => {});
-        }, 30000);
-        return () => { current=false;clearInterval(histInterval); };
-    }, [tokenAddress]);
+    useEffect(()=>{
+        let current=true;
+        setLbStats(null);
+        const refresh=()=>panelData<NonNullable<typeof lbStats>>({type:"stats",token:tokenAddress}).then(data=>{if(current)setLbStats(data)}).catch(()=>{});
+        void refresh();
+        const timer=setInterval(refresh,30000);
+        return ()=>{current=false;clearInterval(timer)};
+    },[tokenAddress]);
+    const loadedProfiles=useRef(new Set<string>());
+    useEffect(()=>{
+        for(const {address:addr} of rankQuery.data||[]){
+            if(loadedProfiles.current.has(addr)||!isAddress(addr))continue;
+            loadedProfiles.current.add(addr);
+            fetch("/api/burn-profiles?address="+addr).then(r=>r.json()).then(pd=>{
+                if(pd.success&&pd.profile)setProfileMap(prev=>({...prev,[addr.toLowerCase()]:pd.profile}));
+            }).catch(()=>loadedProfiles.current.delete(addr));
+        }
+    },[rankQuery.data]);
     // Fetch price for the currently selected token — re-runs when tokenAddress changes
     useEffect(() => {
         const controller = new AbortController();
@@ -545,18 +537,17 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
     // Parse addresses (with blacklist filtering)
     const parseAddresses = useCallback((input: string) => {
         if (!input.trim()) { setParsedAddresses([]); setInvalidAddresses([]); setDuplicateCount(0); setDuplicateAddresses([]); setCustomAmounts(new Map()); return; }
-        const lines = input.split(/[\n;]+/).map(s => s.trim()).filter(Boolean);
+        const lines = input.split(/[\n;]+/).flatMap(s=>s.split(/,(?=\s*0x)/i)).map(s => s.trim()).filter(Boolean);
         const valid: string[] = [], invalid: string[] = [], seen = new Set<string>(), amounts = new Map<string, string>(), dupeList: string[] = [];
         let dupes = 0;
         for (const line of lines) {
             const parts = line.split(/[,\t\s]+/);
-            const addrStr = parts.find(p => /0x[a-fA-F0-9]{40}/.test(p));
+            const addrStr = parts.find(p => /^0x[a-fA-F0-9]{40}$/.test(p));
             if (addrStr) {
                 const match = addrStr.match(/0x[a-fA-F0-9]{40}/);
                 if (match) {
                     const norm = match[0].toLowerCase();
-                    if (norm === address?.toLowerCase()) continue;
-                    if (blacklist.has(norm)) continue; // Skip blacklisted
+                    if (norm === address?.toLowerCase() || blacklist.has(norm) || norm===zeroAddress || norm===distributor.toLowerCase()){invalid.push(line);continue;}
                     if (seen.has(norm)) { dupeList.push(match[0]); continue; }
                     seen.add(norm);
                     if (isAddress(match[0])) {
@@ -565,7 +556,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                         if (amt) amounts.set(norm, amt);
                     } else invalid.push(line);
                 }
-            } else if (line.startsWith("0x")) invalid.push(line);
+            } else if (!/^(address|wallet|recipient)([,\s]|$)/i.test(line)) invalid.push(line);
         }
         setParsedAddresses(valid); setInvalidAddresses(invalid); setDuplicateCount(dupeList.length); setDuplicateAddresses(dupeList); setCustomAmounts(amounts);
     }, [address, blacklist]);
@@ -581,16 +572,12 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
         return addrs.map(a => ({
             address: a,
             amount: amountMode === "custom" && customAmounts.has(a.toLowerCase())
-                ? customAmounts.get(a.toLowerCase())! : amountPerWallet,
+                ? customAmounts.get(a.toLowerCase())! : amountMode==="custom"?"":amountPerWallet,
         }));
     }, [activeTab, parsedAddresses, selectedWallets, amountMode, customAmounts, amountPerWallet, useSegment, segmentSize, segmentPage]);
 
-    const recipientEntries = getEntries();
+    const recipientEntries = useMemo(getEntries,[getEntries]);
     const recipients = recipientEntries.map(r => r.address);
-    const amountNum = parseFloat(amountPerWallet) || 0;
-    const totalAmount = amountMode === "custom"
-        ? recipientEntries.reduce((s, r) => s + (parseFloat(r.amount) || 0), 0)
-        : amountNum * recipients.length;
     const balanceUnits = banmaoBalance?.value ?? 0n;
     const maxEach = recipients.length ? formatUnits(balanceUnits / BigInt(recipients.length), tokenDecimals) : "0";
 
@@ -799,13 +786,15 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                 const firstLine = text.split(/\r?\n/)[0]?.toLowerCase() || "";
                 const isBalanceExport = /okb|usdt|balance/i.test(firstLine);
 
-                if (amountMode === "custom" && !isBalanceExport) {
+                if (!isBalanceExport && entries.some(e => !!e.amount)) {
+                    setAmountMode("custom");
                     // Custom mode + non-balance CSV: keep address,amount pairs
                     const hasAmounts = entries.some(e => e.amount);
                     setAddressInput(entries.map(e => e.amount ? `${e.address},${e.amount}` : e.address).join("\n"));
                     showToast(`📊 ${entries.length} ${t("addressesImported")}${hasAmounts ? ` (${t("withAmounts") || "with amounts"})` : ""}`);
                 } else {
-                    // Equal mode OR balance export: only extract addresses
+                    // A balance export must never prefill transfer amounts.
+                    setAmountMode("equal");
                     const uniqueAddresses = [...new Set(entries.map(e => e.address))];
                     setAddressInput(uniqueAddresses.join("\n"));
                     showToast(`📊 ${uniqueAddresses.length} ${t("addressesImported")}${isBalanceExport ? " (balances ignored)" : ""}`);
@@ -941,7 +930,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
         // Use global DB stats (visible to all users) instead of local history
         if (lbStats) {
             return {
-                totalDistributed: Number(lbStats.total_distributed || 0),
+                totalDistributed: Number(lbStats.total_amount_raw || 0) / 10**tokenDecimals,
                 totalWallets: Number(lbStats.total_recipients || 0),
                 totalSessions: Number(lbStats.total_airdrops || 0),
             };
@@ -952,7 +941,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
         const totalWallets = assetHistory.reduce((s, h) => s + h.successCount, 0);
         const totalSessions = assetHistory.length;
         return { totalDistributed, totalWallets, totalSessions };
-    }, [lbStats, history, tokenAddress]);
+    }, [lbStats, history, tokenAddress, tokenDecimals]);
 
     // ========== QR Scanner (#6) ==========
     const startQrScanner = async () => {
@@ -1006,7 +995,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
 
     // ========== Scheduler (#7) ==========
     const startSchedule = () => {
-        if (!scheduledTime) return;
+        if (!scheduledTime || !canReview) return;
         const target = new Date(scheduledTime).getTime();
         if (target <= Date.now()) { showToast(t("schedulePast") || "Time must be in the future"); return; }
         setScheduleActive(true);
@@ -1017,7 +1006,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                 clearInterval(scheduleTimerRef.current);
                 setScheduleActive(false);
                 setScheduleCountdown("");
-                setStep("preview");
+                if(reviewAllowed.current)setStep("preview");
                 scrollToPanel();
                 return;
             }
@@ -1042,7 +1031,9 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
         stopQrScanner();
     }, []);
 
-    const selectToken = (contract: Address, symbol: string, decimals: number, raw = false) => {
+    const selectToken = (contract: Address, symbol: string, decimals: number, raw = false, logo="") => {
+        setTokenLogo(logo);
+        if(contract.toLowerCase()!==tokenAddress.toLowerCase()){setAmountPerWallet("");setChosen(false);}
         setTopUp("");
         setBaseUnitsOnly(raw);
         setRawCandidate(null);
@@ -1061,7 +1052,8 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
         playClick();
     };
 
-    const resolveCustomToken = async (value = customTokenInput) => {
+    const resolveCustomToken = async (value = customTokenInput,logo="") => {
+        const request=++lookupId.current;
         const contract = value.trim();
         if (!isAddress(contract)) { setTokenError(t("invalidTokenAddress")); return; }
         if (contract.toLowerCase() === BANMAO_TOKEN) return selectToken(BANMAO_TOKEN, "BANMAO", 18);
@@ -1077,17 +1069,18 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                 tokenClient.readContract({ ...erc20, functionName: "balanceOf", args: [address ?? BANMAO_TOKEN] }),
                 tokenClient.readContract({ ...erc20, functionName: "allowance", args: [address ?? BANMAO_TOKEN, distributorConfigured ? distributor : BANMAO_TOKEN] }),
             ]);
+            if(request!==lookupId.current)return;
             const symbol = name.trim() || contract;
             if (decimals === null) {
                 setRawCandidate(contract);
                 return;
             }
-            selectToken(contract, symbol, decimals);
+            selectToken(contract, symbol, decimals,false,logo);
             showToast(t("tokenLoaded") + " · " + symbol);
         } catch {
-            setTokenError(t("tokenLoadError"));
+            if(request===lookupId.current)setTokenError(t("tokenLoadError"));
         } finally {
-            setTokenLoading(false);
+            if(request===lookupId.current)setTokenLoading(false);
         }
     };
 
@@ -1330,7 +1323,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
     };
 
     const stopFullHolderScan = () => { fullHolderAbortRef.current = true; };
-    const amountRef=useRef<HTMLDivElement>(null);
+
     const importHolders = () => {
         const addrs = selectedHolders.size > 0 ? Array.from(selectedHolders) : filteredHolders.map(h => h.address);
         if (!addrs.length) return;
@@ -1422,6 +1415,71 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
     const prior=new Set(history.filter(h=>h.token?.toLowerCase()===tokenAddress.toLowerCase()).flatMap(h=>h.results?.filter(r=>r.success).map(r=>r.address.toLowerCase())??[]));
     const visibleWallets=scannedWallets.filter(w=>(!onlySelected||selectedWallets.has(w.address))&&w.address.toLowerCase().includes(needle)&&match(w,filters,prior,balanceErrors.has(w.address.toLowerCase())?undefined:walletTotalValues[w.address.toLowerCase()],scanHead,tokenAddress));
     const hiddenSelected=selectedWallets.size-visibleWallets.filter(w=>selectedWallets.has(w.address)).length;
+    const tr=translator(lang);
+    const phases=[tr("Tài sản","Asset"),tr("Người nhận","Recipients"),tr("Số lượng","Amount"),tr("Cách gửi","Method"),tr("OKB kèm","Top-up")];
+    const finalPhase=kind===1?3:4;
+    const scanning=isScanning||autoScanActive||holderScanning||fullHolderScanning;
+    const invalidAsset=kind===0?tokenPending||showTokenSelector:kind>=2&&(!isAddress(sendToken)||[zeroAddress,distributor.toLowerCase()].includes(sendToken.toLowerCase()));
+    let issue=invalidAsset?tr("Chọn tài sản và kiểm tra địa chỉ hợp đồng.","Select an asset and check its contract address."):"";
+    let blockedAt=0;
+
+    let uniqueCount=0;
+    let sum=0n;
+    if(!issue)try{
+        if(kind>=2){
+            const items=parseRows(kind,rawRows);
+            const ids=items.map(item=>item.id??"");
+            if(!ids.length||ids.some(id=>!/^\d{1,78}$/.test(id)||BigInt(id)>=2n**256n))throw Error(tr("Chọn vật phẩm hoặc nhập Token ID hợp lệ.","Select items or enter valid token IDs."));
+            if(kind===2&&new Set(ids.map(id=>String(BigInt(id)))).size!==ids.length)throw Error(tr("Không thể gửi cùng một NFT hai lần.","Each ERC-721 ID can only be sent once."));
+        }
+        blockedAt=1;
+        if(phase>=1){
+            if(scanning)throw Error(tr("Dừng quét trước khi tiếp tục.","Stop scanning to continue."));
+            if(kind===0&&activeTab!=="scan"&&duplicateCount)throw Error(tr("Xóa các ví trùng trước khi tiếp tục.","Remove duplicate addresses to continue."));
+            if(kind===0&&activeTab!=="scan"&&invalidAddresses.length)throw Error(tr("Kiểm tra địa chỉ sai, ví bị chặn và địa chỉ của chính bạn.","Check for invalid addresses, blocked wallets or your own address."));
+            const rows=kind===0?recipientEntries:parseRows(kind,rawRows);
+
+            uniqueCount=new Set(rows.map(r=>r.address.toLowerCase())).size;
+            if(!rows.length)throw Error(tr("Thêm ít nhất một ví nhận.","Add at least one recipient."));
+            if(rows.some(r=>blacklist.has(r.address.toLowerCase())))throw Error(tr("Danh sách có ví bị chặn.","Remove blocked recipients."));
+            try{prepare(kind,sendToken,sendDecimals,rows.map(r=>({...r,amount:"1"})),"",200,address??zeroAddress,distributor)}
+            catch{throw Error(tr("Kiểm tra ví nhận, ví trùng hoặc ví gửi trong danh sách.","Check for invalid or duplicate recipients and your own address."))}
+            blockedAt=2;
+            if(phase>=2){
+                try{sum=prepare(kind,sendToken,sendDecimals,rows,"",200,address??zeroAddress,distributor).reduce((v,b)=>v+totalOf(b),0n)}
+                catch{throw Error(tr("Nhập số lượng dương cho từng ví, đúng số chữ số thập phân.","Enter a positive amount for every recipient using the allowed decimals."))}
+                if(kind===0&&banmaoBalance&&sum>balanceUnits)throw Error(tr("Số dư token không đủ.","Insufficient token balance."));
+                if(kind===1&&okbBalance&&sum>=okbBalance.value)throw Error(tr("Không đủ OKB để gửi và trả gas.","Leave enough OKB for gas."));
+            }
+            blockedAt=3;
+            if(phase>=3&&!chosen)throw Error(tr("Chọn Standard hoặc Quantum để tiếp tục.","Select Standard or Quantum to continue."));
+            blockedAt=4;
+            if(phase===4&&kind!==1){
+                let native:bigint;
+                try{native=prepare(kind,sendToken,sendDecimals,rows,topUp,200,address??zeroAddress,distributor).reduce((v,b)=>v+nativeValue(b,0n),0n)}
+                catch{throw Error(tr("Kiểm tra số OKB gửi kèm, tối đa 18 chữ số thập phân.","Check the OKB top-up, up to 18 decimal places."))}
+                if(native>0n&&okbBalance&&native>=okbBalance.value)throw Error(tr("Không đủ OKB để gửi kèm và trả gas.","Insufficient OKB for top-ups and gas."));
+            }
+        }
+    }catch(e){issue=e instanceof Error&&!e.message.startsWith("CSV")?e.message:tr("Kiểm tra số cột trong từng dòng.","Check the number of columns in each row.")}
+    const canReview=phase===finalPhase&&!issue&&(!distributorConfigured||!!address&&walletChain===196);
+    const reviewAllowed=useRef(false);
+    useEffect(()=>{reviewAllowed.current=canReview},[canReview]);
+    const previous=()=>{
+        if(!phase||scheduleActive||scanning)return;
+        setPhase(Math.min(phase-1,blockedAt));
+        scrollToPanel();
+    };
+    const openTokens=()=>{
+        setTokenError("");setRawCandidate(null);setCustomTokenInput("");setShowTokenSelector(true);
+    };
+    const advance=()=>{
+        if(issue||scheduleActive)return;
+        if(phase<finalPhase)setPhase(phase+1);
+        else if(canReview)setStep("preview");
+        else return;
+        playClick();scrollToPanel();
+    };
     const stepLabels=["stepSetup","stepPreview","stepSending","stepDone"].map(k=>t(k));
     const estimate=<Estimate kind={kind} token={sendToken} symbol={sendSymbol} decimals={sendDecimals}
         quantum={quantum} topUp={topUp} raw={rawRows} entries={recipientEntries} lang={lang}/>;
@@ -1429,7 +1487,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
         if(autoScanActive)stopAutoScan();
         setAddressInput("");setParsedAddresses([]);setAmountPerWallet("");setAmountMode("equal");setCustomAmounts(new Map());
         setSelectedWallets(new Set());setCurrentCsvFile(null);setRawRows("");setTopUp("");setCollection("");
-        setKind(0);selectToken(BANMAO_TOKEN,"BANMAO",18);assetDrafts.current.clear();setUseSegment(false);setSegmentPage(0);setActiveTab("manual");
+        setPhase(0);setChosen(false);setQuantum(false);setNativeEqual(true);setKind(0);selectToken(BANMAO_TOKEN,"BANMAO",18);assetDrafts.current.clear();setUseSegment(false);setSegmentPage(0);setActiveTab("manual");
         setShowHistory(false);setMobileWorkspace("send");setStep("input");scrollToPanel();
     };
 
@@ -1447,16 +1505,18 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
     const mainPanel = (
         <div className="airdrop-panel" ref={panelRef}>
             {toastEl}
-            <Steps step={0} labels={stepLabels}/>
+
             {/* Compact Header */}
             <div className="airdrop-panel-header-v2">
-                <div className="airdrop-header-left">
+                {phase>0?<button type="button" className={multiStyles.returnButton} disabled={scheduleActive||scanning} onClick={previous}>
+                    <ArrowLeft size={19} aria-hidden/>{tr("Quay lại","Back")}
+                </button>:<div className="airdrop-header-left">
                     <AIcon name="parachute" size={20} className="title-icon" />
                     <div>
                         <h3 className="airdrop-panel-title-v2">{t("airdropTitle")}</h3>
                         <p className="airdrop-panel-subtitle-v2">{(t("airdropSubtitle") || "").replace(/\$BANMAO|\{token\}/g, () => sendSymbol)}</p>
                     </div>
-                </div>
+                </div>}
                 <div className="airdrop-header-utils">
                     <button className="airdrop-util-btn" onClick={generateShareLink} title={t("shareLink") || "Share"}><AIcon name="share" size={14} /></button>
                     <button className="airdrop-util-btn" onClick={exportConfig} title={t("exportConfig") || "Export"}><AIcon name="download" size={14} /></button>
@@ -1465,6 +1525,17 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                 </div>
             </div>
 
+            <ol className={multiStyles.flow} aria-label={tr("Các bước thiết lập","Setup steps")}>
+                {phases.slice(0,finalPhase+1).map((title,i)=><li key={i} aria-current={phase===i?"step":undefined} data-past={i<phase}>
+                    <span>{i<phase?"✓":i+1}</span>{title}</li>)}
+            </ol>
+            {phase>0&&<div className={multiStyles.contextBar}>
+                <strong>{sendSymbol}</strong>
+                {phase>1&&<span>{uniqueCount} {tr("ví",uniqueCount===1?"wallet":"wallets")}</span>}
+                {phase>2&&<span>{formatUnits(sum,sendDecimals)} {sendSymbol}</span>}
+                {phase>3&&<span>{quantum?"Quantum":"Standard"}</span>}
+            </div>}
+            {phase===1&&kind===0&&<>
             {/* Data quick-access tabs */}
             <div className="airdrop-data-tabs">
                 <button aria-expanded={showHistory} className={`airdrop-data-tab ${showHistory?"active":""}`} onClick={()=>{playClick();setShowHistory(!showHistory);setShowBook(false);setShowBlacklist(false);setShowTemplates(false);}}>
@@ -1568,13 +1639,15 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                     )}
                 </div>
             )}
-            <div className={multiStyles.sectionTitle}><strong>{translator(lang)("Tài sản gửi","Asset")}</strong><span>X Layer</span></div>
+            </>}
+            {phase===0&&<>
+            <div className={multiStyles.sectionTitle}><strong>{translator(lang)("Chọn tài sản","Select asset")}</strong><span>X Layer</span></div>
             <div className={multiStyles.assets} role="group" aria-label={translator(lang)("Tài sản gửi","Asset")}>
                 {labels.map((label,i) => <button type="button" key={label} aria-pressed={kind === i} disabled={scheduleActive || isScanning || tokenLoading} onClick={() => {
                     if(kind === i) return;
-                    assetDrafts.current.set(kind,{topUp,rawRows,collection});
+                    assetDrafts.current.set(kind,{topUp,rawRows,collection,nativeEqual});
                     const draft=assetDrafts.current.get(i as Kind);
-                    setNativeEqual(!draft?.rawRows);setKind(i as Kind); setTopUp(draft?.topUp??""); setRawRows(draft?.rawRows??""); setCollection(draft?.collection??"");
+                    setChosen(false);setNativeEqual(draft?.nativeEqual??true);setKind(i as Kind); setTopUp(draft?.topUp??""); setRawRows(draft?.rawRows??""); setCollection(draft?.collection??"");
                 }}>
                     {[<Coins key="token" size={18}/>,<Gem key="okb" size={18}/>,<NftIcon key="nft" size={18}/>,<Layers key="items" size={18}/>][i]}
                     <span>{label}<small>{["Token",translator(lang)("Đồng gốc","Native"),"NFT",translator(lang)("NFT theo lô","Multi-token")][i]}</small></span>
@@ -1582,52 +1655,48 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
             </div>
             {kind === 0 && <>
             <div className={multiStyles.assetCard}>
-                <div className={multiStyles.assetHead}>
-                    <div>{tokenAddress===BANMAO_TOKEN?<Image unoptimized src={"/tokens/"+BANMAO_TOKEN+".png"} alt="" width={42} height={42}/>:<Coins size={32}/>}
-                        <div><strong>{tokenSymbol}</strong>
-                        <small>{tokenAddress===BANMAO_TOKEN?translator(lang)("Mặc định · ","Default · "):""}{tokenDecimals} decimals {tokenPrice>0&&<b> · ${tokenPrice.toFixed(10).replace(/0+$/, "").replace(/\.$/, "")}</b>}</small></div>
-                    </div>
-                    <button type="button" aria-expanded={showTokenSelector} disabled={tokenLoading||scheduleActive} aria-controls="airdrop-custom-token"
-                        onClick={()=>{setTokenError("");setRawCandidate(null);setCustomTokenInput("");setShowTokenSelector(v=>!v)}}>
-                        {showTokenSelector?translator(lang)("Đóng","Close"):t("changeSendToken")} {showTokenSelector?"↑":"▾"}
+                <div className={multiStyles.tokenBar}>
+                    <button type="button" className={multiStyles.tokenName} aria-label={tokenSymbol} aria-haspopup="dialog" disabled={tokenLoading||scheduleActive} onClick={openTokens}>
+                        <TokenIcon symbol={tokenSymbol} contract={tokenAddress} logo={tokenLogo}/>
+                        <span><strong>{tokenSymbol}</strong><small>{tokenPrice>0?"$"+tokenPrice.toFixed(10).replace(/0+$/, "").replace(/\.$/, ""):"ERC-20"}</small></span>
                     </button>
+                    <button type="button" className={multiStyles.switchToken} aria-expanded={showTokenSelector} disabled={tokenLoading||scheduleActive} aria-haspopup="dialog" onClick={openTokens}>
+                        <ArrowLeftRight size={17} aria-hidden/>{t("changeSendToken")}
+                    </button>
+                    <span className={multiStyles.chosenBalance} title={banmaoBalance?formatUnits(balanceUnits,tokenDecimals)+" "+tokenSymbol:undefined}>
+                        <small>{tr("Số dư","Balance")}</small>
+                        <strong>{banmaoBalance?displayBalance(formatUnits(balanceUnits,tokenDecimals)):"—"}</strong>
+                        <small>{banmaoBalance&&tokenPrice>0?tokenUSD(Number(formatUnits(balanceUnits,tokenDecimals))*tokenPrice):""}</small>
+                    </span>
                 </div>
+                {tokenAddress!==BANMAO_TOKEN&&<small className={multiStyles.caution}>{tr("Token chưa xác minh. Hãy đối chiếu hợp đồng trước khi gửi.","Unverified token. Check the contract before sending.")}</small>}
                 <div className={multiStyles.contractLine}>
                     <a href={XLAYER_EXPLORER+"/token/"+tokenAddress} target="_blank" rel="noopener noreferrer">{tokenAddress} ↗</a>
                     <button type="button" onClick={()=>{copyText(tokenAddress);showToast(t("airdropAddressCopied"))}} aria-label={t("copyTokenAddress")}><AIcon name="copy" size={16}/></button>
                 </div>
-                {banmaoBalance&&<small>{translator(lang)("Số dư","Balance")} · {formatUnits(balanceUnits,tokenDecimals)} {tokenSymbol}</small>}
-                {dashboardStats.totalSessions>0&&<details className={multiStyles.quickStats}>
-                    <summary>{translator(lang)("Thống kê","Stats")} {tokenSymbol} · {formatNum(dashboardStats.totalSessions)} airdrops</summary>
-                    <div><span>{t("dashTotalDistributed")} <b>{formatNum(dashboardStats.totalDistributed)} {tokenSymbol}</b></span>
+
+                <details className={multiStyles.quickStats}>
+                    <summary>{tr("Chi tiết","Details")} {tokenSymbol} · {formatNum(dashboardStats.totalSessions)} airdrops</summary>
+                    <div><span>Decimals <b>{baseUnitsOnly?"—":tokenDecimals}</b></span><span>{t("dashTotalDistributed")} <b>{formatNum(dashboardStats.totalDistributed)} {tokenSymbol}</b></span>
                     <span>{translator(lang)("Lượt nhận","Transfers")} <b>{formatNum(dashboardStats.totalWallets)}</b></span>
-                    <span>Airdrops <b>{formatNum(dashboardStats.totalSessions)}</b></span></div>
-                </details>}
+                    <span>Airdrops <b>{formatNum(dashboardStats.totalSessions)}</b></span>
+                    {currentTokenHolders&&<span>{translator(lang)("Người giữ","Holders")} <b>{Number(currentTokenHolders).toLocaleString("en-US")}</b></span>}
+                    {currentTokenLiquidity&&<span>{translator(lang)("Thanh khoản","Liquidity")} <b>${parseFloat(currentTokenLiquidity).toLocaleString("en-US",{maximumFractionDigits:0})}</b></span>}</div>
+                </details>
             </div>
             {showTokenSelector && (
-                <div className="airdrop-history-panel token-entry" id="airdrop-custom-token">
-                    <TokenChoices lang={lang} disabled={tokenLoading||scheduleActive} recent={recentTokens} select={a=>{setCustomTokenInput(a);void resolveCustomToken(a)}}/>
-                    <label className="airdrop-label" htmlFor="send-token-address">{t("tokenSelectorHint")}</label>
-                    <div className="token-entry-row">
-                        <textarea rows={2} id="send-token-address" className="airdrop-book-input" placeholder="0x" autoComplete="off"
-                            spellCheck={false} disabled={tokenLoading} value={customTokenInput}
-                            aria-invalid={!!tokenError} onChange={e => { setCustomTokenInput(e.target.value); setRawCandidate(null); setTokenError(""); }}
-                            onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); void resolveCustomToken(); } }} />
-                        <button className="airdrop-book-btn" type="button" disabled={!customTokenInput.trim() || tokenLoading} onClick={() => void resolveCustomToken()}>
-                            {tokenLoading ? "…" : t("loadToken")}
-                        </button>
-                    </div>
+                <TokenPickerDialog lang={lang} close={()=>{lookupId.current++;setTokenLoading(false);setShowTokenSelector(false);setCustomTokenInput("");setTokenError("");setRawCandidate(null)}}>
+                    <TokenChoices lang={lang} disabled={tokenLoading||scheduleActive} recent={recentTokens}
+                        current={tokenAddress} currentUSD={banmaoBalance?Number(formatUnits(balanceUnits,tokenDecimals))*tokenPrice:undefined} currentBalance={banmaoBalance?formatUnits(balanceUnits,tokenDecimals):undefined}
+                        query={customTokenInput} search={v=>{setCustomTokenInput(v);setTokenError("");setRawCandidate(null)}}
+                        select={(a,logo)=>{setCustomTokenInput(a);void resolveCustomToken(a,logo)}}/>
+                    {tokenLoading&&<small role="status">{translator(lang)("Đang đọc hợp đồng…","Reading contract…")}</small>}
                     {tokenError && <div role="alert" className="token-entry-error">{tokenError}</div>}
                     {rawCandidate && <div className="token-draft-warning" role="status">
                         {t("rawTokenWarning")}
                         <button type="button" onClick={() => selectToken(rawCandidate, "RAW", 0, true)}>{t("useRawToken")}</button>
                     </div>}
-                    <div className="token-entry-meta">
-                        <span>{tokenSymbol} · {tokenDecimals} decimals</span>
-                        {currentTokenHolders && <span className="token-holders-badge"><AIcon name="users" size={11} /> {Number(currentTokenHolders).toLocaleString()}</span>}
-                        {currentTokenLiquidity && <span className="token-holders-badge"><AIcon name="water" size={11} /> ${parseFloat(currentTokenLiquidity).toLocaleString(undefined, {maximumFractionDigits: 0})}</span>}
-                    </div>
-                </div>
+                </TokenPickerDialog>
             )}
             {baseUnitsOnly && <div className="token-draft-warning" role="status">{t("rawTokenWarning")} · {tokenAddress}</div>}
             {draftNeedsToken && <div className="token-draft-warning" role="status">
@@ -1636,23 +1705,15 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
             </div>}
 
             </>}
-            {kind!==0&&<div className={multiStyles.extra}>
-                {kind>=2&&<label>{translator(lang)("Hợp đồng bộ sưu tập","Collection contract")}
-                    <textarea rows={2} aria-label="NFT contract" placeholder={translator(lang)("Chọn NFT từ ví hoặc dán hợp đồng","Choose from wallet or paste contract")} value={collection} onChange={e=>{
-                        const next=e.target.value.trim();
-                        if(rawRows.trim()&&collection&&next.toLowerCase()!==collection.toLowerCase()){
-                            if(!window.confirm(translator(lang)("Xóa danh sách để đổi bộ sưu tập?","Clear rows to switch collection?")))return;
-                            setRawRows("");
-                        }
-                        setCollection(next)
-                    }}/>
-                    {collection&&!isAddress(collection)&&<small role="alert">{t("invalidTokenAddress")}</small>}</label>}
-                <AssetStudio equal={nativeEqual} setEqual={setNativeEqual} key={kind} kind={kind} raw={rawRows} change={setRawRows} lang={lang} balance={okbBalance?.value} collection={collection} choose={setCollection}/>
+            </>}
+            {kind!==0&&phase<=2&&<div className={multiStyles.extra+" "+multiStyles.assetStudio}>
+                {phase===2&&kind===2&&<strong>{tr("Mỗi NFT được gửi một lần.","Each NFT is sent once.")}</strong>}
+                <AssetStudio price={price} phase={phase} equal={nativeEqual} setEqual={setNativeEqual} key={kind} kind={kind} raw={rawRows} change={setRawRows} lang={lang} balance={okbBalance?.value} collection={collection} choose={setCollection}/>
             </div>}
-            <DistributionPicker mode={quantum ? "quantum" : "standard"} locked={scheduleActive} t={t}
-                onSelect={mode => { playClick(); setQuantum(mode === "quantum"); }} />
-
-            <WalletAction lang={lang}/>
+            {phase===3&&<DistributionPicker lang={lang} kind={kind} chosen={chosen} mode={quantum ? "quantum" : "standard"} locked={scheduleActive} t={t}
+                onSelect={mode => { playClick(); setChosen(true);setQuantum(mode === "quantum"); }} />}
+            {phase===4&&<>
+            <p className={multiStyles.methodNote}>{tr("Gửi thêm OKB để người nhận có thể trả gas. Mức này áp dụng cho mỗi lượt chuyển, kể cả khi một ví nhận nhiều NFT. Chọn Tắt nếu không cần.","Add OKB to help recipients pay for gas. The amount applies to each transfer, including multiple NFTs sent to the same wallet. Choose Off to skip.")}</p>
             {kind !== 1 && <label className={multiStyles.fuel}>
                 <Fuel size={18} aria-hidden/>
                 <span>{translator(lang)("Gửi kèm OKB","Include OKB")}<small>{translator(lang)("Mỗi lượt chuyển · tùy chọn","Per transfer · optional")}</small></span>
@@ -1662,8 +1723,9 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                 </span>
             </label>}
             {kind!==1&&<TopUp value={topUp} change={setTopUp} count={kind===0?recipientEntries.length:rawRows.split(/\r?\n/).filter(x=>x.trim()&&!/^address[,;\s]/i.test(x.trim())).length} balance={okbBalance?.value} lang={lang} price={price}/>}
-            {kind !== 0 ? <div className={multiStyles.extra}>
-                <details hidden={kind===1&&nativeEqual} open={kind===1}><summary>{translator(lang)("Nhập trực tiếp / CSV","Manual input / CSV")}</summary>
+            </>}
+            {kind!==0&&((kind===1&&!nativeEqual&&(phase===1||phase===2))||(kind>=2&&phase<=2))&&<div className={multiStyles.extra}>
+                <details className={multiStyles.batchImport} hidden={kind===1&&nativeEqual} open={kind===1}><summary>{translator(lang)("Nhập trực tiếp / CSV","Manual input / CSV")}</summary>
                 <div className={multiStyles.sectionTitle}><label htmlFor="multi-rows">{translator(lang)("Danh sách người nhận","Recipients")}</label>
                     <label className={multiStyles.upload} htmlFor="multi-file"><FileUp size={16}/> {translator(lang)("Nhập CSV / TXT","Import CSV / TXT")}
                     <input key={kind} id="multi-file" type="file" accept=".csv,.txt" onChange={async e=>{
@@ -1675,15 +1737,12 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                 <textarea aria-describedby="multi-format" id="multi-rows" rows={6} spellCheck={false} placeholder={kind === 1 ? "address,0.001" : kind === 2 ? "address,42" : "address,42,5"} value={rawRows} onChange={e=>setRawRows(e.target.value)}/>
 
                 </details>
-                {estimate}
-                <button className="airdrop-execute-btn" disabled={!rawRows.trim() || (kind >= 2 && !isAddress(collection.trim()))} onClick={()=>{setStep("preview");scrollToPanel();}}>
-                    {t(distributorConfigured ? "distributorReview" : "distributorDemo")} · {sendSymbol}
-                </button>
-            </div> : <>
+            </div>}
+            {kind===0&&phase===1&&<>
             {/* Tabs */}
             <div className="airdrop-tabs">
                 <button className={`airdrop-tab ${activeTab === "manual" ? "active" : ""}`} aria-pressed={activeTab === "manual"} data-tab="manual" onClick={() => { playClick(); setActiveTab("manual"); }}><AIcon name="edit" size={14} /> {t("airdropManualTab")}</button>
-                <button className={`airdrop-tab ${activeTab === "scan" ? "active" : ""}`} aria-pressed={activeTab === "scan"} data-tab="scan" onClick={() => { playClick(); setActiveTab("scan"); }}><AIcon name="target" size={14} /> {t("airdropScanTab")}</button>
+                <button className={`airdrop-tab ${activeTab === "scan" ? "active" : ""}`} aria-pressed={activeTab === "scan"} data-tab="scan" onClick={() => { playClick(); setAmountMode("equal");setActiveTab("scan"); }}><AIcon name="target" size={14} /> {t("airdropScanTab")}</button>
                 <button className={`airdrop-tab ${activeTab === "csv" ? "active" : ""}`} aria-pressed={activeTab === "csv"} data-tab="csv" onClick={() => { playClick(); setActiveTab("csv"); }}><AIcon name="file" size={14} /> {t("airdropCsvTab") || "CSV"}</button>
             </div>
 
@@ -1696,7 +1755,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                         <div className="airdrop-address-stats">
                             {parsedAddresses.length > 0 && <span className="airdrop-stat-valid"><AIcon name="check" size={12} /> {parsedAddresses.length} {t("airdropValidAddresses")}</span>}
                             {invalidAddresses.length > 0 && <span className="airdrop-stat-invalid"><AIcon name="xCircle" size={12} /> {invalidAddresses.length} {t("airdropInvalidAddresses")}</span>}
-                            {duplicateCount > 0 && <span className="airdrop-stat-dupe" style={{ cursor: "pointer" }} onClick={() => { playClick(); const lines = addressInput.split(/\n/).map(s => s.trim()).filter(Boolean); const seen = new Set<string>(); const unique = lines.filter(l => { const m = l.match(/0x[a-fA-F0-9]{40}/i); if (!m) return true; const norm = m[0].toLowerCase(); if (seen.has(norm)) return false; seen.add(norm); return true; }); setAddressInput(unique.join('\n')); showToast(`${duplicateCount} duplicates removed`); }} title="Click to remove duplicates"><AIcon name="refresh" size={12} /> {duplicateCount} {t("airdropDuplicates")}</span>}
+                            {duplicateCount > 0 && <span className="airdrop-stat-dupe" style={{ cursor: "pointer" }} onClick={() => { playClick(); const lines = addressInput.split(/\n|;|,(?=\s*0x)/i).map(s => s.trim()).filter(Boolean); const seen = new Set<string>(); const unique = lines.filter(l => { const m = l.match(/0x[a-fA-F0-9]{40}/i); if (!m) return true; const norm = m[0].toLowerCase(); if (seen.has(norm)) return false; seen.add(norm); return true; }); setAddressInput(unique.join('\n')); showToast(`${duplicateCount} duplicates removed`); }} title="Click to remove duplicates"><AIcon name="refresh" size={12} /> {duplicateCount} {t("airdropDuplicates")}</span>}
                         </div>
                         {/* Duplicate address details */}
                         {duplicateAddresses.length > 0 && (
@@ -1721,19 +1780,14 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                                 </div>
                                 {useSegment && (
                                     <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginTop: 10 }}>
-                                        <select className="airdrop-book-input" style={{ width: "auto", flex: 1, padding: "6px 10px", fontSize: 12 }} value={segmentSize} onChange={e => { playClick(); setSegmentSize(Number(e.target.value)); setSegmentPage(0); }}>
-                                            <option value={1000}>1,000 {t("segmentWalletsPerPhase") || "ví / đợt"}</option>
-                                            <option value={2000}>2,000 {t("segmentWalletsPerPhase") || "ví / đợt"}</option>
-                                            <option value={5000}>5,000 {t("segmentWalletsPerPhase") || "ví / đợt"}</option>
-                                            <option value={10000}>10,000 {t("segmentWalletsPerPhase") || "ví / đợt"}</option>
-                                        </select>
-                                        <select className="airdrop-book-input" style={{ width: "auto", flex: 2, padding: "6px 10px", fontSize: 12 }} value={segmentPage} onChange={e => { playClick(); setSegmentPage(Number(e.target.value)); }}>
-                                            {Array.from({ length: Math.ceil(parsedAddresses.length / segmentSize) }).map((_, i) => {
-                                                const start = i * segmentSize + 1;
-                                                const end = Math.min((i + 1) * segmentSize, parsedAddresses.length);
-                                                return <option key={i} value={i}>{t("segmentPhase") || "Đợt"} {i + 1} ({start} - {end})</option>;
-                                            })}
-                                        </select>
+                                        <ChoiceMenu label={t("segmentWalletsPerPhase")} value={segmentSize}
+                                            onChange={n=>{playClick(); setSegmentSize(n);setSegmentPage(0)}}
+                                            options={[1000,2000,5000,10000].map(n=>({value:n,label:n.toLocaleString("en-US")+" "+t("segmentWalletsPerPhase"),icon:Layers}))}/>
+                                        <ChoiceMenu label={t("segmentPhase")} value={segmentPage}
+                                            onChange={i=>{playClick();setSegmentPage(i)}}
+                                            options={Array.from({length:Math.ceil(parsedAddresses.length/segmentSize)},(_,i)=>({
+                                                value:i,label:t("segmentPhase")+" "+(i+1)+" ("+(i*segmentSize+1)+" – "+Math.min((i+1)*segmentSize,parsedAddresses.length)+")"
+                                            }))}/>
                                     </div>
                                 )}
                             </div>
@@ -2040,7 +2094,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                                         );})}
 
                                     </div>
-                                    {selectedWallets.size > 0 && <button type="button" className="airdrop-scan-btn drop-use-wallets" onClick={()=>amountRef.current?.scrollIntoView({block:"center"})}>
+                                    {selectedWallets.size > 0 && <button type="button" className="airdrop-scan-btn drop-use-wallets" disabled={!!issue} onClick={advance}>
                                         {lang==="vi"?"Sử dụng "+selectedWallets.size+" ví đã chọn":"Use "+selectedWallets.size+" selected wallets"}
                                     </button>}
                                 </>
@@ -2268,7 +2322,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                                             <button className="airdrop-select-btn" onClick={importHolders} style={{ padding: "8px 16px" }}>
                                                 <AIcon name="download" size={13} /> {t("importHolders")}
                                             </button>
-                                            <button className="airdrop-scan-btn holder-airdrop-now-btn" onClick={() => { importHolders(); requestAnimationFrame(()=>amountRef.current?.scrollIntoView({block:"center"})); }} style={{ padding: "8px 20px", fontSize: 13 }}>
+                                            <button className="airdrop-scan-btn holder-airdrop-now-btn" onClick={() => { importHolders(); }} style={{ padding: "8px 20px", fontSize: 13 }}>
                                                 Airdrop
                                             </button>
                                         </div>
@@ -2293,13 +2347,15 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
             )}
 
 
+            </>}
+            {kind===0&&phase===2&&<>
             {/* Amount */}
-            <div ref={amountRef} className="airdrop-amount-section">
+            <div className="airdrop-amount-section">
                 <div className="airdrop-amount-mode-toggle">
                     <label className="airdrop-label"><AIcon name="coins" size={14} /> {t("airdropAmountLabel")}</label>
                     <div className="airdrop-mode-btns">
                         <button className={`airdrop-mode-btn ${amountMode === "equal" ? "active" : ""}`} onClick={() => { playClick(); setAmountMode("equal"); }}>{t("airdropEqualAmount") || "Equal"}</button>
-                        <button className={`airdrop-mode-btn ${amountMode === "custom" ? "active" : ""}`} onClick={() => { playClick(); setAmountMode("custom"); }}>{t("airdropCustomAmount") || "Custom"}</button>
+                        <button disabled={activeTab==="scan"} className={`airdrop-mode-btn ${amountMode === "custom" ? "active" : ""}`} onClick={() => { playClick(); setAmountMode("custom"); }}>{t("airdropCustomAmount") || "Custom"}</button>
                     </div>
                 </div>
                 {amountMode === "equal" ? (
@@ -2332,11 +2388,11 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                         </div>
                     </>
                 ) : (
-                    <div className="airdrop-custom-info"><p className="airdrop-scan-desc">{t("airdropCustomAmountDesc") || "address,amount per line"}</p>{customAmounts.size > 0 && <div className="airdrop-stat-valid"><AIcon name="check" size={12} /> {customAmounts.size} {t("airdropCustomAmountsDetected") || "custom amounts"}</div>}</div>
+                    <div className="airdrop-custom-info">{activeTab!=="scan"&&<textarea className="airdrop-textarea" aria-label={tr("Ví và số lượng","Addresses and amounts")} value={addressInput} onChange={e=>setAddressInput(e.target.value)} rows={5}/>}<p className="airdrop-scan-desc">{t("airdropCustomAmountDesc") || "address,amount per line"}</p>{customAmounts.size > 0 && <div className="airdrop-stat-valid"><AIcon name="check" size={12} /> {customAmounts.size} {t("airdropCustomAmountsDetected") || "custom amounts"}</div>}</div>
                 )}
                 <div className="airdrop-balance-gas-row">
-                    {isConnected && banmaoBalance && <div className="airdrop-balance-display" title={t("tooltipBanmaoBalance")}><AIcon name="wallet" size={13} /> {formatUnits(balanceUnits,tokenDecimals)} ${tokenSymbol}</div>}
-                    {isConnected && okbBalance && <div className="airdrop-gas-display" title={t("tooltipOkbBalance")}><AIcon name="fuel" size={13} /> {formatUnits(okbBalance.value,18)} OKB</div>}
+                    {isConnected && banmaoBalance && <div className="airdrop-balance-display" title={t("tooltipBanmaoBalance")}><AIcon name="wallet" size={13} /> {displayBalance(formatUnits(balanceUnits,tokenDecimals))} ${tokenSymbol}</div>}
+                    {isConnected && okbBalance && <div className="airdrop-gas-display" title={t("tooltipOkbBalance")}><AIcon name="fuel" size={13} /> {displayBalance(formatUnits(okbBalance.value,18))} OKB</div>}
                 </div>
                 {/* Real-time Gas Oracle */}
                 {isConnected && <div style={{ marginTop: 8 }}><GasOracleWidget t={t} compact={true} /></div>}
@@ -2345,11 +2401,17 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                     <span>{(t("airdropGameTip") || "").replace(/\$BANMAO|\{token\}/g, () => `${tokenSymbol}`)}</span>
                     <AIcon name="link" size={11} />
                 </a>}
-                {totalAmount>0&&!tokenPending&&estimate}
+
             </div>
 
+            </>}
+            {phase===finalPhase&&chosen&&<>
+                {!issue&&estimate}
+                <WalletAction lang={lang}/>
+            </>}
+            {phase===0&&<WalletAction lang={lang}/>}
             {/* Scheduler (#7) */}
-            {isConnected && recipients.length > 0 && totalAmount > 0 && (
+            {phase===finalPhase&&kind===0&&(canReview||scheduleActive)&&(
                 <div className="airdrop-scheduler">
                     <div className="airdrop-scheduler-header">
                         <AIcon name="clock" size={14} />
@@ -2358,7 +2420,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                     {!scheduleActive ? (
                         <div className="airdrop-scheduler-row">
                             <input type="datetime-local" className="airdrop-schedule-input" value={scheduledTime} onChange={e => setScheduledTime(e.target.value)} min={new Date().toISOString().slice(0, 16)} />
-                            <button className="airdrop-schedule-btn" onClick={startSchedule} disabled={!scheduledTime || tokenPending}><AIcon name="clock" size={13} /> {t("scheduleStart") || "Set"}</button>
+                            <button className="airdrop-schedule-btn" onClick={startSchedule} disabled={!scheduledTime || !canReview}><AIcon name="clock" size={13} /> {t("scheduleStart") || "Set"}</button>
                         </div>
                     ) : (
                         <div className="airdrop-scheduler-active">
@@ -2383,114 +2445,27 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                 </div>
             )}
 
-            {/* Action */}
-                <button className="airdrop-execute-btn" disabled={!recipients.length || !(totalAmount > 0) || scheduleActive || tokenPending}
-                    onClick={() => { playClick(); setStep("preview"); scrollToPanel(); }} onMouseEnter={playHover}>
-                    <AIcon name="rocket" size={16} />
-                    {!recipients.length ? (activeTab === "scan" && scannedWallets.length ? t("scanPickFirst") : t("airdropAddAddresses")) : !(totalAmount > 0) ? t("enterDistributionAmount")
-                        : t(distributorConfigured ? "distributorReview" : "distributorDemo") + " · " + recipients.length + " " + t("airdropWallets")}
+            <div className={multiStyles.flowActions}>
+                {issue&&<small role="status">{issue}</small>}
+                <div>
+                {phase>0&&<button type="button" className={multiStyles.returnButton} disabled={scheduleActive||scanning} onClick={previous}><ArrowLeft size={19} aria-hidden/>{tr("Quay lại","Back")}</button>}
+                <button type="button" className="airdrop-execute-btn" disabled={!!issue||scheduleActive||(phase===finalPhase&&!canReview)} onClick={advance} onMouseEnter={playHover}>
+                    {phase===finalPhase?tr("Xem trước airdrop","Preview airdrop"):tr("Tiếp theo","Next")+" · "+phases[phase+1]} →
                 </button>
-            </>}
+                </div>
+            </div>
         </div>
     );
 
     // ---- SIDE PANELS: Leaderboard (left) + History (right) ----
-    const leaderboardPanel = (
-        <div className="airdrop-side-panel side-leaderboard">
-            <div className="side-panel-header">
-                <AIcon name="chart" size={16} />
-                <span>{t("lbTab") || "Leaderboard"}</span>
-            </div>
-            {lbStats && (
-                <div className="lb-stats-bar">
-                    <div className="lb-stat-item"><span className="lb-stat-num">{Number(lbStats.unique_senders || 0)}</span><span className="lb-stat-label">{t("lbSenders") || "Senders"}</span></div>
-                    <div className="lb-stat-item"><span className="lb-stat-num">{Number(lbStats.total_airdrops || 0)}</span><span className="lb-stat-label">{t("lbAirdrops") || "Airdrops"}</span></div>
-                    <div className="lb-stat-item"><span className="lb-stat-num">{Number(lbStats.total_recipients || 0).toLocaleString()}</span><span className="lb-stat-label">{t("lbRecipients") || "Recipients"}</span></div>
-                </div>
-            )}
-            {leaderboardData.length === 0 ? (
-                <div className="side-empty">{t("lbEmpty") || "No airdrop records yet. Be the first!"}</div>
-            ) : (
-                <>
-                    {/* #9: Mini bar chart */}
-                    {leaderboardData.length > 1 && (
-                        <div className="lb-chart">
-                            {leaderboardData.slice(0, 5).map((row: any, i: number) => {
-                                const amt = parseFloat(row.total_amount || "0") / 1e18;
-                                const maxAmt = parseFloat(leaderboardData[0]?.total_amount || "1") / 1e18;
-                                const pct = maxAmt > 0 ? (amt / maxAmt * 100) : 0;
-                                const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `${i + 1}`;
-                                return (
-                                    <div key={row.address} className="lb-chart-bar">
-                                        <span className="lb-chart-label">{medal}</span>
-                                        <div className="lb-chart-track">
-                                            <div className="lb-chart-fill" style={{ width: `${Math.max(pct, 5)}%` }} />
-                                        </div>
-                                        <span className="lb-chart-val">{Math.round(amt).toLocaleString()}</span>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    )}
-                    <div className="lb-table">
-                    {/* Sort buttons */}
-                    <div className="lb-sort-row">
-                        <button className={`lb-sort-btn ${lbSortBy === "amount" ? "active" : ""}`} onClick={() => { playClick(); setLbSortBy("amount"); }}>
-                            💰 {t("lbTotalAmount") || "Token"}
-                        </button>
-                        <button className={`lb-sort-btn ${lbSortBy === "recipients" ? "active" : ""}`} onClick={() => { playClick(); setLbSortBy("recipients"); }}>
-                            👛 {t("lbRecipients") || "Recipients"}
-                        </button>
-                        <button className={`lb-sort-btn ${lbSortBy === "airdrops" ? "active" : ""}`} onClick={() => { playClick(); setLbSortBy("airdrops"); }}>
-                            🎯 {t("lbTimes") || "Airdrops"}
-                        </button>
-                    </div>
-                    <div className="lb-header">
-                        <span className="lb-col-rank">#</span>
-                        <span className="lb-col-addr">{t("lbWallet") || "Wallet"}</span>
-                        <span className="lb-col-amount" title={tokenSymbol}>{t("lbTotalAmount") || "Total"}</span>
-                        <span className="lb-col-recip">👛</span>
-                        <span className="lb-col-count">{t("lbTimes") || "×"}</span>
-                    </div>
-                    <div className="lb-body">
-                        {[...leaderboardData].sort((a: any, b: any) => {
-                            if (lbSortBy === "recipients") return Number(b.total_recipients || 0) - Number(a.total_recipients || 0);
-                            if (lbSortBy === "airdrops") return Number(b.total_airdrops || 0) - Number(a.total_airdrops || 0);
-                            return parseFloat(b.total_amount || "0") - parseFloat(a.total_amount || "0");
-                        }).map((row: any, i: number) => {
-                            const amt = parseFloat(row.total_amount || "0") / 1e18;
-                            const recip = Number(row.total_recipients || 0);
-                            const isMe = address?.toLowerCase() === row.address?.toLowerCase();
-                            const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `${i + 1}`;
-                            const profile = profileMap[row.address?.toLowerCase()];
-                            const displayName = profile?.name || row.name;
-                            const displayAvatar = profile ? AVATARS[profile.avatar] || AVATARS[0] : "";
-                            return (
-                                <div key={row.address} className={`lb-row ${isMe ? "lb-row-me" : ""}`}>
-                                    <span className="lb-col-rank">{medal}</span>
-                                    <span className="lb-col-addr">
-                                        {displayAvatar && <span style={{ marginRight: 3 }}>{displayAvatar}</span>}
-                                        <span style={{ cursor: "pointer", color: "var(--drop-ink)" }} onClick={() => setViewProfileAddr(row.address)} title={row.address}>{displayName || compact(row.address)}</span>
-                                        {isMe && <span className="lb-you-badge">YOU</span>}
-                                        {isMe && <button className="lb-edit-profile-btn" onClick={() => setShowProfileEdit(true)} title={t("editProfile") || "Edit Profile"}><AIcon name="edit" size={16}/></button>}
-                                        <span className="lb-wallet-actions">
-                                            <button className="lb-wallet-action" title={t("airdropCopyAddress") || "Copy address"} onClick={() => { copyText(row.address); showToast(t("airdropAddressCopied")); }}><AIcon name="copy" size={10} /></button>
-                                            <button className="lb-wallet-action" title={t("airdropViewOnExplorer") || "View on Explorer"} onClick={() => window.open(`${XLAYER_EXPLORER}/address/${row.address}`, "_blank")}><AIcon name="link" size={10} /></button>
-                                        </span>
-                                    </span>
-                                    <span className="lb-col-amount">{Math.round(amt).toLocaleString()}</span>
-                                    <span className="lb-col-recip">{recip.toLocaleString()}</span>
-                                    <span className="lb-col-count">{row.total_airdrops}</span>
-                                </div>
-                            );
-                        })}
-                    </div>
-                </div>
-                {/* #10: Achievement badges */}
-                {(() => {
+    const context={lang,wallet:address,token:tokenAddress,symbol:tokenSymbol,decimals:tokenDecimals};
+    const leaderboardPanel = <Ranking {...context} rows={leaderboardData} stats={lbStats}
+        sort={lbSortBy} setSort={setLbSortBy} loading={rankQuery.isPending} error={rankQuery.isError}
+        retry={()=>void rankQuery.refetch()} open={setViewProfileAddr} profile={addr=>profileMap[addr.toLowerCase()]?.name||""}
+        badges={(()=>{
                     const myRow = leaderboardData.find((r: any) => r.address?.toLowerCase() === address?.toLowerCase());
                     if (!myRow) return null;
-                    const myAmt = parseFloat(myRow.total_amount || "0") / 1e18;
+                    const myAmt = Number(myRow.total_amount) / 10**tokenDecimals;
                     const myCount = Number(myRow.total_airdrops || 0);
                     const myRecip = Number(myRow.total_recipients || 0);
                     const badges: {icon: string; label: string}[] = [];
@@ -2501,199 +2476,35 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                     if (myRecip >= 1000) badges.push({ icon: "\ud83c\udf0d", label: t("badge1kRecipients") || "1K Recipients" });
                     if (myAmt >= 1e6) badges.push({ icon: "\ud83d\udcb0", label: t("badge1mSent") || "1M Sent" });
                     if (myAmt >= 10e6) badges.push({ icon: "\ud83d\udc51", label: t("badge10mSent") || "10M Sent" });
-                    const myRank = leaderboardData.findIndex((r: any) => r.address?.toLowerCase() === address?.toLowerCase()) + 1;
+                    const myRank = myRow.position;
                     if (myRank === 1) badges.push({ icon: "\ud83c\udfc6", label: t("badgeWhale") || "#1 Whale" });
                     else if (myRank <= 3 && myRank > 0) badges.push({ icon: "\ud83c\udfc5", label: t("badgeTop3") || "Top 3" });
                     if (badges.length === 0) return null;
                     return (
                         <div className="lb-badges">
-                            <div className="lb-badges-title">{t("yourBadges") || "Your Badges"}</div>
                             <div className="lb-badges-list">
                                 {badges.map((b, i) => <span key={i} className="lb-badge">{b.icon} {b.label}</span>)}
                             </div>
                         </div>
                     );
-                })()}
-                </>
-            )}
-        </div>
-    );
-
-    const historyPanel = (() => {
-        // #4 History Filter — filter client-side
-        const filteredHistory = historyData.filter((row: any) => {
-            if (histFilter === "mine" && address) {
-                if ((row.sender_address || "").toLowerCase() !== address.toLowerCase()) return false;
-            }
-            if (histStatusFilter === "success" && !(Number(row.success_count) > 0)) return false;
-            if (histStatusFilter === "failed" && Number(row.success_count) > 0) return false;
-            return true;
-        });
-
-        return (
-        <div className="airdrop-side-panel side-history">
-            <div className="side-panel-header">
-                <AIcon name="clock" size={16} />
-                <span>{t("histTab") || "History"}</span>
-            </div>
-            {/* #4 Filter Bar */}
-            <div className="hist-filter-bar">
-                <div className="hist-filter-group">
-                    <button className={`hist-filter-chip ${histFilter === "all" ? "active" : ""}`} onClick={() => setHistFilter("all")}>🌍 {translator(lang)("Tất cả","All")}</button>
-                    <button className={`hist-filter-chip ${histFilter === "mine" ? "active" : ""}`} onClick={() => setHistFilter("mine")} disabled={!address}>👤 {translator(lang)("Của tôi","Mine")}</button>
-                </div>
-                <div className="hist-filter-group">
-                    <button className={`hist-filter-chip mini ${histStatusFilter === "all" ? "active" : ""}`} onClick={() => setHistStatusFilter("all")}>All</button>
-                    <button className={`hist-filter-chip mini ${histStatusFilter === "success" ? "active" : ""}`} onClick={() => setHistStatusFilter("success")}>✅</button>
-                    <button className={`hist-filter-chip mini ${histStatusFilter === "failed" ? "active" : ""}`} onClick={() => setHistStatusFilter("failed")}>❌</button>
-                </div>
-            </div>
-            {historyLoading ? (
-                /* #7 Skeleton Loading */
-                <div className="hist-skeleton-list">
-                    {[1,2,3,4].map(i => (
-                        <div key={i} className="hist-skeleton-card">
-                            <div className="hist-skeleton-line w60" />
-                            <div className="hist-skeleton-line w80" />
-                            <div className="hist-skeleton-line w40" />
-                        </div>
-                    ))}
-                </div>
-            ) : filteredHistory.length === 0 ? (
-                <div className="side-empty">{histFilter === "mine" ? (translator(lang)("Bạn chưa có airdrop nào","No airdrops from you yet")) : (t("histEmpty") || "No airdrop history yet.")}</div>
-            ) : (
-                <div className="hist-list">
-                    {filteredHistory.slice(0, 20).map((row: any) => {
-                        const amt = parseFloat(row.total_amount || "0") / 1e18;
-                        const date = new Date(Number(row.timestamp) * 1000);
-                        const isSuccess = Number(row.success_count) > 0;
-                        const sender = row.sender_address || "";
-                        const isMe = address && sender.toLowerCase() === address.toLowerCase();
-                        return (
-                            <div key={row.id} className={`hist-card ${isSuccess ? "success" : "failed"} ${isMe ? "hist-mine" : ""}`}>
-                                <div className="hist-card-header">
-                                    <span className={`hist-status ${isSuccess ? "green" : "red"}`}>{isSuccess ? "✅" : "❌"}</span>
-                                    <span className="hist-date">{date.toLocaleDateString()} {date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
-                                    <span className="hist-mode-badge">{row.mode === "batch" ? "Batch" : /^\d+$/.test(row.mode) ? `x${row.mode}` : row.mode}</span>
-                                </div>
-                                <div className="hist-sender">
-                                    <a href={`${XLAYER_EXPLORER}/address/${sender}`} target="_blank" rel="noopener noreferrer" className="hist-sender-link" title={sender}>
-                                        {compact(sender)}
-                                    </a>
-                                    {/* #2 Copy Address */}
-                                    <button className="hist-copy-btn" onClick={() => { copyText(sender); showToast(t("airdropAddressCopied")); }} title="Copy"><AIcon name="copy" size={16}/></button>
-                                    {isMe && <span className="hist-you-badge">YOU</span>}
-                                </div>
-                                <div className="hist-card-body">
-                                    <span className="hist-amount">{amt > 1e6 ? `${(amt / 1e6).toFixed(1)}M` : amt > 1e3 ? `${(amt / 1e3).toFixed(1)}K` : amt.toLocaleString()} {row.token_symbol}</span>
-
-                                    <span className="hist-recipients">{row.recipient_count} {translator(lang)("ví airdrop","wallets airdropped")}</span>
-                                </div>
-                                <div className="hist-card-footer">
-                                    <span className="hist-stats">✅ {row.success_count} {translator(lang)("thành công","sent")}{Number(row.failed_count) > 0 ? ` · ❌ ${row.failed_count} ${translator(lang)("lỗi","failed")}` : ""}</span>
-                                    <a title={row.tx_hash} className="hist-tx-link" href={`${XLAYER_EXPLORER}/tx/${row.tx_hash}`} target="_blank" rel="noopener noreferrer">
-                                        TX {compact(row.tx_hash)}
-                                    </a>
-                                </div>
-                            </div>
-                        );
-                    })}
-                </div>
-            )}
-        </div>
-    );
-    })();
-    // #12 Analytics Panel
-    const analyticsPanel = (
-        <div className="airdrop-side-panel side-analytics">
-            <div className="side-panel-header">
-                <AIcon name="chart" size={16} />
-                <span>📊 {translator(lang)("Phân Tích","Analytics")}</span>
-            </div>
-            {!analyticsData ? (
-                <div className="hist-skeleton-list">
-                    {[1,2,3].map(i => (
-                        <div key={i} className="hist-skeleton-card">
-                            <div className="hist-skeleton-line w80" />
-                            <div className="hist-skeleton-line w60" />
-                        </div>
-                    ))}
-                </div>
-            ) : (
-                <div className="analytics-content">
-                    {/* Daily Chart */}
-                    <div className="analytics-section">
-                        <div className="analytics-section-title">{translator(lang)("Airdrop 14 ngày qua","Airdrops (14 days)")}</div>
-                        <div className="analytics-chart">
-                            {(() => {
-                                const daily = analyticsData.daily || [];
-                                const maxCount = Math.max(...daily.map((d: any) => Number(d.count)), 1);
-                                return daily.length === 0 ? (
-                                    <div className="analytics-empty">{translator(lang)("Chưa có dữ liệu","No data yet")}</div>
-                                ) : (
-                                    <div className="analytics-bars">
-                                        {daily.map((d: any, i: number) => {
-                                            const pct = (Number(d.count) / maxCount) * 100;
-                                            const dayLabel = (d.day as string).slice(5); // MM-DD
-                                            return (
-                                                <div key={i} className="analytics-bar-col" title={`${d.day}: ${d.count} airdrops, ${d.recipients} recipients`}>
-                                                    <div className="analytics-bar-value">{d.count}</div>
-                                                    <div className="analytics-bar-wrap">
-                                                        <div className="analytics-bar-fill" style={{ height: `${pct}%` }} />
-                                                    </div>
-                                                    <div className="analytics-bar-label">{dayLabel}</div>
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-                                );
-                            })()}
-                        </div>
-                    </div>
-                    {/* Top Senders */}
-                    <div className="analytics-section">
-                        <div className="analytics-section-title">{translator(lang)("Top Người Gửi","Top Senders")}</div>
-                        <div className="analytics-top-list">
-                            {(analyticsData.topSenders || []).map((s: any, i: number) => (
-                                <div key={i} className="analytics-top-item">
-                                    <span className="analytics-top-rank">#{i + 1}</span>
-                                    <a href={`${XLAYER_EXPLORER}/address/${s.sender_address}`} target="_blank" rel="noopener noreferrer" className="analytics-top-addr" title={s.sender_address}>
-                                        {compact(s.sender_address)}
-                                    </a>
-                                    <span className="analytics-top-count">{s.count}x · {s.total_recipients} {t("airdropWallets")}</span>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                </div>
-            )}
-        </div>
-    );
-
-    // Right panel with tabs
-    const rightPanel = (
-        <div className="airdrop-right-panel">
-            <div className="right-panel-tabs">
-                <button className={rightTab === "history" ? "right-tab active" : "right-tab"} onClick={() => setRightTab("history")}>🕐 {t("histTab") || "History"}</button>
-                <button className={rightTab === "analytics" ? "right-tab active" : "right-tab"} onClick={() => setRightTab("analytics")}>📊 {translator(lang)("Phân tích","Analytics")}</button>
-            </div>
-            {rightTab === "history" ? historyPanel : analyticsPanel}
-        </div>
-    );
+        })()} />;
+    const rightPanel=<Activity {...context} history={history} kind={kind}
+        copy={sender=>{copyText(sender);showToast(t("airdropAddressCopied"))}}
+        inspect={hash=>setLookupRequest({hash})}/>;
 
     return (
         <>
             <nav className="airdrop-mobile-workspace-tabs" aria-label={translator(lang)("Không gian làm việc","Airdrop workspace")}>
-                <button type="button" className={mobileWorkspace === "send" ? "active" : ""} onClick={() => setMobileWorkspace("send")}>🚀 {translator(lang)("Gửi","Send")}</button>
-                <button type="button" className={mobileWorkspace === "leaderboard" ? "active" : ""} onClick={() => setMobileWorkspace("leaderboard")}>🏆 {t("lbTab") || "Leaderboard"}</button>
-                <button type="button" className={mobileWorkspace === "history" ? "active" : ""} onClick={() => setMobileWorkspace("history")}>🕐 {t("histTab") || "History"}</button>
+                <button type="button" className={mobileWorkspace === "send" ? "active" : ""} onClick={() => setMobileWorkspace("send")}><Send size={15}/> {translator(lang)("Gửi","Send")}</button>
+                <button type="button" className={mobileWorkspace === "leaderboard" ? "active" : ""} onClick={() => setMobileWorkspace("leaderboard")}><Trophy size={15}/> {tr("Xếp hạng",t("lbTab") || "Leaderboard")}</button>
+                <button type="button" className={mobileWorkspace === "history" ? "active" : ""} onClick={() => setMobileWorkspace("history")}><Clock3 size={15}/> {t("histTab") || "History"}</button>
             </nav>
             <div className={"airdrop-layout-3col mobile-workspace-" + mobileWorkspace}>
                 {leaderboardPanel}
                 {mainPanel}
                 {rightPanel}
             </div>
-            <DistributorHub lang={lang} access={access} />
+            <DistributorHub lang={lang} access={access} lookupRequest={lookupRequest}/>
             {/* Profile Edit Modal — rendered at top level to escape stacking context */}
             {showProfileEdit && (
                 <div className="lb-profile-modal-overlay" onClick={() => setShowProfileEdit(false)}>
@@ -2728,7 +2539,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
             {viewProfileAddr && (() => {
                 const vp = profileMap[viewProfileAddr.toLowerCase()];
                 const vRow = leaderboardData.find((r: any) => r.address?.toLowerCase() === viewProfileAddr.toLowerCase());
-                const vAmt = vRow ? parseFloat(vRow.total_amount || "0") / 1e18 : 0;
+                const vAmt = vRow ? Number(vRow.total_amount) / 10**tokenDecimals : 0;
                 const vCount = vRow ? Number(vRow.total_airdrops || 0) : 0;
                 const vRecip = vRow ? Number(vRow.total_recipients || 0) : 0;
                 const vName = vp?.name || vRow?.name;

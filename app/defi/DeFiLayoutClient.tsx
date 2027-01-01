@@ -268,6 +268,16 @@ function PublicDeFiShell({
       window.removeEventListener("banmao:language-change", syncLanguage);
   }, []);
 
+  // Burn and Airdrop expose their live theme in the page class. Other routes
+  // inherit the last choice when navigating through the shared shell.
+  const [savedTheme, setSavedTheme] = useState("dark");
+  useEffect(() => {
+    const sync = () => setSavedTheme(window.localStorage.getItem("banmao_theme") === "light" ? "light" : "dark");
+    sync();
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, [pathname]);
+
   const copy = SHELL_COPY[lang];
   const navItems = useMemo(
     () =>
@@ -290,7 +300,7 @@ function PublicDeFiShell({
   };
 
   return (
-    <div className="defi-app-shell">
+    <div className="defi-app-shell" data-nav-theme={savedTheme}>
       <a href="#defi-main-content" className="defi-shell-skip-link">
         {copy.skip}
       </a>

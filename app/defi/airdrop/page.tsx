@@ -347,6 +347,80 @@ function AirdropTourModal({ t, theme, compact, onClose, onDismissForever }: { t:
 }
 
 // ===================== MAIN PAGE =====================
+function TechnicalDetails({ lang }: { lang: string }) {
+    const vi = lang === "vi";
+    const groups = [
+    {
+        title: vi ? "Gửi tài sản và tính phí" : "Transfers and fees",
+        rows: [
+            ["sendBatch", vi ? "Mỗi lô dùng một tài sản, tối đa 200 lượt chuyển. Nếu một lượt lỗi, toàn bộ lô đó hoàn tác." : "One asset per batch, up to 200 transfers. A failed transfer reverts that entire batch."],
+            ["OKB · ERC-20", vi ? "Gửi cùng mức hoặc theo từng ví. Có thể gửi kèm một mức OKB cho mỗi lượt chuyển token hoặc NFT." : "Send equal or custom amounts. Token and NFT transfers can include a fixed OKB top-up per transfer."],
+            ["ERC-721 · ERC-1155", vi ? "ERC-721 dùng một ID riêng mỗi lượt. ERC-1155 cho phép dùng chung ID hoặc chọn từng ID và số bản." : "Use a unique ID per ERC-721 transfer. ERC-1155 supports shared or individual IDs and quantities."],
+            ["quote", vi ? "Phí dịch vụ bằng số lượt nhân đơn giá Standard hoặc Quantum, tối đa 0.0001 OKB mỗi lượt. Phí bằng 0 nếu ví được miễn hoặc hợp đồng đã tắt thu phí. Gas tính riêng." : "Transfers × Standard or Quantum rate, capped at 0.0001 OKB per transfer. Disabled fees or exempt wallets pay zero. Gas is separate."],
+        ],
+    },
+    {
+        title: vi ? "Quyền trên hợp đồng tài sản" : "Asset contract permissions",
+        rows: [
+            ["approve · allowance", vi ? "Đặt và xem hạn mức ERC-20 của MultiSender. Đặt về 0 để thu hồi. OKB không cần cấp quyền." : "Set and read MultiSender’s ERC-20 allowance. Set it to zero to revoke. Native OKB needs no approval."],
+            ["setApprovalForAll · isApprovedForAll", vi ? "Cấp, thu hồi hoặc kiểm tra quyền chuyển toàn bộ NFT của ví trong bộ sưu tập đã chọn." : "Grant, revoke or check operator access to all of your NFTs in the selected collection."],
+        ],
+    },
+    {
+        title: vi ? "Phương thức gửi và xác minh" : "Signing and verification",
+        rows: [
+            ["Standard · Quantum", vi ? "Standard dùng giao dịch ví thông thường. Quantum kiểm tra thêm chữ ký ML-DSA-65 cho dữ liệu lô, phí, mạng, hợp đồng và ví gửi." : "Standard uses a wallet transaction. Quantum also verifies an ML-DSA-65 signature covering the batch, fee, chain, contract and sender."],
+            ["nonces · deadline", vi ? "Mỗi lần xác minh dùng số thứ tự riêng. Hạn chữ ký không quá 7 ngày kể từ lúc hợp đồng kiểm tra." : "Each verification uses a distinct nonce. The deadline must be within seven days of verification."],
+            ["registerQuantumKey · rotateQuantumKey", vi ? "Ghim khóa Quantum cho ví. Đổi hoặc bỏ ghim cần chữ ký của khóa hiện tại. Ghim khóa không chặn Standard." : "Pin a Quantum key. Rotation or removal requires the current key’s signature. Standard remains available."],
+            ["Sent · QuantumVerified", vi ? "Sent ghi tổng lượng gửi, số lượt, OKB kèm và phí. Panel tra cứu đối chiếu ví gửi và mã băm với sự kiện QuantumVerified." : "Sent records total, count, top-up and fee. The checker matches sender and digest against QuantumVerified."],
+        ],
+    },
+    {
+        title: vi ? "Quản trị hợp đồng" : "Contract administration",
+        rows: [
+            ["setPaused · setFees · setExempt", vi ? "Chủ hợp đồng có thể tạm dừng các thao tác gửi, đăng ký và đổi khóa. Chủ hợp đồng cũng có thể điều chỉnh phí hoặc miễn phí theo ví." : "The owner can pause sending and key changes, adjust rates and exempt wallets."],
+            ["setTreasury · withdrawFees", vi ? "Đặt ví kho bạc và chuyển phí dịch vụ đã thu về ví này." : "Set the treasury and withdraw collected service fees to it."],
+            ["rescueERC20 · rescueERC721 · rescueERC1155 · rescueExcessOKB", vi ? "Chuyển tài sản nằm trong hợp đồng về kho bạc. Chỉ phần OKB ngoài phí đã thu được thu hồi theo cách này." : "Move assets held by the contract to the treasury. Only OKB in excess of collected fees can be rescued."],
+            ["transferOwnership · acceptOwnership", vi ? "Chủ hiện tại đề cử địa chỉ mới. Ví được đề cử phải chấp nhận mới hoàn tất chuyển quyền." : "The current owner nominates a successor, who must accept to complete the transfer."],
+        ],
+    },
+    {
+        title: vi ? "Công nghệ sử dụng" : "Technology stack",
+        rows: [
+            ["X Layer · Chain ID 196", vi ? "Thực thi hợp đồng EVM, trả gas bằng OKB. OKX Explorer hiển thị giao dịch và sự kiện." : "Executes EVM contracts with OKB for gas. OKX Explorer displays transactions and logs."],
+            ["Solidity 0.8.30 · OpenZeppelin", vi ? "SafeERC20 xử lý chuyển token. ReentrancyGuard chặn gọi lồng lại. Pausable và Ownable2Step kiểm soát vận hành." : "SafeERC20 handles tokens, ReentrancyGuard prevents re-entry, and Pausable and Ownable2Step manage operations."],
+            ["Keccak-256 · ML-DSA-65", vi ? "Hợp đồng băm dữ liệu lô và gọi bộ xác minh chữ ký tích hợp trên X Layer cho Quantum." : "The contract hashes batch data and uses the X Layer signature precompile for Quantum."],
+            ["Next.js · React · TypeScript", vi ? "Giao diện chọn tài sản, kiểm tra dữ liệu nhập và hiển thị biên nhận." : "Asset selection, input validation and receipt rendering."],
+            ["Wagmi · Viem · TanStack Query", vi ? "Kết nối ví, đọc trạng thái hợp đồng, mô phỏng giao dịch trước khi gửi và cập nhật kết quả." : "Wallet connection, contract reads, transaction simulation and result updates."],
+        ],
+    },
+    ];
+    return (
+        <details className="airdrop-technical">
+            <summary>{vi ? "Thông tin kỹ thuật" : "Technical details"}</summary>
+            <div className="technical-guide">
+                <header>
+                    <strong>BanmaoMultiSender</strong>
+                    {configured && <a href={explorer + "/address/" + distributor} target="_blank" rel="noreferrer">
+                        {vi ? "Xem hợp đồng" : "View contract"} ↗
+                    </a>}
+                </header>
+                {groups.map(({ title, rows }) => (
+                    <section key={title}>
+                        <h4>{title}</h4>
+                        <dl>{rows.map(([name, description]) => (
+                            <div key={name}>
+                                <dt>{name}</dt>
+                                <dd>{description}</dd>
+                            </div>
+                        ))}</dl>
+                    </section>
+                ))}
+            </div>
+        </details>
+    );
+}
+
 export default function AirdropPage() {
     const [lang, setLang] = useState<Language>("en");
     const [showTour, setShowTour] = useState(false);
@@ -576,38 +650,7 @@ export default function AirdropPage() {
                         </div>
                     </div>
 
-                    <details className="airdrop-technical">
-                        <summary>{lang==="vi"?"Thông tin kỹ thuật":"Technical details"}</summary>
-                    {/* Contract Functions */}
-                    <div className="airdrop-footer-section">
-                        <h4 className="airdrop-footer-heading">{lang === "vi" ? "Chức Năng Hợp Đồng" : lang === "zh" ? "合约功能" : lang === "ko" ? "컨트랙트 기능" : lang === "ru" ? "Функции контракта" : lang === "id" ? "Fungsi Kontrak" : "Contract Functions"}</h4>
-                        <div className="airdrop-footer-funcs">
-                            <div className="airdrop-footer-func"><code>setApprovalForAll</code><span className="airdrop-footer-func-desc">{lang === "vi" ? "Duyệt hoặc thu hồi quyền chuyển NFT" : "Approve or revoke NFT transfers"}</span></div>
-                            {configured && <div className="airdrop-footer-func"><code>sendBatch</code><span className="airdrop-footer-func-desc">{lang === "vi" ? "Gửi token, OKB hoặc NFT trong một giao dịch mỗi lô" : "Send tokens, OKB or NFTs in one transaction per batch"}</span></div>}
-                            <div className="airdrop-footer-func"><code>approve(spender, amount)</code><span className="airdrop-footer-func-desc">{lang === "vi" ? "Phê duyệt token cho hợp đồng" : "Approve token spending"}</span></div>
-                        </div>
-                    </div>
-
-                    {/* Tech Stack */}
-                    <div className="airdrop-footer-section">
-                        <h4 className="airdrop-footer-heading">{lang === "vi" ? "Công Nghệ Sử Dụng" : lang === "zh" ? "技术栈" : lang === "ko" ? "기술 스택" : lang === "ru" ? "Технологии" : lang === "id" ? "Teknologi" : "Tech Stack"}</h4>
-                        <div className="airdrop-footer-techs">
-                            <span className="airdrop-footer-tech">Next.js</span>
-                            <span className="airdrop-footer-tech">React</span>
-                            <span className="airdrop-footer-tech">TypeScript</span>
-                            <span className="airdrop-footer-tech">Wagmi</span>
-                            <span className="airdrop-footer-tech">Viem</span>
-                            <span className="airdrop-footer-tech">ML-DSA-65</span>
-                            <span className="airdrop-footer-tech">Solidity</span>
-                            <span className="airdrop-footer-tech">ERC-20</span>
-                            <span className="airdrop-footer-tech">XLayer (L2)</span>
-                            <span className="airdrop-footer-tech">OKX Web3 API</span>
-                            <span className="airdrop-footer-tech">Ethers.js</span>
-                            <span className="airdrop-footer-tech">ERC-721 / ERC-1155</span>
-                        </div>
-                    </div>
-
-                    </details>
+                    <TechnicalDetails lang={lang} />
                     {/* Links */}
                     <div className="airdrop-footer-bottom">
                         <span className="airdrop-footer-copy">© 2025-2026 Banmao.Fun — {lang === "vi" ? "Nền tảng Airdrop phi tập trung" : "Decentralized Airdrop Platform"}</span>

@@ -8,7 +8,7 @@ import {
     getAirdropHistory,
     getAllAirdropHistory,
     getAirdropStats,
-    getAirdropAnalytics
+    getAirdropAnalytics, getPanelActivity
 } from "../../../lib/airdrop/records";
 
 // GET: Fetch leaderboard, history, or stats
@@ -18,10 +18,21 @@ export async function GET(req: NextRequest) {
         const type = searchParams.get("type") || "leaderboard";
         const token = searchParams.get("token") || undefined;
 
+        const wallet = searchParams.get("wallet") || "";
+        if ((type === "activity" || type === "leaderboard") && wallet && !/^0x[0-9a-f]{40}$/i.test(wallet))
+            return NextResponse.json({success:false},{status:400});
+        if (type === "activity") {
+            const days = Number(searchParams.get("days"));
+            const limit = Number(searchParams.get("limit") || 10);
+            if (!token || !/^0x[0-9a-f]{40}$/i.test(token) || ![0,7,14,30].includes(days) || !Number.isInteger(limit) || limit < 1 || limit > 100)
+                return NextResponse.json({success:false},{status:400});
+            const data = await getPanelActivity(token, wallet, days, searchParams.get("status") || "", limit);
+            return NextResponse.json({success:true,data});
+        }
         if (type === "leaderboard") {
             const limit = Math.min(parseInt(searchParams.get("limit") || "20"), 50);
             const offset = parseInt(searchParams.get("offset") || "0");
-            const rows = await getAirdropLeaderboard(limit, offset, token);
+            const rows = await getAirdropLeaderboard(limit, offset, token, searchParams.get("sort") || "amount", wallet);
             return NextResponse.json({ success: true, data: rows });
         }
 

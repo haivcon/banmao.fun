@@ -2116,12 +2116,39 @@
 .studio input,.studio textarea{min-width:0;width:100%;border:1px solid var(--drop-outline);background:var(--drop-field);color:var(--drop-ink);font-size:16px;padding:12px;border-radius:12px}
 .studio .row input{flex:1 1 145px}
 .gallery,.tokenList{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;max-height:330px;overflow:auto}
-.gallery{grid-template-columns:repeat(auto-fill,minmax(min(145px,100%),1fr));max-height:430px}
-:global(.defi-airdrop-page) .studio :is(.gallery,.tokenList) button{
+.gallery{max-height:440px;overscroll-behavior:contain;padding:2px 5px 2px 2px;scroll-padding:4px}
+.nftRow{
+ display:grid;grid-template-areas:"identity actions" "contract actions";
+ grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 12px;
+ padding:12px;border:1px solid var(--drop-outline);border-radius:14px;background:var(--drop-field);
+}
+.nftRow[data-selected=true]{background:var(--drop-selected);border-color:#ac89ed}
+.nftIdentity{grid-area:identity;display:flex;gap:10px;align-items:center;min-width:0}
+.nftThumb{flex:none;display:grid;place-items:center;width:44px;height:44px;background:#9b72ff24;border-radius:10px;color:var(--drop-focus)}
+.nftThumb img{width:44px;height:44px;object-fit:contain;border-radius:10px}
+.nftIdentity>div{min-width:0}
+.nftIdentity small b{color:var(--drop-ink);font-variant-numeric:tabular-nums}
+.studio .nftContract{grid-area:contract;font-size:12px;line-height:1.5;color:var(--drop-muted);text-decoration:none}
+.studio .nftContract:hover{text-decoration:underline}
+.nftActions{grid-area:actions;display:flex;gap:8px}
+.studio .nftActions a,.studio .itemRow a.nftReview,.studio .nftActions button{
+ display:inline-flex;justify-content:center;align-items:center;gap:5px;min-height:44px;padding:6px 12px;
+ border:1px solid var(--drop-outline);border-radius:11px;line-height:1.3;
+ font-family:inherit;font-weight:600;font-size:13px;text-decoration:none;box-sizing:border-box;
+}
+.studio .nftActions a:hover,.studio .itemRow a.nftReview:hover{background:var(--drop-selected);border-color:var(--drop-focus)}
+.studio .nftActions button{background:#d5c4ff;color:#25144b}
+.studio .nftActions button:enabled:hover{background:#e9dcff}
+.studio .nftActions button:disabled{opacity:1;color:var(--drop-ink);background:var(--drop-selected)}
+@container(max-width:545px){
+ .nftRow{grid-template-columns:minmax(0,1fr);grid-template-areas:"identity" "contract" "actions";gap:8px}
+ .nftActions>*{flex:1;min-width:0}
+ .studio .nftActions :is(a,button){padding:6px}
+}
+:global(.defi-airdrop-page) .studio .tokenList button{
  display:block;width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;height:auto;
  text-align:left;padding:12px;border-radius:14px;
 }
-.gallery img,.gallery strong{display:grid;place-content:center;aspect-ratio:1;object-fit:contain;width:100%;border-radius:10px;background:#9757ff20;font-size:36px;margin-bottom:8px}
 .studio code{display:block;font-size:12px;color:var(--drop-muted);overflow-wrap:anywhere;white-space:normal}
 .itemRow{display:flex;gap:8px;align-items:end;flex-wrap:wrap;border-top:1px solid var(--drop-outline);padding-top:10px}
 .itemRow label{flex:1 1 84px;min-width:0}
@@ -2140,7 +2167,7 @@
  .assetHead img{width:34px;height:34px}
  .receiptData,.receiptButtons{grid-template-columns:minmax(0,1fr);text-align:left;gap:6px}
  .receiptData span{margin-top:5px}
- .gallery{grid-template-columns:repeat(2,minmax(0,1fr))}
+
  .quickStats>div{display:grid}
 }
 @media print{
@@ -2161,3 +2188,170 @@
 :global(.defi-airdrop-page) .extra details[hidden]{display:none!important}
 @media screen{.receiptTools .printOnly{display:none!important}}
 @media print{.receiptTools .printOnly{white-space:normal!important;overflow-wrap:anywhere;display:block!important}}
+.assetHead .chosenBalance{margin-inline-start:auto;text-align:right;font-size:12px;font-variant-numeric:tabular-nums}
+.chooser{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;color:var(--drop-ink)}
+.findToken,.filters{display:flex;align-items:center;gap:8px}
+.findToken{padding:0 12px;background:var(--drop-field);border:1px solid var(--drop-outline);border-radius:14px;color:var(--drop-muted)}
+.findToken:focus-within{border-color:#b691ff}
+.findToken input{min-width:0;flex:1;min-height:48px;background:transparent;color:var(--drop-ink);border:none;font-size:16px;outline:none}
+.chooser button{cursor:pointer;font:inherit;border:0;background:transparent;color:inherit}
+.filters button,.findToken button{padding:8px 13px;min-height:40px;font-size:13px;font-weight:600;border-radius:12px;color:var(--drop-muted)}
+.filters button[aria-pressed=true],.findToken button{background:var(--drop-selected);color:var(--drop-ink)}
+.pickerList{max-height:min(46vh,410px);overflow-y:auto;overscroll-behavior:contain;padding-right:4px;scrollbar-width:thin;scrollbar-color:#9164ce transparent}
+.pickRow{border-top:1px solid var(--drop-outline);padding:7px 12px 10px;overflow-wrap:anywhere}
+.pickRow[data-current=true],.pickRow:hover{background:#9873ed14;border-radius:12px}
+.pickRow[data-current=true]{box-shadow:inset 3px 0 #ac80ff}
+.pickRow button{display:grid;width:100%;grid-template-columns:38px minmax(0,1fr) minmax(0,42%);align-items:center;text-align:left;gap:10px;padding:0;min-height:44px;font-size:15px;white-space:normal}
+.pickRow strong{font-size:15px}
+.pickRow button svg{color:#32be9c;vertical-align:middle}
+.pickRow b{font-variant-numeric:tabular-nums;text-align:right;font-size:15px}
+.pickRow small,.chooser>small{display:block;color:var(--drop-muted);font-size:12px}
+.tokenAvatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:white;font-size:13px;font-weight:700}
+.tokenAvatar img{width:100%;height:100%;object-fit:contain;background:white;border-radius:50%}
+.pickRow a{display:block;margin-left:48px;color:var(--drop-muted);font:13px/1.6 Consolas,monospace;overflow-wrap:anywhere;text-decoration:none}
+.pickRow a:hover,.pickRow a:focus-visible{color:var(--drop-focus);text-decoration:underline}
+@media(max-width:600px){
+ .assetHead .chosenBalance{grid-row:2;grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;margin:4px 0 0;text-align:left}
+ .assetHead .chosenBalance small{font-size:13px}
+ .pickRow{padding-inline:8px}
+ .pickRow a{margin:5px 0 0;font-size:12px}
+ .filters{gap:3px}
+ .filters button{padding-inline:8px;flex:auto}
+ .findToken input{font-size:14px}
+}
+:global(.defi-airdrop-page) .chooser .findToken input{border:0!important;background:transparent!important;box-shadow:none!important;padding:0 4px!important}
+.pickerList{max-height:min(48vh,430px)}
+
+/* Guided setup */
+.flow{display:flex;justify-content:space-between;list-style:none;padding:0;margin:8px 0 22px;gap:4px}
+.flow li{position:relative;flex:1;display:grid;justify-items:center;align-content:start;text-align:center;gap:7px;font-size:13px;color:var(--drop-muted);font-weight:500;overflow-wrap:anywhere;min-width:0}
+.flow li span{display:grid;place-items:center;border:1px solid var(--drop-outline);border-radius:50%;width:32px;height:32px;font-size:14px;font-weight:700}
+.flow li:not(:last-child):after{content:"";position:absolute;left:calc(50% + 20px);width:calc(100% - 36px);height:2px;top:15px;background:var(--drop-outline)}
+.flow li[aria-current]{color:var(--drop-ink);font-weight:700}
+.flow li[aria-current] span{background:#8346d7;color:white;border-color:#c392ff;box-shadow:0 0 0 4px #a66bff20}
+.flow li[data-past=true] span{background:#35d6a01a;color:#35d6a0;border-color:#35d6a066}
+.flow li[data-past=true]:after{background:#35d6a066}
+.contextBar,.flowActions>div,.dialogTitle,.listHead,.methodCards strong{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.contextBar{flex-wrap:wrap;padding:12px 14px;background:var(--drop-field);border-radius:12px;font-size:13px;margin-bottom:16px;overflow-wrap:anywhere}
+.flowActions{margin-top:18px}
+.flowActions small{display:block;color:var(--drop-muted);font-size:13px;margin-bottom:10px;line-height:1.5}
+.flowActions>div>button:first-child:not(:only-child){background:transparent;color:var(--drop-ink);border:1px solid var(--drop-outline);font-size:14px;padding:12px 18px;min-height:48px;cursor:pointer;white-space:nowrap}
+.flowActions>div>button:last-child{flex:1;min-width:0;margin:0!important;min-height:48px}
+.flowActions button:disabled{cursor:not-allowed;opacity:.52}
+.assetCard{background:var(--drop-field);padding:14px 16px;border-radius:16px;border-color:var(--drop-outline);gap:8px}
+.assetCard .contractLine{border:none;padding-top:0;gap:6px}
+.assetCard .contractLine a,.picker .row a,.chooser .pickRow a{color:var(--drop-muted)!important;text-decoration:none}
+.assetCard .contractLine a:hover,.picker .row a:hover,.chooser .pickRow a:hover{color:#ff913d!important;text-decoration:underline}
+.assetCard .contractLine button{min-width:40px;min-height:40px;padding:0;background:none;border:none}
+.assetCard .quickStats{padding-top:4px}
+.assetCard .quickStats summary{color:var(--drop-muted);font-weight:500}
+.tokenDialog{margin:auto;border:1px solid var(--drop-outline);background:#151729;color:var(--drop-ink);width:min(556px,96vw);max-width:100vw;max-height:90dvh;padding:0;border-radius:20px;box-shadow:0 24px 100px #0008;overflow:hidden}
+.tokenDialog::backdrop{background:#03040ccc;backdrop-filter:blur(5px)}
+.dialogBody{display:flex;flex-direction:column;gap:10px;padding:16px 20px 20px;max-height:89dvh;overflow-y:auto;overscroll-behavior:contain}
+.dialogTitle{font-size:20px}
+.dialogTitle button{width:42px;height:42px;border:none;font-size:25px;color:var(--drop-muted);background:var(--drop-field);cursor:pointer}
+.tokenDialog .chooser{display:flex;flex-direction:column;min-height:0;gap:10px}
+.chooser>*{flex-shrink:0}
+.chooser .pickerList{max-height:46dvh;flex:1 1 auto;min-height:80px;scrollbar-width:thin}
+.chooser .listHead{padding:0 12px;color:var(--drop-muted);font-size:11px;text-transform:uppercase;letter-spacing:.09em;font-weight:600}
+.chooser .importToken{min-height:42px;color:var(--drop-focus);font-size:14px;border:1px dashed var(--drop-outline);background:transparent}
+.chooser .pickRow{padding:6px 8px 9px}
+.chooser .pickRow a{font-size:12px}
+.pickRow b small{font-weight:400}
+.chooser .caution,.assetCard .caution{color:#ffba80;line-height:1.5}
+.methodCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+:global(.defi-airdrop-page) .methodCards button{display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:8px;white-space:normal;padding:16px;font:inherit;font-size:14px;line-height:1.55;color:var(--drop-ink);border:1px solid var(--drop-outline);background:var(--drop-field);border-radius:14px;cursor:pointer}
+.methodCards strong{justify-content:flex-start;font-size:17px}
+.methodCards strong span{margin-left:auto;color:var(--drop-focus)}
+.methodCards button>span,.methodNote{font-size:13px;color:var(--drop-muted);line-height:1.6}
+.methodCards button[aria-pressed=true],.methodCards button:hover{background:var(--drop-selected);border-color:#a66bff}
+.methodNote p{margin:4px 0 8px}
+:global(.defi-airdrop-page.light) .tokenDialog{background:#fff}
+:global(.defi-airdrop-page.light) :is(.caution,.flow li[data-past=true] span){color:#624099}
+@media(max-width:600px){
+ .flow li{font-size:11px}
+ .flowActions>div>button:first-child:not(:only-child){padding:10px;font-size:12px}
+ .flowActions>div>button:last-child{font-size:13px}
+ .methodCards{grid-template-columns:minmax(0,1fr)}
+ .assetCard{padding:12px}
+
+ .tokenDialog{width:100%;max-height:85dvh;margin:auto 0 0;border-radius:20px 20px 0 0}
+ .dialogBody{max-height:84dvh;padding:12px 14px max(16px,env(safe-area-inset-bottom))}
+ .chooser .pickerList{max-height:45dvh}
+ .chooser .pickRow a{margin-left:0}
+ .chooser .findToken input{font-size:16px}
+}
+@media(prefers-reduced-motion:no-preference) and (max-width:600px){
+ .tokenDialog[open]{animation:sheetUp .2s ease-out}
+ @keyframes sheetUp{from{transform:translateY(30%);opacity:0}to{transform:translateY(0);opacity:1}}
+}
+:global(.defi-airdrop-page) .tokenDialog .findToken input:focus-visible{outline:0!important}
+.tokenDialog .findToken:focus-within{border-color:#b58bff;box-shadow:0 0 0 2px #a66bff26}
+:global(.defi-airdrop-page) .assetCard button:focus-visible{outline:2px solid var(--drop-focus)}
+:global(.defi-airdrop-page) .topUps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+:global(.defi-airdrop-page) .topUps button{min-width:0;padding:8px 2px;font-size:12px}
+.topUps p{grid-column:1/-1}
+@media(max-width:370px){
+ :global(.defi-airdrop-page) .topUps{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .flowActions>div{gap:6px}
+
+}
+
+/* Keep the primary asset action visible at every panel width. */
+.assetCard,.assetStudio,.lookup{container-type:inline-size}
+.tokenBar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto) auto;grid-template-areas:"name balance switch";align-items:center;gap:16px}
+.assetCard .tokenName{grid-area:name;display:flex;align-items:center;text-align:left;gap:10px;min-width:0;background:none;border:0;padding:0}
+.tokenName span{min-width:0}
+.tokenName .tokenAvatar{flex:none;width:42px;height:42px}
+.tokenName strong,.chosenBalance strong{font-size:18px;letter-spacing:-.3px}
+.tokenName:hover strong{color:var(--drop-focus)}
+.chosenBalance{grid-area:balance;min-width:0;text-align:right;font-variant-numeric:tabular-nums}
+:global(.defi-airdrop-page) .assetCard .switchToken,:global(.defi-airdrop-page) .returnButton,.lookupForm>button,.walletTitle,.checkedBlock{
+ display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:700
+}
+:global(.defi-airdrop-page) .assetCard .switchToken,.lookup .lookupForm>button{
+ grid-area:switch;min-height:46px;background:#d5c4ff;color:#25144b;border:1px solid #b99bfd;padding:10px 15px;border-radius:12px;cursor:pointer
+}
+:global(.defi-airdrop-page) .assetCard .switchToken:hover,.lookup .lookupForm>button:hover{background:#e9dcff}
+:global(.defi-airdrop-page) .returnButton{
+ min-height:46px;padding:10px 15px;font-size:14px;white-space:nowrap;cursor:pointer;
+ color:var(--drop-ink)!important;background:var(--drop-selected)!important;border:1px solid #a685ea!important;border-radius:12px
+}
+:global(.defi-airdrop-page) .returnButton:hover{box-shadow:0 0 0 2px #bb97ff60}
+.assetIntro{display:flex;align-items:center;gap:12px;min-width:0}
+.assetIntro>svg{flex:none;width:44px;height:44px;padding:10px;box-sizing:border-box;border-radius:14px;background:var(--drop-selected);color:var(--drop-focus)}
+.assetIntro strong,.lookup h3{font-size:17px;margin:0;color:var(--drop-ink);line-height:1.35}
+.nativeModes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.studio .nativeModes button{text-align:left;padding:12px;line-height:1.5}
+.nativeModes button:before{content:"";display:inline-block;width:12px;height:12px;margin-right:8px;border:1px solid var(--drop-muted);border-radius:50%}
+.nativeModes button[aria-pressed=true]:before{background:var(--drop-focus);box-shadow:inset 0 0 0 3px var(--drop-field);border-color:var(--drop-focus)}
+.nativeModes small{margin-top:4px;font-weight:400}
+.collectionForm{padding-block:14px;border-block:1px solid var(--drop-outline);display:grid;gap:8px}
+.collectionForm .row{margin:0}
+.studio .itemRow{background:var(--drop-field);border:1px solid var(--drop-outline);padding:12px;border-radius:14px}
+.studio button:disabled,.lookup button:disabled{opacity:.55;cursor:not-allowed}
+.lookup.box{padding:18px;min-width:0;text-align:left;color:var(--drop-ink);overflow-wrap:anywhere;border:1px solid var(--drop-outline);border-radius:18px;background:var(--drop-field)}
+.lookup small{display:block;font-size:13px;color:var(--drop-muted);line-height:1.55;margin-top:4px}
+.lookup .lookupForm{margin:16px 0 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+:global(.defi-airdrop-page) .lookup.box .lookupForm>button[type=submit]{grid-area:auto;background:#d5c4ff;color:#25144b;border-radius:12px}
+.hashEntry{position:relative;min-width:0}
+:global(.defi-airdrop-page) .lookup.box .hashEntry input{margin:0;width:100%;box-sizing:border-box;color:var(--drop-ink);padding:10px 43px 10px 12px;font:16px/1.5 monospace;min-height:46px;border:1px solid var(--drop-outline);background:var(--drop-field);border-radius:12px}
+.hashEntry input::placeholder{font:14px system-ui}
+:global(.defi-airdrop-page) .lookup.box .hashEntry button{position:absolute;right:1px;top:50%;transform:translateY(-50%);min-height:44px;width:42px;background:none;border:0;color:var(--drop-ink);padding:0}
+.lookup [role=alert]{color:var(--drop-focus);margin:10px 0 0}
+.checkedBlock{margin-top:16px;color:#42dcb0;font-size:14px}
+:global(.light) .checkedBlock{color:#067050}
+@container(max-width:510px){
+ .tokenBar{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name switch" "balance balance";gap:10px}
+ .tokenBar .chosenBalance{display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--drop-outline);padding-top:10px}
+ .chosenBalance strong,.tokenName strong{font-size:16px}
+ .tokenName .tokenAvatar{width:32px;height:32px}
+ :global(.defi-airdrop-page) .assetCard .switchToken{font-size:13px;padding:10px;gap:5px}
+ .lookup .lookupForm{grid-template-columns:minmax(0,1fr)}
+ .lookup .hashEntry input{padding-right:34px}
+ .studio .collectionForm .row button{flex:auto}
+}
+@container(max-width:315px){
+ .nativeModes{grid-template-columns:1fr}
+ .tokenName .tokenAvatar{display:none}
+}
