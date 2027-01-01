@@ -96,3 +96,10 @@
 @media (hover:none) {
     .defi-airdrop-page .lb-wallet-actions {opacity:1}
 }
+@media(max-width:600px){
+ .defi-airdrop-page .airdrop-panel .airdrop-data-tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;margin-bottom:12px}
+ .defi-airdrop-page .airdrop-panel .airdrop-data-tab{font-size:11px;line-height:1.15;flex-direction:column;gap:3px;padding:4px 1px;overflow-wrap:anywhere}
+ .defi-airdrop-page .airdrop-panel .airdrop-panel-header-v2{margin-bottom:6px}
+ .defi-airdrop-page .airdrop-panel .airdrop-panel-header-v2 h3{font-size:14px}
+}
+.defi-airdrop-page .airdrop-mobile-workspace-tabs{position:static}

@@ -11,12 +11,12 @@ export function ExplorerLink({
     value,
     label,
     lang,
-    tx = false,
+    tx = false, token = false,
 }: {
     value: string;
     label: string;
     lang: string;
-    tx?: boolean;
+    tx?: boolean; token?:boolean;
 }) {
     const [copied, setCopied] = useState("");
     const [fallback, setFallback] = useState(false);
@@ -34,7 +34,7 @@ export function ExplorerLink({
         <div className={styles.reference}>
             <span>{label}</span>
             <a
-                href={explorer + (tx ? "/tx/" : "/address/") + value}
+                href={explorer + (tx ? "/tx/" : token ? "/token/" : "/address/") + value}
                 title={value}
                 target="_blank"
                 rel="noreferrer"

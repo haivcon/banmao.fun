@@ -242,12 +242,26 @@ export type RecordLine = {
     elapsed?: number;
 };
 export function Receipt({
+    approvals,
+    owner,
+    asset,
+    batches,
+    excluded,
+    topUp,
+    csv,
     records,
     total,
     symbol,
     count,
     lang,
 }: {
+    approvals: { hash: Hex; gas: string }[];
+    owner?: string;
+    asset: string;
+    batches: Entry[][];
+    excluded: number;
+    topUp: bigint;
+    csv: () => void;
     records: RecordLine[];
     total: string;
     symbol: string;
@@ -256,6 +270,9 @@ export function Receipt({
 }) {
     const t = translator(lang);
     const [error, setError] = useState(false);
+    const [copied, setCopied] = useState("");
+    const wallets = new Set(batches.flat().map((r) => r.address.toLowerCase())).size;
+    const approvalGas = approvals.reduce((v, r) => v + BigInt(r.gas), 0n);
     const fee = records.reduce((sum, r) => sum + BigInt(r.fee), 0n),
         gas = records.reduce((sum, r) => sum + BigInt(r.gas), 0n);
     const last = records[records.length - 1];
@@ -268,7 +285,7 @@ export function Receipt({
         " · " +
         count +
         " " +
-        t("lượt chuyển", "transfers") +
+        t("lượt chuyển", count === 1 ? "transfer" : "transfers") +
         " · Banmao MultiSender · X Layer" +
         (verified ? " · Quantum Verified" : "");
     const share = encodeURIComponent(label),
@@ -280,7 +297,7 @@ export function Receipt({
         try {
             const c = document.createElement("canvas");
             c.width = 1240;
-            c.height = 830;
+            c.height = 1020;
             const ctx = c.getContext("2d");
             if (!ctx) throw Error();
             const grad = ctx.createLinearGradient(0, 0, 1240, 830);
@@ -312,52 +329,208 @@ export function Receipt({
             if (last.time) line(new Date(last.time).toISOString(), 508, 25, "#c3b6e5");
             line(t("Giao dịch cuối", "Last transaction"), 622, 24, "#ffb678");
             line(last.hash, 676, 26);
-            line("banmao.fun/defi/airdrop", 776, 26, "#c3b6e5");
+            line(
+                t("Tạm tính phí", "Fee subtotal") + "   " + formatEther(fee + gas + approvalGas) + " OKB",
+                562,
+                26,
+            );
+            line("Contract   " + (asset || "Native OKB"), 750, 26);
+            line(t("Ví gửi", "Sender") + "   " + (owner || "—"), 808, 26);
+            line(
+                t("Ví nhận", "Wallets") +
+                    "   " +
+                    wallets +
+                    "     ·     " +
+                    t("OKB gửi kèm", "Extra OKB") +
+                    "   " +
+                    formatEther(topUp),
+                868,
+                26,
+            );
+            line(
+                t("Gas duyệt đã ghi nhận", "Recorded approval gas") + "   " + formatEther(approvalGas) + " OKB",
+                918,
+                24,
+            );
+            line(
+                "banmao.fun/defi/airdrop   ·   " + t("Chưa gồm phí dữ liệu riêng", "Excludes separate data fees"),
+                978,
+                24,
+                "#c3b6e5",
+            );
             c.toBlob((blob) => (blob ? save(blob, "banmao-" + last.hash + ".png") : setError(true)), "image/png");
         } catch {
             setError(true);
         }
     }
     return (
-        <div className={styles.receiptTools}>
-            {elapsed > 0 && (
+        <div className={styles.receiptTools} data-receipt="">
+            <div className={styles.assetHead}>
+                <strong>{t("Biên nhận airdrop", "Airdrop receipt")}</strong>
+                <b>✓ {t("Đã xác nhận", "Confirmed")}</b>
+            </div>
+            <div className={styles.receiptHero} role="status">
                 <small>
-                    {t("Thời gian chờ xác nhận", "Confirmation time")} · {(elapsed / 1000).toFixed(1)} s
+                    X LAYER ·{" "}
+                    {verified
+                        ? "QUANTUM · ML-DSA-65"
+                        : records.some((r) => r.verified)
+                          ? "STANDARD + QUANTUM"
+                          : "STANDARD"}
                 </small>
-            )}
-            {records.length > 1 && (
+                <strong>
+                    {total} {symbol}
+                </strong>
+                <span>
+                    {count} {t("lượt thành công", count === 1 ? "successful transfer" : "successful transfers")} ·{" "}
+                    {wallets} {t("ví nhận", wallets === 1 ? "wallet" : "wallets")}
+                </span>
+                {excluded > 0 && (
+                    <small>
+                        {excluded} {t("lượt bị loại trước khi gửi", "excluded before sending")}
+                    </small>
+                )}
+            </div>
+            <div className={styles.receiptData}>
+                <span>{t("Mã biên nhận", "Receipt ID")}</span>
+                <code>BM-{last.hash.slice(2, 14).toUpperCase()}</code>
+                {last.time && (
+                    <>
+                        <span>{t("Ghi nhận lúc", "Recorded")}</span>
+                        <time>
+                            {new Date(last.time).toLocaleString(undefined, {
+                                dateStyle: "medium",
+                                timeStyle: "long",
+                            })}
+                        </time>
+                    </>
+                )}
+                {elapsed > 0 && (
+                    <>
+                        <span>{t("Chờ xác nhận", "Confirmation time")}</span>
+                        <b>{(elapsed / 1000).toFixed(1)} s</b>
+                    </>
+                )}
+                {owner && (
+                    <>
+                        <span>{t("Ví gửi", "Sender")}</span>
+                        <a href={explorer + "/address/" + owner} target="_blank" rel="noreferrer">
+                            {owner} ↗
+                        </a>
+                    </>
+                )}
+                {asset && (
+                    <>
+                        <span>{t("Hợp đồng", "Contract")}</span>
+                        <a href={explorer + "/token/" + asset} target="_blank" rel="noreferrer">
+                            {asset} ↗
+                        </a>
+                    </>
+                )}
+                {topUp > 0n && (
+                    <>
+                        <span>{t("Gửi kèm", "Extra OKB")}</span>
+                        <b>{formatEther(topUp)} OKB</b>
+                    </>
+                )}
+            </div>
+            <details open>
+                <summary>{t("Chi tiết chi phí", "Cost breakdown")}</summary>
+                <div className={styles.receiptData}>
+                    <span>{t("Phí dịch vụ", "Service fee")}</span>
+                    <b>{formatEther(fee)} OKB</b>
+                    <span>{t("Gas gửi", "Send gas")}</span>
+                    <b>{formatEther(gas)} OKB</b>
+                    {approvals.map((r, i) => (
+                        <div key={r.hash} style={{ display: "contents" }}>
+                            <span>
+                                <a href={explorer + "/tx/" + r.hash} target="_blank" rel="noreferrer">
+                                    {t("Gas duyệt", "Approval gas")} #{i + 1} ↗
+                                </a>
+                            </span>
+                            <b>{formatEther(BigInt(r.gas))} OKB</b>
+                        </div>
+                    ))}
+                    <span>{t("Tạm tính phí", "Fee subtotal")}</span>
+                    <b>{formatEther(fee + gas + approvalGas)} OKB</b>
+                </div>
+                <small>
+                    {t(
+                        "Chỉ gồm phí đã ghi nhận. Chưa gồm phí dữ liệu riêng.",
+                        "Recorded charges only. Separate data fees excluded.",
+                    )}
+                </small>
+            </details>
+            <details>
+                <summary>
+                    {t("Giao dịch và người nhận", "Transactions and recipients")} · {records.length}
+                </summary>
+                {records.map((r, i) => (
+                    <div key={r.hash}>
+                        <a href={explorer + "/tx/" + r.hash} target="_blank" rel="noreferrer">
+                            #{i + 1} · {r.hash} ↗
+                        </a>
+                        <small>
+                            {r.verified ? "✓ Quantum · ML-DSA-65" : "Standard"} · {t("Phí", "Fee")}{" "}
+                            {formatEther(BigInt(r.fee))} · Gas {formatEther(BigInt(r.gas))} OKB
+                        </small>
+                        {batches[i].map((row, j) => (
+                            <p key={j}>
+                                <code>{row.address}</code> · {row.amount} {symbol}{" "}
+                                {row.id != null ? "#" + row.id : ""}
+                            </p>
+                        ))}
+                    </div>
+                ))}
+            </details>
+            <a className={styles.printOnly} href={url}>
+                {url}
+            </a>
+            <div className={styles.receiptButtons}>
+                <a href={url} target="_blank" rel="noreferrer">
+                    Explorer ↗
+                </a>
                 <details>
                     <summary>
-                        {t("Giao dịch từng lô", "Batch transactions")} · {records.length}
+                        <Download size={15} /> {t("Tải xuống", "Download")}
                     </summary>
-                    {records.map((r, i) => (
-                        <p key={r.hash}>
-                            <a href={explorer + "/tx/" + r.hash} target="_blank" rel="noreferrer">
-                                #{i + 1} · {r.hash}
-                            </a>{" "}
-                            {r.verified && "✓ ML-DSA-65"}
-                        </p>
-                    ))}
+                    <button onClick={png}>PNG</button>
+                    <button onClick={() => window.print()}>PDF / {t("In", "Print")}</button>
+                    <button onClick={csv}>CSV</button>
                 </details>
-            )}
-            <div className={styles.row}>
-                <button onClick={png}>
-                    <Download size={15} /> {t("Biên nhận PNG", "PNG receipt")}
-                </button>
-                <a
-                    href={"https://twitter.com/intent/tweet?text=" + share + "&url=" + link}
-                    target="_blank"
-                    rel="noreferrer"
-                >
-                    {t("Chia sẻ trên X", "Share on X")}
-                </a>
-                <a href={"https://t.me/share/url?url=" + link + "&text=" + share} target="_blank" rel="noreferrer">
-                    Telegram
-                </a>
+                <details>
+                    <summary>{t("Chia sẻ", "Share")}</summary>
+                    <a
+                        href={"https://twitter.com/intent/tweet?text=" + share + "&url=" + link}
+                        target="_blank"
+                        rel="noreferrer"
+                    >
+                        X
+                    </a>
+                    <a
+                        href={"https://t.me/share/url?url=" + link + "&text=" + share}
+                        target="_blank"
+                        rel="noreferrer"
+                    >
+                        Telegram
+                    </a>
+                    <button
+                        onClick={async () => {
+                            try {
+                                await navigator.clipboard.writeText(url);
+                                setCopied("✓");
+                            } catch {
+                                setCopied(url);
+                            }
+                        }}
+                    >
+                        {copied || t("Sao chép link", "Copy link")}
+                    </button>
+                    <small>
+                        {t("Chia sẻ tổng gửi và link lô cuối.", "Shares the total and last transaction.")}
+                    </small>
+                </details>
             </div>
-            <small>
-                {t("Chia sẻ tổng gửi và liên kết giao dịch cuối.", "Shares the total and last transaction link.")}
-            </small>
             {error && <p role="alert">{t("Không tạo được ảnh", "Image unavailable")}</p>}
         </div>
     );

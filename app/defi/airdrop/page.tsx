@@ -543,7 +543,7 @@ export default function AirdropPage() {
                             </div>
                             <div className="footer-stat-card">
                                 <span className="footer-stat-value">{Number(footerStats.total_recipients || 0).toLocaleString()}</span>
-                                <span className="footer-stat-label">{lang === "vi" ? "Ví Đã Nhận" : "Wallets Reached"}</span>
+                                <span className="footer-stat-label">{lang === "vi" ? "Lượt nhận" : "Transfers"}</span>
                             </div>
                             <div className="footer-stat-card">
                                 <span className="footer-stat-value">{Number(footerStats.unique_senders || 0).toLocaleString()}</span>

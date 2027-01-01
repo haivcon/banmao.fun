@@ -1,4 +1,5 @@
 "use client";
+import { verifyHoldings } from "./inventory";
 import { translator } from "./locale";
 
 import { useState, useRef, useEffect } from "react";
@@ -160,6 +161,8 @@ export function SendPanel(props: Props) {
 type BatchRecord = RecordLine;
 type Progress = {
     receipts?: BatchRecord[];
+    approvals?: { hash: Hex; gas: string }[];
+    reverted?: Hex;
     verified?: boolean;
     removed?: number[];
     index: number;
@@ -239,7 +242,7 @@ function Review({
     const submittedAt = useRef<number>(0);
     const confirmed = useRef<bigint | undefined>(undefined);
     const save = (next: Progress) => {
-        next = { removed: progress.removed, receipts: progress.receipts, ...next };
+        next = { removed: progress.removed, receipts: progress.receipts, approvals: progress.approvals, ...next };
         setProgress(next);
         try {
             sessionStorage.setItem(storageKey, JSON.stringify(next));
@@ -262,7 +265,7 @@ function Review({
         queryKey: ["multisender-status", storageKey, index, quantum, removed, done],
         enabled: connected,
         retry: false,
-        refetchInterval: 15000,
+        refetchInterval: nft && !done ? false : 15000,
         staleTime: 0,
         queryFn: async () => {
             const c = client!,
@@ -303,6 +306,15 @@ function Review({
                     : zeroHash,
             ]);
             if (!valid) throw Error(t("Sai chuẩn NFT", "NFT interface mismatch"));
+            if (nft && !done && !pending)
+                await verifyHoldings(
+                    c,
+                    account,
+                    asset,
+                    kind,
+                    entries.slice(index * size).filter((_, i) => !removed.includes(index * size + i)),
+                    blockNumber,
+                );
             return { fee, paused, balance, allowance, operator, okb, pinned };
         },
     });
@@ -431,6 +443,10 @@ function Review({
     const approve = (revoke = false) =>
         run(async () => {
             setOperation(revoke ? "revoke" : "approve");
+            if (nft && !revoke) {
+                const fresh = await state.refetch();
+                if (fresh.error) throw fresh.error;
+            }
             const data = nft
                 ? encodeFunctionData({
                       abi: erc721Abi,
@@ -448,6 +464,18 @@ function Review({
             });
             if (receipt) {
                 confirmed.current = receipt.blockNumber;
+                if (!revoke && receipt.status === "success" && receipt.effectiveGasPrice != null) {
+                    save({
+                        ...progress,
+                        approvals: [
+                            ...(progress.approvals ?? []),
+                            {
+                                hash: receipt.transactionHash,
+                                gas: String(receipt.gasUsed * receipt.effectiveGasPrice),
+                            },
+                        ],
+                    });
+                }
                 const result = await state.refetch();
                 if (result.error) throw result.error;
                 if (
@@ -465,7 +493,7 @@ function Review({
         });
     const finish = (receipt: TransactionReceipt) => {
         if (receipt.status !== "success") {
-            save({ index, last: receipt.transactionHash });
+            save({ index, last: receipt.transactionHash, reverted: receipt.transactionHash });
             throw Error(t("Giao dịch đã hoàn tác", "Transaction reverted"));
         }
         const sent = parseEventLogs({
@@ -591,12 +619,23 @@ function Review({
                 e.address,
                 e.id ?? "",
                 e.amount,
-                removed.includes(i) ? "Excluded" : "Sent",
-                removed.includes(i) ? "" : (r?.hash ?? ""),
+                removed.includes(i)
+                    ? "Excluded"
+                    : Math.floor(i / size) < index
+                      ? "Sent"
+                      : Math.floor(i / size) === index && progress.reverted
+                        ? "Reverted"
+                        : "Unconfirmed",
+                removed.includes(i)
+                    ? ""
+                    : (r?.hash ?? (Math.floor(i / size) === index ? (progress.reverted ?? pending ?? "") : "")),
+                kind === 1 ? "OKB" : asset,
+                address ?? "",
+                Math.floor(i / size) + 1,
             ].join(",");
         });
         const url = URL.createObjectURL(
-            new Blob([["Address,TokenID,Amount,Status,TxHash", ...lines].join("\r\n")], {
+            new Blob([["Address,TokenID,Amount,Status,TxHash,Asset,Sender,Batch", ...lines].join("\r\n")], {
                 type: "text/csv;charset=utf-8",
             }),
         );
@@ -698,52 +737,25 @@ function Review({
                     <ExplorerLink
                         lang={lang}
                         value={asset}
+                        token
                         label={kind === 0 ? t("Token gửi", "Token") : t("Bộ sưu tập", "Collection")}
                     />
                 )}
                 {configured && <ExplorerLink lang={lang} value={distributor} label="MultiSender" />}
             </div>
-            {done && (
+            {done && !complete && (
                 <div className={styles.success} role="status">
-                    <CircleCheck size={30} aria-hidden />
+                    <CircleCheck size={28} />
                     <strong>
-                        {entries.length - removed.length} {t("lượt chuyển thành công", "successful transfers")}
+                        {entries.length - removed.length} {t("lượt đã gửi", "sent")}
                     </strong>
-                    {plan.length === 1 && (
-                        <span>
-                            {formatUnits(totalOf(b), decimals)} {symbol}
-                        </span>
-                    )}
-                    {removed.length > 0 && (
-                        <p>
-                            {t("Đã loại khỏi danh sách", "Excluded")} · {removed.length}
-                        </p>
-                    )}
-                </div>
-            )}
-            {done && complete && (
-                <>
-                    <dl className={styles.facts}>
-                        <div>
-                            <dt>{t("Mạng", "Network")}</dt>
-                            <dd>X Layer</dd>
-                        </div>
-                        <div>
-                            <dt>{t("Tổng phí dịch vụ", "Service fees")}</dt>
-                            <dd>{formatEther(records.reduce((v, r) => v + BigInt(r.fee), 0n))} OKB</dd>
-                        </div>
-                        <div>
-                            <dt>{t("Gas thực thi các lô", "Execution gas for sends")}</dt>
-                            <dd>{formatEther(records.reduce((v, r) => v + BigInt(r.gas), 0n))} OKB</dd>
-                        </div>
-                    </dl>
-                    <p>
+                    <small>
                         {t(
-                            "Gas tính từ biên nhận gửi, chưa gồm giao dịch duyệt hoặc phí dữ liệu riêng.",
-                            "Gas is from send receipts only. Approvals and separate data charges are excluded.",
+                            "Thiếu dữ liệu phí. Xem giao dịch để đối chiếu.",
+                            "Incomplete fee data. Check the transaction.",
                         )}
-                    </p>
-                </>
+                    </small>
+                </div>
             )}
             {complete && (
                 <Receipt
@@ -751,6 +763,23 @@ function Review({
                     count={entries.length - removed.length}
                     lang={lang}
                     symbol={symbol}
+                    approvals={progress.approvals ?? []}
+                    owner={address}
+                    asset={kind === 1 ? "" : asset}
+                    excluded={removed.length}
+                    batches={plan.map((x, j) =>
+                        x.recipients.flatMap((a, i) =>
+                            removed.includes(j * size + i) ? [] : [{ ...entries[j * size + i], address: a }],
+                        ),
+                    )}
+                    topUp={plan.reduce(
+                        (sum, x, j) =>
+                            sum +
+                            x.gasPerRecipient *
+                                BigInt(x.recipients.filter((_, i) => !removed.includes(j * size + i)).length),
+                        0n,
+                    )}
+                    csv={exportResults}
                     total={formatUnits(
                         plan.reduce(
                             (sum, x, j) =>
@@ -769,13 +798,38 @@ function Review({
                     )}
                 />
             )}
-            {last && progress.verified && (
+            {!complete && last && progress.verified && (
                 <div className={styles.badge} data-ok="true">
                     <ShieldCheck size={17} />
-                    {t("Đã xác minh Quantum cho lô vừa gửi", "Quantum verified for the last batch")} · ML-DSA-65
+                    Quantum · ML-DSA-65 · {t("Lô cuối", "Last batch")}
                 </div>
             )}
-            {plan.length > 1 && (
+            {!done && (index > 0 || progress.reverted) && (
+                <div className={styles.receiptTools} role="status">
+                    <strong>
+                        {progress.reverted
+                            ? t("Lô vừa gửi đã hoàn tác", "Batch reverted")
+                            : t("Đã gửi một phần", "Partially sent")}
+                    </strong>
+                    <span>
+                        {t("Đã xác nhận", "Confirmed")} ·{" "}
+                        {entries.slice(0, index * size).filter((_, i) => !removed.includes(i)).length}/
+                        {entries.length} {t("lượt", "transfers")}
+                    </span>
+                    {progress.reverted && (
+                        <a target="_blank" rel="noreferrer" href={explorer + "/tx/" + progress.reverted}>
+                            {t("Xem lô thất bại", "View failed batch")} ↗
+                        </a>
+                    )}
+                    {records.map((r, j) => (
+                        <a key={r.hash} href={explorer + "/tx/" + r.hash} target="_blank" rel="noreferrer">
+                            ✓ {t("Lô", "Batch")} {j + 1} ↗
+                        </a>
+                    ))}
+                    <button onClick={exportResults}>CSV</button>
+                </div>
+            )}
+            {!done && plan.length > 1 && (
                 <progress
                     className={styles.track}
                     max={plan.length}
@@ -783,7 +837,7 @@ function Review({
                     aria-label={t("Tiến độ gửi", "Send progress")}
                 />
             )}
-            {plan.length > 1 && (
+            {!done && plan.length > 1 && (
                 <div>
                     {t("Đã gửi", "Sent")} {index}/{plan.length} ·{" "}
                     {formatUnits(
@@ -831,7 +885,7 @@ function Review({
                 <>
                     <div className={styles.row}>
                         <strong>
-                            {String(count)} {t("lượt chuyển", "transfers")}
+                            {String(count)} {t("lượt chuyển", count === 1n ? "transfer" : "transfers")}
                             {plan.length > 1 && " · " + t("Lô", "Batch") + " " + (index + 1) + "/" + plan.length}
                         </strong>
                         <span className={styles.badge}>{quantum ? "Quantum · ML-DSA-65" : "Standard"}</span>
@@ -896,6 +950,12 @@ function Review({
                                     <dt>{t("Tổng OKB ước tính cho lô", "Estimated batch cost")}</dt>
                                     <dd>
                                         <Money value={value + estimate} />
+                                        {kind === 1 && s && (
+                                            <small>
+                                                {t("Dư dự kiến sau lô", "Estimated balance after batch")} ·{" "}
+                                                {formatEther(s.okb - value - estimate)} OKB
+                                            </small>
+                                        )}
                                     </dd>
                                 </div>
                             )}
@@ -911,9 +971,7 @@ function Review({
                     </div>
                     {s && (
                         <details className={styles.exact}>
-                            <summary>
-                                {t("Số liệu chính xác", "Exact amounts")}
-                            </summary>
+                            <summary>{t("Số liệu chính xác", "Exact amounts")}</summary>
                             <p>
                                 {t("OKB gửi kèm", "OKB top-up")} · {formatEther(count * b.gasPerRecipient)} OKB
                             </p>
@@ -921,7 +979,8 @@ function Review({
                                 {t("Phí dịch vụ", "Service fee")} · {formatEther(s.fee)} OKB
                             </p>
                             <p>
-                                {t("Tổng chưa gồm gas", "Total before gas")} · {formatEther(value)} OKB {usd(value, price)}
+                                {t("Tổng chưa gồm gas", "Total before gas")} · {formatEther(value)} OKB{" "}
+                                {usd(value, price)}
                             </p>
                             {estimate !== undefined && (
                                 <>
@@ -1060,8 +1119,18 @@ function Review({
                             <span>
                                 {currentEntries.length}{" "}
                                 {status === "passed"
-                                    ? t("dòng đã mô phỏng thành công", "rows simulated successfully")
-                                    : t("dòng đã kiểm tra định dạng", "rows checked for format")}
+                                    ? t(
+                                          "dòng đã mô phỏng thành công",
+                                          currentEntries.length === 1
+                                              ? "row simulated successfully"
+                                              : "rows simulated successfully",
+                                      )
+                                    : t(
+                                          "dòng đã kiểm tra định dạng",
+                                          currentEntries.length === 1
+                                              ? "row checked for format"
+                                              : "rows checked for format",
+                                      )}
                             </span>
                         </div>
                         <Checklist checks={checks} />
@@ -1269,10 +1338,13 @@ function Review({
                 </>
             )}
             {s && (nft ? s.operator : kind === 0 && s.allowance > 0n) && (
-                <button disabled={busy || !!pending || !connected} onClick={() => approve(true)}>
-                    {t("Thu hồi quyền", "Revoke approval")}{" "}
-                    {kind === 0 && s && " · " + formatUnits(s.allowance, decimals) + " " + symbol}
-                </button>
+                <details className={styles.quickStats}>
+                    <summary>{t("Quản lý quyền", "Manage approval")}</summary>
+                    <button disabled={busy || !!pending || !connected} onClick={() => approve(true)}>
+                        {t("Thu hồi quyền", "Revoke approval")}{" "}
+                        {kind === 0 && s && " · " + formatUnits(s.allowance, decimals) + " " + symbol}
+                    </button>
+                </details>
             )}
             {tx && (!done || tx !== last) && (
                 <ExplorerLink value={tx} label={t("Giao dịch", "Transaction")} lang={lang} tx />
@@ -1283,16 +1355,18 @@ function Review({
             {error && <p role="alert">{readableError(error, lang)}</p>}
             {done && (
                 <>
-                    <div className={styles.actions}>
-                        {last && (
-                            <a target="_blank" rel="noreferrer" href={explorer + "/tx/" + last}>
-                                {t("Xem giao dịch", "View transaction")}
-                            </a>
-                        )}
-                        <button disabled={busy} onClick={exportResults}>
-                            {t("Tải kết quả CSV", "Download CSV")}
-                        </button>
-                    </div>
+                    {!complete && (
+                        <div className={styles.actions}>
+                            {last && (
+                                <a target="_blank" rel="noreferrer" href={explorer + "/tx/" + last}>
+                                    {t("Xem giao dịch", "View transaction")}
+                                </a>
+                            )}
+                            <button disabled={busy} onClick={exportResults}>
+                                {t("Tải kết quả CSV", "Download CSV")}
+                            </button>
+                        </div>
+                    )}
                     <button className={styles.primary} disabled={busy} onClick={newAirdrop}>
                         {t("Tạo airdrop mới", "New airdrop")}
                     </button>
@@ -1303,7 +1377,7 @@ function Review({
                     disabled={busy}
                     onClick={() => {
                         if (window.confirm(t("Gửi lại danh sách đã hoàn tất?", "Prepare the same list again?")))
-                            save({ index: 0, removed: [], receipts: [] });
+                            save({ index: 0, removed: [], receipts: [], approvals: [] });
                     }}
                 >
                     {t("Chuẩn bị gửi lại", "Prepare again")}

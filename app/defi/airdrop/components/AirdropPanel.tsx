@@ -1,4 +1,5 @@
 "use client";
+import {AssetStudio,TokenChoices} from "../distributor/AssetStudio";
 import {translator} from "../distributor/locale";
 
 import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
@@ -196,6 +197,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
     const price=useOKBPrice();
     const [kind, setKind] = useState<Kind>(()=>[1,2,3].includes(saved.current?.kind)?saved.current.kind:0);
     const [collection, setCollection] = useState<string>(()=>saved.current?.collection??"");
+    const [nativeEqual,setNativeEqual]=useState(!saved.current?.rawRows);
     const [rawRows, setRawRows] = useState<string>(()=>saved.current?.rawRows??"");
     const assetDrafts=useRef(new Map<Kind,{topUp:string;rawRows:string;collection:string}>());
     const [topUp, setTopUp] = useState<string>(()=>saved.current?.topUp??"");
@@ -289,6 +291,8 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
     const [tokenDecimals, setTokenDecimals] = useState(18);
     const [baseUnitsOnly, setBaseUnitsOnly] = useState(false);
     const [rawCandidate, setRawCandidate] = useState<Address | null>(null);
+    const [recentTokens,setRecentTokens]=useState<{tokenAddress:string;symbol:string}[]>([]);
+    useEffect(()=>setRecentTokens(loadStorage("banmao_recent_tokens",[])),[]);
     const [showTokenSelector, setShowTokenSelector] = useState(Boolean(customDraft));
     const [customTokenInput, setCustomTokenInput] = useState("");
     const [tokenLoading, setTokenLoading] = useState(false);
@@ -448,6 +452,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
 
     // Auto-fetch leaderboard & history — re-runs when tokenAddress changes
     useEffect(() => {
+        let current=true;setLbStats(null);
         const tokenParam = tokenAddress ? `&token=${tokenAddress}` : "";
         fetch(`/api/airdrop-records?type=leaderboard&limit=20${tokenParam}`).then(r => r.json()).then(d => {
             if (d.success) {
@@ -462,7 +467,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                 });
             }
         }).catch(() => {});
-        fetch(`/api/airdrop-records?type=stats${tokenParam}`).then(r => r.json()).then(d => { if (d.success) setLbStats(d.data); }).catch(() => {});
+        fetch(`/api/airdrop-records?type=stats${tokenParam}`).then(r => r.json()).then(d => { if (current && d.success) setLbStats(d.data); }).catch(() => {});
         // Fetch ALL users' history
         setHistoryLoading(true);
         fetch(`/api/airdrop-records?type=all-history&limit=50${tokenParam}`).then(r => r.json()).then(d => { if (d.success) setHistoryData(d.data); }).catch(() => {}).finally(() => setHistoryLoading(false));
@@ -471,9 +476,9 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
         // Auto-refresh history every 30s (#1 Realtime History)
         const histInterval = setInterval(() => {
             fetch(`/api/airdrop-records?type=all-history&limit=50${tokenParam}`).then(r => r.json()).then(d => { if (d.success) setHistoryData(d.data); }).catch(() => {});
-            fetch(`/api/airdrop-records?type=stats${tokenParam}`).then(r => r.json()).then(d => { if (d.success) setLbStats(d.data); }).catch(() => {});
+            fetch(`/api/airdrop-records?type=stats${tokenParam}`).then(r => r.json()).then(d => { if (current && d.success) setLbStats(d.data); }).catch(() => {});
         }, 30000);
-        return () => { clearInterval(histInterval); };
+        return () => { current=false;clearInterval(histInterval); };
     }, [tokenAddress]);
     // Fetch price for the currently selected token — re-runs when tokenAddress changes
     useEffect(() => {
@@ -1042,6 +1047,11 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
         setBaseUnitsOnly(raw);
         setRawCandidate(null);
         setTokenAddress(contract);
+        setTokenPrice(0);
+        if(contract!==BANMAO_TOKEN){
+            const next=[{tokenAddress:contract,symbol},...recentTokens.filter(x=>x.tokenAddress.toLowerCase()!==contract.toLowerCase())].slice(0,6);
+            setRecentTokens(next);saveStorage("banmao_recent_tokens",next);
+        }
         setTokenSymbol(symbol);
         setTokenDecimals(decimals);
         setTokenError("");
@@ -1051,8 +1061,8 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
         playClick();
     };
 
-    const resolveCustomToken = async () => {
-        const contract = customTokenInput.trim();
+    const resolveCustomToken = async (value = customTokenInput) => {
+        const contract = value.trim();
         if (!isAddress(contract)) { setTokenError(t("invalidTokenAddress")); return; }
         if (contract.toLowerCase() === BANMAO_TOKEN) return selectToken(BANMAO_TOKEN, "BANMAO", 18);
         setTokenLoading(true);
@@ -1419,7 +1429,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
         if(autoScanActive)stopAutoScan();
         setAddressInput("");setParsedAddresses([]);setAmountPerWallet("");setAmountMode("equal");setCustomAmounts(new Map());
         setSelectedWallets(new Set());setCurrentCsvFile(null);setRawRows("");setTopUp("");setCollection("");
-        assetDrafts.current.clear();setUseSegment(false);setSegmentPage(0);setActiveTab("manual");
+        setKind(0);selectToken(BANMAO_TOKEN,"BANMAO",18);assetDrafts.current.clear();setUseSegment(false);setSegmentPage(0);setActiveTab("manual");
         setShowHistory(false);setMobileWorkspace("send");setStep("input");scrollToPanel();
     };
 
@@ -1470,17 +1480,6 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                     <AIcon name="bookmark" size={13} /><span>{t("templatesTitle") || "Templates"}</span>{templates.length > 0 && <span className="airdrop-tab-badge">{templates.length}</span>}
                 </button>
             </div>
-
-            {/* Dashboard stats */}
-            {kind === 0 && (dashboardStats.totalSessions > 0 || tokenPrice > 0) && (
-                <div className="airdrop-dashboard">
-                    {tokenPrice > 0 && <div className="airdrop-dash-stat price"><AIcon name="chart" size={15} /><div><span className="airdrop-dash-value">${tokenPrice.toFixed(10).replace(/0+$/, '').replace(/\.$/, '')}</span><span className="airdrop-dash-label">${tokenSymbol} {t("tokenPrice") || "Price"}</span></div></div>}
-                    <div className="airdrop-dash-stat"><AIcon name="coins" size={15} /><div><span className="airdrop-dash-value">{formatNum(dashboardStats.totalDistributed)}</span><span className="airdrop-dash-label">{t("dashTotalDistributed") || "Distributed"} ${tokenSymbol}</span></div></div>
-                    <div className="airdrop-dash-stat"><AIcon name="users" size={15} /><div><span className="airdrop-dash-value">{formatNum(dashboardStats.totalWallets)}</span><span className="airdrop-dash-label">{t("dashTotalWallets") || "Wallets"}</span></div></div>
-                    <div className="airdrop-dash-stat"><AIcon name="rocket" size={15} /><div><span className="airdrop-dash-value">{dashboardStats.totalSessions}</span><span className="airdrop-dash-label">{t("dashTotalSessions") || "Airdrops"}</span></div></div>
-                </div>
-            )}
-
 
             {/* History */}
             {showHistory && (
@@ -1571,38 +1570,43 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
             )}
             <div className={multiStyles.sectionTitle}><strong>{translator(lang)("Tài sản gửi","Asset")}</strong><span>X Layer</span></div>
             <div className={multiStyles.assets} role="group" aria-label={translator(lang)("Tài sản gửi","Asset")}>
-                {labels.map((label,i) => <button type="button" key={label} aria-pressed={kind === i} disabled={scheduleActive || isScanning} onClick={() => {
+                {labels.map((label,i) => <button type="button" key={label} aria-pressed={kind === i} disabled={scheduleActive || isScanning || tokenLoading} onClick={() => {
                     if(kind === i) return;
                     assetDrafts.current.set(kind,{topUp,rawRows,collection});
                     const draft=assetDrafts.current.get(i as Kind);
-                    setKind(i as Kind); setTopUp(draft?.topUp??""); setRawRows(draft?.rawRows??""); setCollection(draft?.collection??"");
+                    setNativeEqual(!draft?.rawRows);setKind(i as Kind); setTopUp(draft?.topUp??""); setRawRows(draft?.rawRows??""); setCollection(draft?.collection??"");
                 }}>
                     {[<Coins key="token" size={18}/>,<Gem key="okb" size={18}/>,<NftIcon key="nft" size={18}/>,<Layers key="items" size={18}/>][i]}
                     <span>{label}<small>{["Token",translator(lang)("Đồng gốc","Native"),"NFT",translator(lang)("NFT theo lô","Multi-token")][i]}</small></span>
                 </button>)}
             </div>
             {kind === 0 && <>
-            <div className="airdrop-token-selector">
-                <div className="airdrop-token-current">
-                    <button type="button" className="airdrop-token-toggle" aria-expanded={showTokenSelector}
-                        disabled={tokenLoading || scheduleActive} aria-controls="airdrop-custom-token"
-                        onClick={() => { playClick(); setTokenError(""); setRawCandidate(null); setCustomTokenInput(""); setShowTokenSelector(v => !v); }}>
-                        {tokenAddress === BANMAO_TOKEN
-                            ? <Image loader={passthroughImageLoader} unoptimized src={`/tokens/${BANMAO_TOKEN}.png`} alt="" width={20} height={20} className="token-current-logo" />
-                            : <AIcon name="coins" size={15} />}
-                        <span className="airdrop-token-symbol">${tokenSymbol}</span>
-                        <span className="airdrop-token-addr-full" title={tokenAddress}>{compact(tokenAddress)}</span>
-                        <span className="token-change-label">{t("changeSendToken")}</span>
+            <div className={multiStyles.assetCard}>
+                <div className={multiStyles.assetHead}>
+                    <div>{tokenAddress===BANMAO_TOKEN?<Image unoptimized src={"/tokens/"+BANMAO_TOKEN+".png"} alt="" width={42} height={42}/>:<Coins size={32}/>}
+                        <div><strong>{tokenSymbol}</strong>
+                        <small>{tokenAddress===BANMAO_TOKEN?translator(lang)("Mặc định · ","Default · "):""}{tokenDecimals} decimals {tokenPrice>0&&<b> · ${tokenPrice.toFixed(10).replace(/0+$/, "").replace(/\.$/, "")}</b>}</small></div>
+                    </div>
+                    <button type="button" aria-expanded={showTokenSelector} disabled={tokenLoading||scheduleActive} aria-controls="airdrop-custom-token"
+                        onClick={()=>{setTokenError("");setRawCandidate(null);setCustomTokenInput("");setShowTokenSelector(v=>!v)}}>
+                        {showTokenSelector?translator(lang)("Đóng","Close"):t("changeSendToken")} {showTokenSelector?"↑":"▾"}
                     </button>
-                    <button className="airdrop-token-copy-btn" type="button" onClick={() => { copyText(tokenAddress); showToast(t("airdropAddressCopied")); }} title={t("copyTokenAddress")}><AIcon name="copy" size={13} /></button>
-                    <a href={`${XLAYER_EXPLORER}/token/${tokenAddress}`} target="_blank" rel="noopener noreferrer" className="airdrop-token-explorer-link" title="X Layer Explorer"><AIcon name="link" size={13} /></a>
                 </div>
-                {tokenAddress !== BANMAO_TOKEN && (
-                    <button type="button" className="airdrop-token-reset" disabled={tokenLoading || scheduleActive} onClick={() => selectToken(BANMAO_TOKEN, "BANMAO", 18)} title={t("defaultBanmao")}><AIcon name="refresh" size={13} /></button>
-                )}
+                <div className={multiStyles.contractLine}>
+                    <a href={XLAYER_EXPLORER+"/token/"+tokenAddress} target="_blank" rel="noopener noreferrer">{tokenAddress} ↗</a>
+                    <button type="button" onClick={()=>{copyText(tokenAddress);showToast(t("airdropAddressCopied"))}} aria-label={t("copyTokenAddress")}><AIcon name="copy" size={16}/></button>
+                </div>
+                {banmaoBalance&&<small>{translator(lang)("Số dư","Balance")} · {formatUnits(balanceUnits,tokenDecimals)} {tokenSymbol}</small>}
+                {dashboardStats.totalSessions>0&&<details className={multiStyles.quickStats}>
+                    <summary>{translator(lang)("Thống kê","Stats")} {tokenSymbol} · {formatNum(dashboardStats.totalSessions)} airdrops</summary>
+                    <div><span>{t("dashTotalDistributed")} <b>{formatNum(dashboardStats.totalDistributed)} {tokenSymbol}</b></span>
+                    <span>{translator(lang)("Lượt nhận","Transfers")} <b>{formatNum(dashboardStats.totalWallets)}</b></span>
+                    <span>Airdrops <b>{formatNum(dashboardStats.totalSessions)}</b></span></div>
+                </details>}
             </div>
             {showTokenSelector && (
                 <div className="airdrop-history-panel token-entry" id="airdrop-custom-token">
+                    <TokenChoices lang={lang} disabled={tokenLoading||scheduleActive} recent={recentTokens} select={a=>{setCustomTokenInput(a);void resolveCustomToken(a)}}/>
                     <label className="airdrop-label" htmlFor="send-token-address">{t("tokenSelectorHint")}</label>
                     <div className="token-entry-row">
                         <textarea rows={2} id="send-token-address" className="airdrop-book-input" placeholder="0x" autoComplete="off"
@@ -1632,6 +1636,19 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
             </div>}
 
             </>}
+            {kind!==0&&<div className={multiStyles.extra}>
+                {kind>=2&&<label>{translator(lang)("Hợp đồng bộ sưu tập","Collection contract")}
+                    <textarea rows={2} aria-label="NFT contract" placeholder={translator(lang)("Chọn NFT từ ví hoặc dán hợp đồng","Choose from wallet or paste contract")} value={collection} onChange={e=>{
+                        const next=e.target.value.trim();
+                        if(rawRows.trim()&&collection&&next.toLowerCase()!==collection.toLowerCase()){
+                            if(!window.confirm(translator(lang)("Xóa danh sách để đổi bộ sưu tập?","Clear rows to switch collection?")))return;
+                            setRawRows("");
+                        }
+                        setCollection(next)
+                    }}/>
+                    {collection&&!isAddress(collection)&&<small role="alert">{t("invalidTokenAddress")}</small>}</label>}
+                <AssetStudio equal={nativeEqual} setEqual={setNativeEqual} key={kind} kind={kind} raw={rawRows} change={setRawRows} lang={lang} balance={okbBalance?.value} collection={collection} choose={setCollection}/>
+            </div>}
             <DistributionPicker mode={quantum ? "quantum" : "standard"} locked={scheduleActive} t={t}
                 onSelect={mode => { playClick(); setQuantum(mode === "quantum"); }} />
 
@@ -1646,7 +1663,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
             </label>}
             {kind!==1&&<TopUp value={topUp} change={setTopUp} count={kind===0?recipientEntries.length:rawRows.split(/\r?\n/).filter(x=>x.trim()&&!/^address[,;\s]/i.test(x.trim())).length} balance={okbBalance?.value} lang={lang} price={price}/>}
             {kind !== 0 ? <div className={multiStyles.extra}>
-                {kind >= 2 && <label>{translator(lang)("Hợp đồng bộ sưu tập","Collection contract")}<textarea rows={2} className="drop-address-field" spellCheck={false} aria-invalid={!!collection&&!isAddress(collection.trim())} aria-label="NFT contract" placeholder={translator(lang)("Địa chỉ hợp đồng NFT","NFT contract")} value={collection} onChange={e => setCollection(e.target.value.trim())}/>{collection&&!isAddress(collection.trim())&&<small role="alert">{t("invalidTokenAddress")}</small>}</label>}
+                <details hidden={kind===1&&nativeEqual} open={kind===1}><summary>{translator(lang)("Nhập trực tiếp / CSV","Manual input / CSV")}</summary>
                 <div className={multiStyles.sectionTitle}><label htmlFor="multi-rows">{translator(lang)("Danh sách người nhận","Recipients")}</label>
                     <label className={multiStyles.upload} htmlFor="multi-file"><FileUp size={16}/> {translator(lang)("Nhập CSV / TXT","Import CSV / TXT")}
                     <input key={kind} id="multi-file" type="file" accept=".csv,.txt" onChange={async e=>{
@@ -1657,6 +1674,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                 <small id="multi-format">{translator(lang)("Mỗi dòng một lượt chuyển","One transfer per line")} · {kind===1?"address, OKB":kind===2?"address, tokenId":"address, tokenId, quantity"}</small>
                 <textarea aria-describedby="multi-format" id="multi-rows" rows={6} spellCheck={false} placeholder={kind === 1 ? "address,0.001" : kind === 2 ? "address,42" : "address,42,5"} value={rawRows} onChange={e=>setRawRows(e.target.value)}/>
 
+                </details>
                 {estimate}
                 <button className="airdrop-execute-btn" disabled={!rawRows.trim() || (kind >= 2 && !isAddress(collection.trim()))} onClick={()=>{setStep("preview");scrollToPanel();}}>
                     {t(distributorConfigured ? "distributorReview" : "distributorDemo")} · {sendSymbol}
