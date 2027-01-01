@@ -1,0 +1,264 @@
+[
+  {
+    "name": "burn",
+    "directories": [
+      "app/defi/burn",
+      "app/api/burn-contributors",
+      "app/api/burn-history",
+      "app/api/burn-profiles",
+      "app/api/burn-stats"
+    ],
+    "files": [
+      "public/social/burn-v1.png",
+      "public/defi/banmao_burn.png",
+      "public/defi/banmao_burn.webp",
+      "public/images/burn-3d/burn-torch.png",
+      "public/images/burn-3d/dev-coding.png",
+      "public/images/burn-3d/donate-heart.png",
+      "public/images/burn-3d/game-controller.png",
+      "public/images/burn-3d/leaderboard-win.png",
+      "public/images/burn-3d/stats-burned.png",
+      "public/images/burn-3d/stats-contributors.png",
+      "public/images/burn-3d/stats-donated.png"
+    ],
+    "required": [
+      "app/defi/burn/page.tsx"
+    ]
+  },
+  {
+    "name": "staking",
+    "directories": [
+      "app/defi/staking",
+      "app/api/banmaostaking",
+      "app/api/staking-history",
+      "app/api/staking-profiles",
+      "app/api/claim-history",
+      "contracts/BanmaoStaking",
+      "public/icons"
+    ],
+    "files": [
+      "public/social/staking-v1.png",
+      "public/defi/banmao_staking.png",
+      "public/defi/banmao_staking.webp"
+    ],
+    "required": [
+      "app/defi/staking/page.tsx"
+    ]
+  },
+  {
+    "name": "box",
+    "directories": [
+      "app/defi/box",
+      "app/api/banmaobox",
+      "lib/banmaobox",
+      "contracts/BanmaoBox",
+      "deployments/banmaobox-releases",
+      "deployments/banmaobox-mainnet-history"
+    ],
+    "files": [
+      "public/social/box-v1.png",
+      "public/defi/banmao_box.webp",
+      "public/defi/banmaobox-mark.svg",
+      "public/defi/banmaobox-renderer-current.svg",
+      "deployments/banmaobox-xlayer-mainnet.json",
+      "deployments/banmaobox-xlayer-testnet.json",
+      "deployments/banmaobox-release-artifacts.json"
+    ],
+    "required": [
+      "app/defi/box/page.tsx"
+    ]
+  },
+  {
+    "name": "snake",
+    "directories": [
+      "app/gamefi/banmaosnake",
+      "contracts/BanMaoSnake",
+      "app/api/snake-claims",
+      "app/api/snake-cleanup",
+      "app/api/snake-config",
+      "app/api/snake-leaderboard",
+      "app/api/snake-session",
+      "app/api/snake-sign",
+      "public/games/snake"
+    ],
+    "files": [
+      "public/social/snake-v1.png",
+      "public/manifest-snake.json"
+    ],
+    "required": [
+      "app/gamefi/banmaosnake/page.tsx"
+    ]
+  },
+  {
+    "name": "fomo",
+    "directories": [
+      "app/gamefi/banmaofomo",
+      "contracts/BanMaoFomo",
+      "app/api/fomo",
+      "public/gamefi/banmaofomo",
+      "public/games/fomo"
+    ],
+    "files": [
+      "public/social/fomo-v1.png"
+    ],
+    "required": [
+      "app/gamefi/banmaofomo/page.tsx"
+    ]
+  },
+  {
+    "name": "pk",
+    "directories": [
+      "app/gamefi/banmaopk",
+      "contracts/BanMaoPK"
+    ],
+    "files": [],
+    "required": [
+      "app/gamefi/banmaopk/page.tsx"
+    ]
+  },
+  {
+    "name": "rps",
+    "directories": [
+      "app/gamefi/banmaorps",
+      "contracts/BanmaoRPS",
+      "app/api/telegram",
+      "public/games/rps"
+    ],
+    "files": [
+      "public/social/rps-v1.png",
+      "public/manifest-game.json"
+    ],
+    "required": [
+      "app/gamefi/banmaorps/page.tsx"
+    ]
+  },
+  {
+    "name": "slots",
+    "directories": [
+      "app/gamefi/banmaoslots",
+      "contracts/BanmaoSlotsMultiPool",
+      "contracts/BanmaoSlotsMultiPoolV2",
+      "app/api/slots",
+      "public/games/slots"
+    ],
+    "files": [
+      "public/social/slots-v1.png",
+      "public/manifest-slots.json"
+    ],
+    "required": [
+      "app/gamefi/banmaoslots/page.tsx"
+    ]
+  },
+  {
+    "name": "core",
+    "directories": [
+      "app/components/theme",
+      "app/components/responsive",
+      "app/components/wallet",
+      "lib/responsive",
+      "lib/pwa",
+      "lib/sharing",
+      "components"
+    ],
+    "files": [
+      "app/providers.tsx",
+      "app/design-tokens.css",
+      "app/ui-theme.css",
+      "app/responsive-standard.css",
+      "lib/localPreferences.ts",
+      "lib/themeColor.ts",
+      "lib/registerSW.ts",
+      "lib/offlineUtils.ts"
+    ],
+    "required": [
+      "app/providers.tsx"
+    ]
+  },
+  {
+    "name": "sdk",
+    "directories": [
+      "lib/okx",
+      "app/api/okx",
+      "app/api/rpc",
+      "app/api/read-allowance",
+      "app/api/price",
+      "app/api/token-stats"
+    ],
+    "files": [
+      "app/lib/walletConfig.ts",
+      "app/lib/apiCache.ts",
+      "lib/explorer.ts",
+      "lib/rateLimitedFetch.ts"
+    ],
+    "required": [
+      "app/lib/walletConfig.ts"
+    ]
+  },
+  {
+    "name": "web2d",
+    "directories": [
+      "app/web2d",
+      "public/web2d"
+    ],
+    "files": [],
+    "required": [
+      "app/web2d/Web2DLanding.tsx"
+    ]
+  },
+  {
+    "name": "web3d",
+    "directories": [
+      "app/web3d",
+      "app/components/landing",
+      "public/models"
+    ],
+    "files": [
+      "app/page.tsx",
+      "app/LandingScene.tsx",
+      "app/landing.css",
+      "app/contexts/DexWindowContext.tsx"
+    ],
+    "required": [
+      "app/page.tsx"
+    ]
+  },
+  {
+    "name": "ai",
+    "directories": [
+      "app/api/ai",
+      "app/components/ai",
+      "lib/ai",
+      "public/ai",
+      "docs/ai"
+    ],
+    "files": [],
+    "required": [
+      "app/api/ai/chat/route.ts"
+    ]
+  },
+  {
+    "name": "collection",
+    "directories": [
+      "app/collection",
+      "app/api/collection",
+      "lib/collection",
+      "contracts/BanmaoKing",
+      "contracts/BanmaoHub",
+      "app/api/hub",
+      "app/api/mascots",
+      "app/api/bg-model",
+      "app/api/translate",
+      "public/mascots"
+    ],
+    "files": [
+      "public/manifest-collection.json",
+      "public/social/collection-v1.png",
+      "public/social/banmaoking-v1.png",
+      "public/social/gallery-v1.png",
+      "public/social/hub-v1.png"
+    ],
+    "required": [
+      "app/collection/page.tsx"
+    ]
+  }
+]
