@@ -4,13 +4,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Rows2, Rows3, BarChart3,
+  Rows2, Rows3, Sun, Moon,
   Flame,
   Gift,
   Home,
   LockKeyhole,
   PackageOpen,
-  Rocket,
 } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Toaster } from "react-hot-toast";
@@ -29,6 +28,8 @@ import {
 import { LanguageSelector } from "./LanguageSelector";
 import "./defi-shell.css";
 import "./compact-mobile.css";
+import "./theme.css";
+import { DeFiThemeContext, type DeFiTheme } from "./theme";
 
 const NAV_ITEMS = [
   { href: "/defi", key: "overview", icon: Home },
@@ -36,24 +37,15 @@ const NAV_ITEMS = [
   { href: "/defi/burn", key: "burn", icon: Flame },
   { href: "/defi/airdrop", key: "airdrop", icon: Gift },
   { href: "/defi/box", key: "box", icon: PackageOpen },
-  ...(process.env.NODE_ENV === "development"
-    ? [
-        {
-          href: "/defi/launchpad",
-          key: "launchpad",
-          icon: Rocket,
-        } as const,
-      ]
-    : []),
 ] as const;
 
-const DEVELOPMENT_LABEL: Record<Language, string> = {
-  en: "In development",
-  vi: "Đang triển khai",
-  zh: "开发中",
-  ko: "개발 중",
-  ru: "В разработке",
-  id: "Dalam pengembangan",
+const THEME_LABELS = {
+  en: ["Light mode", "Dark mode"],
+  vi: ["Chế độ sáng", "Chế độ tối"],
+  zh: ["浅色模式", "深色模式"],
+  ko: ["라이트 모드", "다크 모드"],
+  ru: ["Светлая тема", "Тёмная тема"],
+  id: ["Mode terang", "Mode gelap"],
 };
 
 const SHELL_COPY: Record<
@@ -66,7 +58,6 @@ const SHELL_COPY: Record<
     burn: string;
     airdrop: string;
     box: string;
-    launchpad: string;
     networkReady: string;
     networkWrong: string;
     networkDisconnected: string;
@@ -82,7 +73,6 @@ const SHELL_COPY: Record<
     burn: "Burn",
     airdrop: "Airdrop",
     box: "Box",
-    launchpad: "Launchpad",
     networkReady: "X Layer",
     networkWrong: "Switch to X Layer",
     networkDisconnected: "X Layer",
@@ -97,7 +87,6 @@ const SHELL_COPY: Record<
     burn: "Đốt",
     airdrop: "Airdrop",
     box: "Box",
-    launchpad: "Launchpad",
     networkReady: "X Layer",
     networkWrong: "Chuyển sang X Layer",
     networkDisconnected: "X Layer",
@@ -112,7 +101,6 @@ const SHELL_COPY: Record<
     burn: "销毁",
     airdrop: "空投",
     box: "Box",
-    launchpad: "发射台",
     networkReady: "X Layer",
     networkWrong: "切换到 X Layer",
     networkDisconnected: "X Layer",
@@ -127,7 +115,6 @@ const SHELL_COPY: Record<
     burn: "소각",
     airdrop: "에어드롭",
     box: "Box",
-    launchpad: "런치패드",
     networkReady: "X Layer",
     networkWrong: "X Layer로 전환",
     networkDisconnected: "X Layer",
@@ -142,7 +129,6 @@ const SHELL_COPY: Record<
     burn: "Сжигание",
     airdrop: "Аирдроп",
     box: "Box",
-    launchpad: "Лаунчпад",
     networkReady: "X Layer",
     networkWrong: "Переключить на X Layer",
     networkDisconnected: "X Layer",
@@ -157,7 +143,6 @@ const SHELL_COPY: Record<
     burn: "Bakar",
     airdrop: "Airdrop",
     box: "Box",
-    launchpad: "Launchpad",
     networkReady: "X Layer",
     networkWrong: "Beralih ke X Layer",
     networkDisconnected: "X Layer",
@@ -269,20 +254,29 @@ function PublicDeFiShell({
       window.removeEventListener("banmao:language-change", syncLanguage);
   }, []);
 
-  // Burn and Airdrop expose their live theme in the page class. Other routes
-  // inherit the last choice when navigating through the shared shell.
   const [compact, setCompact] = useState(true);
   useEffect(() => {
     try { setCompact(localStorage.getItem("banmao-defi-density") !== "comfortable"); } catch {}
   }, []);
   const densityLabel = lang === "vi" ? "Giao diện gọn" : "Compact layout";
-  const [savedTheme, setSavedTheme] = useState("dark");
+  const [savedTheme, setSavedTheme] = useState<DeFiTheme>("dark");
   useEffect(() => {
-    const sync = () => setSavedTheme(window.localStorage.getItem("banmao_theme") === "light" ? "light" : "dark");
+    const sync = () => {
+      try {
+        setSavedTheme(localStorage.getItem("banmao_theme") === "light" ? "light" : "dark");
+      } catch { /* Storage can be disabled in private browsing. */ }
+    };
     sync();
     window.addEventListener("storage", sync);
     return () => window.removeEventListener("storage", sync);
-  }, [pathname]);
+  }, []);
+
+  const themeLabel = THEME_LABELS[lang][savedTheme === "dark" ? 0 : 1];
+  const toggleTheme = () => {
+    const next = savedTheme === "dark" ? "light" : "dark";
+    setSavedTheme(next);
+    try { localStorage.setItem("banmao_theme", next); } catch { /* Session only. */ }
+  };
 
   const copy = SHELL_COPY[lang];
   const navItems = useMemo(
@@ -306,7 +300,7 @@ function PublicDeFiShell({
   };
 
   return (
-    <div className="defi-app-shell" lang={lang} translate="no" data-nav-theme={savedTheme} data-density={compact?"compact":"comfortable"}>
+    <div className="defi-app-shell" lang={lang} translate="no" data-nav-theme={savedTheme} data-section={navItems.find(item => item.current)?.key} data-density={compact?"compact":"comfortable"}>
       <a href="#defi-main-content" className="defi-shell-skip-link">
         {copy.skip}
       </a>
@@ -335,17 +329,12 @@ function PublicDeFiShell({
           >
             {navItems.map((item) => (
               <Link
-                key={item.href}
+                key={item.href} data-section={item.key}
                 href={item.href}
                 className="defi-app-shell__nav-link"
                 aria-current={item.current ? "page" : undefined}
               >
                 <span>{item.label}</span>
-                {item.key === "launchpad" && (
-                  <span className="defi-app-shell__nav-status">
-                    {DEVELOPMENT_LABEL[lang]}
-                  </span>
-                )}
               </Link>
             ))}
           </nav>
@@ -357,6 +346,10 @@ function PublicDeFiShell({
                 try {localStorage.setItem("banmao-defi-density", compact?"comfortable":"compact");} catch {}
               }}>
               {compact?<Rows3 size={19}/>:<Rows2 size={19}/>}
+            </button>
+            <button className="defi-theme-toggle" type="button" onClick={toggleTheme}
+              title={themeLabel} aria-label={themeLabel}>
+              {savedTheme === "dark" ? <Sun size={19} /> : <Moon size={19} />}
             </button>
             <NetworkStatus copy={copy} />
             <LanguageSelector
@@ -383,7 +376,7 @@ function PublicDeFiShell({
       </header>
 
       <main id="defi-main-content" className="defi-app-shell__content">
-        {children}
+        <DeFiThemeContext.Provider value={savedTheme}>{children}</DeFiThemeContext.Provider>
       </main>
 
       <nav
@@ -394,16 +387,13 @@ function PublicDeFiShell({
           const Icon = item.icon;
           return (
             <Link
-              key={item.href}
+              key={item.href} data-section={item.key}
               href={item.href}
               className="defi-app-shell__bottom-link"
               aria-current={item.current ? "page" : undefined}
             >
               <Icon aria-hidden="true" />
               <span>{item.label}</span>
-              {item.key === "launchpad" && (
-                <small className="defi-app-shell__bottom-status">DEV</small>
-              )}
             </Link>
           );
         })}

@@ -1,0 +1,81 @@
+.defi-app-shell .burn-page .fund-desk {
+  max-width:1440px; width:100%; margin:auto; padding:0 22px 110px;
+  box-sizing:border-box; font-variant-numeric:tabular-nums;
+}
+.fund-desk .burn-header-left h1 { margin:0; font-size:21px; color:var(--hub-ink); }
+.defi-app-shell .fund-desk .burn-header-left { display:block; }
+.fund-desk .fund-summary,.defi-app-shell .fund-desk .fund-workspace {
+  display:grid; grid-template-columns:minmax(0,26fr) minmax(0,44fr) minmax(0,30fr);
+  align-items:start; gap:16px; padding:0; margin:18px auto;
+}
+.fund-desk .fund-summary { grid-template-columns:2fr 1fr 1fr; align-items:stretch; }
+.fund-desk :is(.fund-summary button,.fund-usage,.fund-recent) {
+  position:relative; overflow:hidden; text-align:left; padding:22px;
+  background:var(--hub-panel); border-radius:22px; border:1px solid var(--hub-edge);
+  color:var(--hub-muted); font-size:14px; min-width:0; line-height:1.55;
+}
+.fund-desk .fund-summary button { cursor:pointer; display:flex; flex-direction:column; justify-content:center; gap:4px; }
+.fund-desk .fund-summary .fund-total { background:linear-gradient(105deg,transparent,var(--hub-tint)),var(--hub-panel); padding-right:120px; }
+.fund-desk .fund-total img { position:absolute; right:12px; top:50%; transform:translateY(-50%); object-fit:contain; }
+.fund-desk .fund-summary strong { font-size:clamp(22px,2.1vw,32px); color:var(--hub-ink); overflow-wrap:anywhere; }
+.fund-desk .fund-total strong { color:var(--hub-accent); }
+.fund-desk .fund-progress { display:flex; align-items:center; gap:8px; font-size:12px; width:100%; flex-wrap:wrap; }
+.fund-desk progress { accent-color:var(--hub-accent); height:9px; flex:1; min-width:50px; }
+.defi-app-shell .fund-desk .fund-workspace .burn-card { min-width:0; margin:0; padding:22px; }
+.fund-desk .fund-workspace h3,.fund-desk h2 { font-size:18px; color:var(--hub-ink); margin:0 0 12px; }
+.fund-desk .fund-usage p { margin-bottom:16px; }
+.defi-app-shell .fund-desk .fund-usage .burn-bento-cell {
+  display:grid; grid-template-columns:42px 1fr; gap:2px 10px; width:100%;
+  text-align:left; min-height:72px; padding:10px; margin-top:8px; border-radius:14px;
+  background:var(--hub-field); color:var(--hub-ink); cursor:pointer;
+}
+.fund-desk .fund-usage .alloc-icon { grid-row:1/3; width:40px; height:40px; }
+.fund-desk .fund-usage .alloc-icon img { width:100%; height:100%; }
+.defi-app-shell .fund-desk .fund-usage .alloc-desc { display:block; font-size:12px; }
+.fund-desk .burn-bg-watermark { display:none; }
+.fund-desk .fund-usage .alloc-title { color:var(--hub-ink) !important; font-size:14px; }
+.fund-desk .burn-leaderboard { max-height:460px; overflow:auto; }
+.fund-desk .fund-recent a { display:grid; grid-template-columns:1fr 1.4fr 1fr 1fr; gap:8px; align-items:center; border-top:1px solid var(--hub-edge); padding:12px 0; color:var(--hub-muted); text-decoration:none; overflow-wrap:anywhere; }
+.fund-desk .fund-recent strong { color:var(--hub-ink); }
+.fund-desk .fund-recent a span:last-child { color:var(--hub-accent); text-align:right; }
+.fund-desk .fund-nav { display:none; }
+.fund-desk :is(.fund-summary button,.fund-recent a):hover { border-color:var(--hub-accent); }
+@media(max-width:1060px){
+  .defi-app-shell .fund-desk .fund-workspace { grid-template-columns:1.3fr 1fr; }
+  .fund-desk .fund-usage { grid-column:1/-1; order:3; }
+  .defi-app-shell .fund-desk .fund-usage .burn-bento-cell { display:inline-grid; width:49%; margin-right:1%; }
+}
+@media(max-width:768px){
+  .defi-app-shell .burn-page .fund-desk { padding:0 10px 96px; }
+  .fund-desk .burn-header-left h1 { font-size:16px; }
+  .fund-desk .burn-header:has(.burn-header-center) .burn-header-left { display:none; }
+  .fund-desk .fund-summary { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; margin:10px 0; }
+  .fund-desk .fund-summary button { padding:10px 13px; font-size:12px; border-radius:16px; }
+  .fund-desk .fund-summary strong { font-size:18px; }
+  .fund-desk .fund-summary .fund-total { grid-column:1/-1; padding-right:92px; }
+  .fund-desk .fund-total img { width:78px; height:78px; }
+  .fund-desk .fund-nav { display:flex; gap:4px; padding:4px; border-radius:16px; background:var(--hub-panel); }
+  .fund-desk .fund-nav button { flex:1; background:none; border:none; color:var(--hub-muted); font-size:12px; font-weight:650; border-radius:13px; min-height:44px; }
+  .fund-desk .fund-nav button[aria-pressed=true] { background:var(--hub-tint); color:var(--hub-accent); }
+  .defi-app-shell .fund-desk .fund-workspace { grid-template-columns:100%; gap:12px; margin:10px 0; }
+  .defi-app-shell .fund-desk .fund-workspace .burn-card,.fund-desk :is(.fund-recent,.fund-usage) { padding:14px; }
+  .fund-desk .fund-recent a { grid-template-columns:1fr 1fr; font-size:12px; }
+  .fund-desk[data-view="0"] :is(.burn-leaderboard-section,.fund-recent),
+  .fund-desk[data-view="1"] :is(.fund-donate,.fund-recent,.fund-usage),
+  .fund-desk[data-view="2"] .fund-workspace { display:none !important; }
+}
+
+.defi-app-shell .fund-desk .burn-header { justify-content:space-between; border:none; background:transparent; gap:8px; }
+.defi-app-shell .fund-desk .burn-header-left h1 { background:none; -webkit-text-fill-color:currentColor; }
+.fund-desk .burn-wallet-box,.fund-desk .burn-wallet-address-container { border-radius:16px; }
+.fund-desk .burn-wallet-address { word-break:break-all; line-height:1.6; }
+@media(max-width:768px){
+  .defi-app-shell .fund-desk .fund-workspace { margin-top:12px; }
+  .defi-app-shell .fund-desk .fund-usage .burn-bento-cell { width:100%; margin-right:0; }
+}
+
+.fund-desk :is(.burn-leaderboard-section,.fund-recent) > button {
+  padding:12px 16px; background:var(--hub-tint); color:var(--hub-accent);
+  border-radius:12px; border:1px solid var(--hub-edge); cursor:pointer; font-size:13px;
+}
+.fund-desk .fund-total img { right:6px; }
