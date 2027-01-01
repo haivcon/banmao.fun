@@ -1,6 +1,7 @@
 name: CI
 
 on:
+  workflow_dispatch:
   pull_request:
   push:
     branches: [main, banmaoking]
@@ -36,6 +37,11 @@ jobs:
           fi
       # Generated-artifact and Jest checks require the private local test workspace.
       # Run npm run check locally before publishing; CI does not claim test coverage.
+      - name: Verify Airdrop contracts and generated artifacts
+        if: startsWith(github.ref_name, 'sync/airdrop-') || startsWith(github.head_ref, 'sync/airdrop-')
+        run: |
+          npm run distributor:verify
+          npm run multisender:verify
       - name: TypeScript
         run: npm run typecheck
       - name: ESLint
