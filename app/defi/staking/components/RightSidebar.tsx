@@ -2,8 +2,10 @@
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { useReadContract, useWriteContract, useWaitForTransactionReceipt, usePublicClient } from 'wagmi';
-import { parseEther, formatEther } from 'viem';
+import { useReadContract, useWriteContract, useWaitForTransactionReceipt, useReadContracts } from 'wagmi';
+import { Garden, Recent, badge, useCommunityCopy } from "./Community";
+import { ConnectButton } from "../../../components/wallet/WalletConnection";
+import { parseEventLogs, parseEther, formatEther } from 'viem';
 import { STAKING_CONTRACT_ADDRESS, STAKING_ABI, XLAYER_CHAIN_ID, BANMAO_TOKEN_ADDRESS, ERC20_ABI } from '../contracts';
 import { useStakingTranslations } from '../i18n';
 import { useSound } from '../hooks/useSound';
@@ -14,7 +16,8 @@ interface RightSidebarProps {
     isConnected: boolean;
     formatNumber: (value: number | bigint | undefined) => string;
     address?: `0x${string}`;
-    globalStats?: { rewardBucket?: bigint };
+    globalStats?: { rewardBucket?: bigint; rate?: bigint };
+    correctChain?:boolean; balance?:bigint;
     onRefresh?: () => void;
 }
 
@@ -33,53 +36,23 @@ function shortenTxHash(hash: string): string {
     return `${hash.slice(0, 10)}...${hash.slice(-8)}`;
 }
 
-// Format number input with thousand separators
-function formatInputNumber(value: string): string {
-    const numericValue = value.replace(/[^0-9.]/g, '');
-    const parts = numericValue.split('.');
-    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-    return parts.join('.');
-}
-
-// Parse formatted number back to plain number
-function parseInputNumber(value: string): string {
-    return value.replace(/,/g, '');
-}
-
 export function RightSidebar({
-    isConnected, formatNumber, address, globalStats, onRefresh
+    isConnected, formatNumber, address, globalStats, onRefresh, correctChain, balance
 }: RightSidebarProps) {
-    const { t } = useStakingTranslations();
+    const { t, lang } = useStakingTranslations();
     const { playClick, playHover } = useSound();
     const [donateAmount, setDonateAmount] = useState('');
     const [selectedDonator, setSelectedDonator] = useState<{ address: string; amount: bigint } | null>(null);
     const [copied, setCopied] = useState(false);
     const [donationHistory, setDonationHistory] = useState<DonationLog[]>([]);
 
-    // Virtual scroll state for supporter list
-    const [scrollTop, setScrollTop] = useState(0);
-    const scrollContainerRef = useRef<HTMLDivElement>(null);
-    const [visibleItems, setVisibleItems] = useState(15);
-    const ITEM_HEIGHT = 32;
-    const [isLoadingHistory, setIsLoadingHistory] = useState(false);
-    const [isLoadingTooLong, setIsLoadingTooLong] = useState(false);
-
-    // Responsive visible items
-    useEffect(() => {
-        const handleResize = () => {
-            if (window.innerWidth < 768) {
-                setVisibleItems(25);
-            } else {
-                setVisibleItems(15);
-            }
-        };
-
-        // Initial check
-        handleResize();
-
-        window.addEventListener('resize', handleResize);
-        return () => window.removeEventListener('resize', handleResize);
-    }, []);
+    const [isLoadingHistory,setIsLoadingHistory]=useState(false);
+    const [isLoadingTooLong,setIsLoadingTooLong]=useState(false);
+    const c=useCommunityCopy();
+    const [thanks,setThanks]=useState<{hash:string;amount:bigint;donor:string;prior:bigint}>();
+    useEffect(()=>{setThanks(undefined);setDonateAmount("")},[address]);
+    const handled=useRef("");
+    const prior=useRef(0n);
 
     // Profile editing state for supporters
     const [supporterProfile, setSupporterProfile] = useState<{
@@ -96,7 +69,7 @@ export function RightSidebar({
     const [profileEditTelegram, setProfileEditTelegram] = useState('');
     const [profileEditTwitter, setProfileEditTwitter] = useState('');
 
-    const publicClient = usePublicClient();
+
 
     // Get donators page (unsorted - we sort in frontend)
     const { data: donatorsData, isLoading: isLoadingDonators, refetch: refetchDonators } = useReadContract({
@@ -117,6 +90,12 @@ export function RightSidebar({
         query: { refetchInterval: 15000 }, // Reduced from 5s to 15s
     });
 
+    const pages=Math.max(0, Math.ceil(Number(totalDonators ?? 0)/50)-1);
+    const {data:extra,refetch:refreshPages}=useReadContracts({
+        contracts:Array.from({length:pages},(_,i)=>({address:STAKING_CONTRACT_ADDRESS,abi:STAKING_ABI,
+            functionName:"getDonatorsPage" as const,args:[BigInt((i+1)*50),50n] as const,chainId:XLAYER_CHAIN_ID})),
+        query:{enabled:pages>0,refetchInterval:60000}
+    });
     // Check allowance for donate
     const { data: allowance, refetch: refetchAllowance } = useReadContract({
         address: BANMAO_TOKEN_ADDRESS,
@@ -127,11 +106,11 @@ export function RightSidebar({
     });
 
     // Write contracts
-    const { writeContract: writeDonate, data: donateTx, isPending: isDonating } = useWriteContract();
-    const { writeContract: writeApprove, data: approveTx, isPending: isApproving } = useWriteContract();
+    const { writeContract: writeDonate, data: donateTx, error:sendError, isPending: isDonating } = useWriteContract();
+    const { writeContract: writeApprove, data: approveTx, error:approvalError, isPending: isApproving } = useWriteContract();
 
-    const { isLoading: isWaitingDonate, isSuccess: isDonateSuccess } = useWaitForTransactionReceipt({ hash: donateTx });
-    const { isLoading: isWaitingApprove, isSuccess: isApproveSuccess } = useWaitForTransactionReceipt({ hash: approveTx });
+    const { isLoading: isWaitingDonate, data:receipt, error:receiptError } = useWaitForTransactionReceipt({ hash: donateTx, chainId:XLAYER_CHAIN_ID });
+    const { isLoading: isWaitingApprove, data:approval, error:approvalReceiptError } = useWaitForTransactionReceipt({ hash: approveTx, chainId:XLAYER_CHAIN_ID });
 
     // Parse and sort donators data in frontend
     const sortedDonators = useMemo(() => {
@@ -158,8 +137,13 @@ export function RightSidebar({
             }
         }
 
+        for(const page of extra??[]){
+            if(!page.result) continue;
+            const [wallets,values]=page.result as readonly [readonly string[],readonly bigint[]];
+            wallets.forEach((address,i)=>{if(values[i]>0n)donatorList.push({address,amount:values[i]})});
+        }
         return donatorList.sort((a, b) => Number(b.amount - a.amount));
-    }, [donatorsData]);
+    }, [donatorsData, extra]);
 
     // Add ranks after sorting
     const rankedDonators = sortedDonators.map((entry, idx) => ({
@@ -179,11 +163,17 @@ export function RightSidebar({
         return `#${rank}`;
     };
 
+    const amount=/^\d{1,20}(?:\.\d{0,18})?$/.test(donateAmount)?parseEther(donateAmount):0n;
+    const mine=rankedDonators[userRank-1]?.amount??0n;
+    const complete=!!donatorsData && totalDonators!==undefined && (pages===0 || (extra?.length===pages && extra.every(p=>p.status==="success")));
+    const sum=complete?sortedDonators.reduce((n,d)=>n+d.amount,0n):undefined;
+    const needsApproval=amount>BigInt(allowance??0);
     // Handle donate
     const handleDonate = async () => {
-        if (!donateAmount || !address) return;
+        if (!address || !correctChain || !amount || amount>(balance??0n) || isProcessing) return;
+        prior.current=mine;setThanks(undefined);
 
-        const plainAmount = parseInputNumber(donateAmount);
+        const plainAmount = donateAmount;
         const amountWei = parseEther(plainAmount);
         const currentAllowance = (allowance as bigint) || BigInt(0);
 
@@ -191,62 +181,37 @@ export function RightSidebar({
             writeApprove({
                 address: BANMAO_TOKEN_ADDRESS,
                 abi: ERC20_ABI,
-                functionName: 'approve',
+                chainId:XLAYER_CHAIN_ID, functionName: 'approve',
                 args: [STAKING_CONTRACT_ADDRESS, amountWei],
             } as any);
         } else {
             writeDonate({
                 address: STAKING_CONTRACT_ADDRESS,
                 abi: STAKING_ABI,
-                functionName: 'donate',
+                chainId:XLAYER_CHAIN_ID, functionName: 'donate',
                 args: [amountWei],
             } as any);
         }
     };
 
-    // After approve success, do donate
-    React.useEffect(() => {
-        if (isApproveSuccess && donateAmount) {
-            refetchAllowance();
-            const plainAmount = parseInputNumber(donateAmount);
-            const amountWei = parseEther(plainAmount);
-            writeDonate({
-                address: STAKING_CONTRACT_ADDRESS,
-                abi: STAKING_ABI,
-                functionName: 'donate',
-                args: [amountWei],
-            } as any);
-        }
-    }, [isApproveSuccess]);
-
-    // Refetch after successful donation and save to database
-    React.useEffect(() => {
-        const saveDonationToDb = async () => {
-            if (isDonateSuccess && donateTx && address && donateAmount) {
-                try {
-                    const plainAmount = parseInputNumber(donateAmount);
-                    const amountWei = parseEther(plainAmount);
-
-                    await fetch('/api/banmaostaking', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            address: address,
-                            txHash: donateTx,
-                            amount: amountWei.toString(),
-                        }),
-                    });
-                } catch (err) {
-                    console.error('Failed to save donation to DB:', err);
-                }
-
-                refetchDonators();
-                setDonateAmount('');
-                onRefresh?.();
-            }
-        };
-        saveDonationToDb();
-    }, [isDonateSuccess]);
+    useEffect(()=>{
+        if(approval?.status==="success")void refetchAllowance();
+    },[approval,refetchAllowance]);
+    useEffect(()=>{
+        if(!donateTx || !receipt || receipt.transactionHash!==donateTx || receipt.status!=="success" || handled.current===receipt.transactionHash)return;
+        const logs=parseEventLogs({abi:STAKING_ABI,eventName:"Donated",logs:receipt.logs});
+        const event=logs.find(l=>l.address.toLowerCase()===STAKING_CONTRACT_ADDRESS.toLowerCase() && l.args.donor.toLowerCase()===receipt.from.toLowerCase());
+        if(!event)return;
+        handled.current=receipt.transactionHash;
+        const {donor,amount}=event.args;
+        setThanks({hash:receipt.transactionHash,amount,donor,prior:prior.current});
+        setDonateAmount("");
+        void refetchDonators();void refetchTotalDonators();void refetchAllowance();
+        if(pages)void refreshPages();
+        onRefresh?.();
+        void fetch("/api/banmaostaking",{method:"POST",headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({address:donor,amount:amount.toString(),txHash:receipt.transactionHash,blockNumber:Number(receipt.blockNumber)})}).catch(()=>{});
+    },[donateTx,receipt,refetchDonators,refetchTotalDonators,refetchAllowance,refreshPages,pages,onRefresh]);
 
     // Handle copy address
     const handleCopyAddress = (addr: string) => {
@@ -384,195 +349,38 @@ export function RightSidebar({
                     <div className="panel-title"><span className="heartbeat">💜</span> {t('supportPoolTitle')}</div>
                 </div>
 
-                {/* Pool Stats */}
-                <div className="panel-content">
-                    <div className="pool-stats">
-                        <div className="stat">
-                            <div className="stat-label">{t('rewardPool')}</div>
-                            <div className="stat-value">
-                                {globalStats?.rewardBucket
-                                    ? formatNumber(globalStats.rewardBucket)
-                                    : '0'
-                                }
-                            </div>
-                        </div>
-                        <div className="stat">
-                            <div className="stat-label">{t('supporters')}</div>
-                            <div className="stat-value">
-                                {totalDonators ? Number(totalDonators) : 0}
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Stats Row */}
-                    <div className="stats-row">
-                        <span>{t('topSupporters')}</span>
-                        {userRank > 0 && <span className="highlight">{t('yourRank')} #{userRank}</span>}
-                    </div>
-
-                    {/* Supporter Rankings - Show 15 with virtual scroll */}
-                    <div
-                        className="supporter-list-container"
-                        ref={scrollContainerRef}
-                        onScroll={(e) => setScrollTop((e.target as HTMLDivElement).scrollTop)}
-                        style={{
-                            maxHeight: rankedDonators.length > visibleItems ? `${visibleItems * ITEM_HEIGHT}px` : 'auto',
-                            overflowY: rankedDonators.length > visibleItems ? 'auto' : 'hidden',
-                            scrollbarWidth: 'none',
-                            msOverflowStyle: 'none',
-                        }}
-                    >
-                        {isLoadingDonators ? (
-                            <div className="loading-state">{t('loading')}</div>
-                        ) : rankedDonators.length === 0 ? (
-                            <div className="empty-state">{t('noSupporters')}</div>
-                        ) : (
-                            <div style={{
-                                height: rankedDonators.length > visibleItems ? `${rankedDonators.length * ITEM_HEIGHT}px` : 'auto',
-                                position: 'relative'
-                            }}>
-                                {(() => {
-                                    const startIndex = rankedDonators.length > visibleItems
-                                        ? Math.floor(scrollTop / ITEM_HEIGHT)
-                                        : 0;
-                                    const endIndex = rankedDonators.length > visibleItems
-                                        ? Math.min(startIndex + visibleItems + 2, rankedDonators.length)
-                                        : rankedDonators.length;
-                                    const visibleList = rankedDonators.slice(startIndex, endIndex);
-
-                                    return visibleList.map((entry, idx) => {
-                                        const isCurrentUser = address && entry.address.toLowerCase() === address.toLowerCase();
-                                        const actualIndex = startIndex + idx;
-
-                                        return (
-                                            <div
-                                                key={entry.address}
-                                                className={`ranking-row clickable ${isCurrentUser ? 'current-user' : ''} ${entry.rank <= 3 ? 'top-3' : ''}`}
-                                                onClick={() => setSelectedDonator(entry)}
-                                                style={rankedDonators.length > visibleItems ? {
-                                                    position: 'absolute',
-                                                    top: `${actualIndex * ITEM_HEIGHT}px`,
-                                                    left: 0,
-                                                    right: 0,
-                                                    height: `${ITEM_HEIGHT}px`,
-                                                } : undefined}
-                                            >
-                                                <span className="rank">{getMedalEmoji(entry.rank)}</span>
-                                                <span className="addr" title={entry.address}>
-                                                    {shortenAddress(entry.address)}
-                                                </span>
-                                                <span className="value">{formatNumber(entry.amount)}</span>
-                                            </div>
-                                        );
-                                    });
-                                })()}
-                            </div>
-                        )}
-                    </div>
-
-                    <details className="explorer-help">
-                        <summary>{t('searchOnExplorer')}</summary>
-                        {/* Explorer Guide - Enhanced with Copyable Keyword */}
-                        <div style={{
-                            margin: '8px 12px',
-                            padding: '12px 14px',
-                            background: 'linear-gradient(135deg, rgba(96, 165, 250, 0.08), rgba(168, 85, 247, 0.08))',
-                            border: '1px solid rgba(100, 150, 220, 0.2)',
-                            borderRadius: '16px',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: '10px',
-                        }}>
-                            <div style={{ fontSize: '11px', color: 'var(--hub-muted)', lineHeight: 1.4 }}>
-                                🔎 {t('donateExplorerGuide')}
-                            </div>
-
-                            {/* Copyable Keyword */}
-                            <div style={{
-                                padding: '10px',
-                                background: 'var(--hub-field)',
-                                borderRadius: '12px',
-                            }}>
-                                <div style={{
-                                    fontSize: '10px',
-                                    color: 'var(--hub-muted)',
-                                    marginBottom: '8px',
-                                }}>
-                                    💡 {t('donateSearchTip')}
-                                </div>
-                                <CopyableKeyword keyword="donate" />
-                            </div>
-
-                            {/* Explorer Button */}
-                            <ExplorerButton
-                                href={`https://web3.okx.com/explorer/x-layer/evm/address/${STAKING_CONTRACT_ADDRESS}?tab=Transactions`}
-                                label={t('searchOnExplorer')}
-                            />
-                        </div>
+                <section className="community">
+                    <Garden pool={globalStats?.rewardBucket} rate={globalStats?.rate} sum={sum} amount={amount} busy={isProcessing} thanks={!!thanks}/>
+                    <small>{t("supporters")} · {String(totalDonators??"—")}</small>
+                    {thanks && <div className="thanks" role="status">
+                        <button aria-label={t("tourSkip")} onClick={()=>setThanks(undefined)}>×</button>
+                        <b>{c[5]}</b><strong>+{formatEther(thanks.amount)} BANMAO</strong>
+                        <span>{badge(thanks.prior+thanks.amount)!==badge(thanks.prior)?"✨ ":""}{badge(thanks.prior+thanks.amount)}</span>
+                        <a href={"https://web3.okx.com/explorer/x-layer/tx/"+thanks.hash} target="_blank" rel="noopener noreferrer">{t("viewOnExplorer")}</a>
+                        <a href={"https://twitter.com/intent/tweet?text="+encodeURIComponent("💜 +"+formatEther(thanks.amount)+" BANMAO · "+t("supportPoolTitle")+" https://www.banmao.fun/defi/staking")} target="_blank" rel="noopener noreferrer">{c[7]}</a>
+                    </div>}
+                    <div className="gift-options">{[100,1000,10000].map((n,i)=><button key={n} disabled={isProcessing} aria-pressed={amount===parseEther(String(n))} onClick={()=>{setThanks(undefined);setDonateAmount(String(n))}}>{["🍌","💜","👑"][i]}<br/>{n.toLocaleString(lang)}</button>)}</div>
+                    <label>{t("addToPool")} BANMAO
+                        <input inputMode="decimal" value={donateAmount} placeholder="0.00" disabled={isProcessing} onChange={e=>{
+                            const v=e.target.value.replace(",",".");
+                            if(/^\d{0,20}(?:\.\d{0,18})?$/.test(v)){setThanks(undefined);setDonateAmount(v.startsWith(".")?"0"+v:v)}
+                        }}/>
+                    </label>
+                    <small>{c[3]} <a href={"https://web3.okx.com/explorer/x-layer/address/"+STAKING_CONTRACT_ADDRESS+"/contract"} target="_blank" rel="noopener noreferrer">{t("contractLink")} ↗</a></small>
+                    {!isConnected ? <ConnectButton showBalance={false}/> :
+                    <button className="gift-send" disabled={!correctChain||!amount||amount>(balance??0n)||isProcessing||allowance===undefined} onClick={handleDonate}>
+                        {isProcessing?t("processing"):!correctChain?c[11]:amount>(balance??0n)?t("insufficientBalance"):needsApproval?c[4]+" · "+donateAmount:t("send")+" "+donateAmount}
+                    </button>}
+                    {!isProcessing && !thanks && (sendError||approvalError||receiptError||approvalReceiptError||receipt?.status==="reverted"||approval?.status==="reverted") && <small role="alert">⚠ {c[12]}</small>}
+                    {complete && userRank>0 && <b>{t("yourRank")} #{userRank} · {badge(mine)} · {formatNumber(mine)}</b>}
+                    <details open><summary>{t("topSupporters")}</summary>
+                        {isLoadingDonators?t("loading"):!complete?c[13]:!rankedDonators.length?t("noSupporters"):
+                        <div className="honor">{rankedDonators.map((d,i)=><button key={d.address} onClick={()=>setSelectedDonator(d)}>
+                            <span>{getMedalEmoji(i+1)} {shortenAddress(d.address)}</span><b>{formatNumber(d.amount)}</b><small>{badge(d.amount)}</small>
+                        </button>)}</div>}
                     </details>
-                </div>
-
-                {/* Donate Section */}
-                {isConnected && (
-                    <div className="donate-section">
-                        <div className="donate-label">{t('addToPool')}</div>
-                        <div className="donate-input-group">
-                            <input
-                                type="text"
-                                className="donate-input"
-                                placeholder={t('amountPlaceholder')}
-                                value={donateAmount}
-                                onChange={(e) => setDonateAmount(formatInputNumber(e.target.value))}
-                                disabled={isProcessing}
-                            />
-                            <button
-                                className="donate-btn"
-                                onClick={handleDonate}
-                                disabled={isProcessing || !donateAmount}
-                            >
-                                {isProcessing ? '...' : t('send')}
-                            </button>
-                        </div>
-                    </div>
-                )}
-
-                {/* Contract Note - Always Visible at Bottom */}
-                <div className="contract-note-fixed" style={{
-                    margin: '12px',
-                    padding: '10px 12px',
-                    background: 'linear-gradient(135deg, rgba(168, 85, 247, 0.15) 0%, rgba(139, 92, 246, 0.1) 100%)',
-                    borderRadius: '12px',
-                    border: '1px solid rgba(168, 85, 247, 0.4)',
-                    fontSize: '10px',
-                    lineHeight: '1.5',
-                    boxShadow: '0 4px 15px rgba(168, 85, 247, 0.2)'
-                }}>
-                    <div style={{
-                        color: '#f59e0b',
-                        marginBottom: '6px',
-                        fontWeight: 600,
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '6px'
-                    }}>
-                        ⚠️ {t('contractNote')}
-                    </div>
-                    <a
-                        href="https://web3.okx.com/explorer/x-layer/address/0xa553f61f2a4fa61f6ddc8bf2b0b66f65c7eaa172/contract"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{
-                            color: '#a855f7',
-                            fontSize: '9px',
-                            wordBreak: 'break-all',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '4px'
-                        }}
-                    >
-                        🔗 {t('contractLink')}: 0xa553f61F2a4fa61f6DDC8bf2b0B66F65c7eAA172
-                    </a>
-                </div>
+                    <Recent/>
+                </section>
             </div>
 
             {/* Donate Detail Modal - Rendered via Portal to escape stacking context */}

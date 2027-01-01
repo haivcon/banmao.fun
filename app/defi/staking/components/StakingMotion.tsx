@@ -13,6 +13,11 @@ export function useDeskMotion(ready:boolean) {
     useEffect(() => {
         const desk = root.current;
         if (!ready || !desk) return;
+        const stage = desk.querySelector(".mascot-stage");
+        const visibility = new IntersectionObserver(([entry]) => {
+            stage?.toggleAttribute("data-away", !entry.isIntersecting);
+        });
+        if (stage) visibility.observe(stage);
         const preference = matchMedia("(prefers-reduced-motion: reduce)");
         const update = () => {
             desk.dataset.motion = limitedMotion() || document.hidden ? "off" : "on";
@@ -35,6 +40,7 @@ export function useDeskMotion(ready:boolean) {
         };
         desk.addEventListener("pointermove", move);
         return () => {
+            visibility.disconnect();
             cancelAnimationFrame(frame);
             desk.removeEventListener("pointermove", move);
             preference.removeEventListener("change", update);
@@ -94,10 +100,27 @@ export function Metric({label, hint, value, locale, percent, sample}: {
 }
 
 export function Mascot({small = false}: {small?:boolean}) {
-    return <div className={small ? "mini-mascot" : "mascot-stage"}>
+    const [enabled,setEnabled]=useState(false);
+    useEffect(()=>{
+        const pref=matchMedia("(prefers-reduced-motion: reduce)");
+        const sync=()=>setEnabled(!pref.matches);
+        const toggle=()=>setEnabled(v=>!v);
+        sync();
+        window.addEventListener("banmao:orb-toggle",toggle);
+        pref.addEventListener("change",sync);
+        return ()=>{window.removeEventListener("banmao:orb-toggle",toggle);pref.removeEventListener("change",sync)};
+    },[]);
+    return <div data-lights={enabled} className={small ? "mini-mascot" : "mascot-stage"}>
+        {!small && <button type="button" className="orb-toggle" aria-label="Orb FX" aria-pressed={enabled} onClick={()=>window.dispatchEvent(new Event("banmao:orb-toggle"))}>✦ FX {enabled?"✓":"+"}</button>}
         <i className="orbit" aria-hidden="true"/>
-        <Image src={smile} unoptimized alt={small ? "" : "BANMAO"} width={small ? 44 : 192}/>
-        <i className="sparks" aria-hidden="true"/>
+        <div className="orb-depth">
+            <Image src={smile} unoptimized alt={small ? "" : "BANMAO"} width={small ? 44 : 192}/>
+            {(small ? [0] : [0,1]).map(track => (
+                <div className="orb-track" key={track} aria-hidden="true">
+                    {[0,1,2,3,4,5].map(i => <i key={i} style={{animationDelay: -(i * (track ? 1.43 : 1.08) + track) + "s"}}/>)}
+                </div>
+            ))}
+        </div>
     </div>;
 }
 

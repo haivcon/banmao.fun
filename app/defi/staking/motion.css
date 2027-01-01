@@ -26,13 +26,11 @@
 .stake-desk[data-funded=true] .mascot-stage::before { box-shadow:inset 0 0 48px color-mix(in srgb,currentColor 42%,transparent),0 0 26px color-mix(in srgb,currentColor 35%,transparent); }
 .stake-desk .mascot-stage img { height:192px; width:192px; max-width:100%; object-fit:contain; border-radius:0; }
 .stake-desk .orbit { position:absolute; inset:0; margin:auto; width:min(100%,192px); aspect-ratio:1; border:1px solid color-mix(in srgb,currentColor 24%,transparent); border-radius:50%; z-index:-1; }
-.stake-desk .orbit::before,.stake-desk .orbit::after,.stake-desk .sparks {
+.stake-desk .orbit::before,.stake-desk .orbit::after {
   content:""; position:absolute; width:7px; height:7px; background:currentColor; box-shadow:0 0 9px currentColor; border-radius:50%;
 }
 .stake-desk .orbit::before { left:6%; top:22%; }
 .stake-desk .orbit::after { bottom:22%; right:6%; }
-.stake-desk .sparks { left:19%; top:63%; width:3px; height:3px; box-shadow:15px -80px,140px -54px,130px 18px,-10px -38px; }
-.stake-desk[data-reward=true] .sparks { color:#ffc53e; width:5px; height:5px; }
 .stake-desk .coin-flight i { position:fixed; pointer-events:none; z-index:999; top:0; left:0; opacity:0; width:18px; height:18px; border-radius:50%; background:#ffc436; box-shadow:inset 0 0 0 3px #ffe78b,0 2px 0 #cb7e00; }
 .stake-desk .coin-flight i::before { content:"B"; display:block; color:#875400; font:800 11px/18px system-ui; text-align:center; }
 .defi-app-shell[data-section] .stake-desk .desk-form .lock-card.selected { border-color:var(--energy) !important; background:color-mix(in srgb,var(--energy) 13%,var(--hub-panel)) !important; box-shadow:inset 0 0 0 1px var(--energy) !important; }
@@ -64,7 +62,7 @@
 @media(max-width:768px) {
   .stake-desk .mini-mascot { display:grid; place-items:center; width:40px; height:40px; background:color-mix(in srgb,currentColor 18%,transparent); border-radius:50%; }
   .stake-desk .mini-mascot img { height:42px; width:42px; }
-  .stake-desk .mini-mascot .sparks,.stake-desk .pool-metric button::after { display:none; }
+  .stake-desk .pool-metric button::after { display:none; }
   .stake-desk .pool-metric button { font-size:10px; letter-spacing:0; gap:2px; }
   .stake-desk .yield-bars > * { grid-template-columns:22% 1fr 30% 21%; gap:3px; padding:5px; }
   .stake-desk .yield-bars button { min-height:44px; }
@@ -93,7 +91,6 @@
 }
 @media(min-width:769px) and (prefers-reduced-motion:no-preference) {
   .stake-desk[data-motion=on] .mascot-stage img { animation:bm-breathe 3s ease-in-out infinite alternate; }
-  .stake-desk[data-motion=on] .sparks { animation:bm-breathe 2s ease-in-out infinite alternate; }
   .stake-desk[data-motion=on] .leaderboard-panel .ranking-row[data-rank="1"] { background-image:linear-gradient(110deg,transparent 40%,#ffda7729 50%,transparent 60%) !important; background-size:300% 100% !important; animation:bm-shine 7s ease-in-out infinite; }
 }
 @media(hover:hover) and (pointer:fine) {
@@ -115,3 +112,65 @@
     animation:bm-pulse 5s ease-in-out infinite alternate;
   }
 }
+
+/* Counter-rotate each light to keep its halo facing the viewer. */
+.stake-desk .orb-depth { display:grid; place-items:center; position:relative; }
+.stake-desk .mascot-stage .orb-depth { width:min(100%,192px); height:192px; transform-style:preserve-3d; }
+.stake-desk .orb-track { display:none; }
+@keyframes bm-firefly {
+  from { transform:rotateY(0deg) translateZ(var(--radius)) rotateY(0deg); }
+  to { transform:rotateY(360deg) translateZ(var(--radius)) rotateY(-360deg); }
+}
+@keyframes bm-glimmer {
+  0%,100% { opacity:.68; transform:scale(.85); }
+  47% { opacity:1; transform:scale(1.13); }
+}
+@media screen {
+  .stake-desk [data-lights=true] .orb-track {
+    display:block; position:absolute; inset:0; pointer-events:none;
+    transform-style:preserve-3d; transform:rotateZ(-16deg) rotateX(-19deg);
+    --period:6.48s; --radius:104px;
+  }
+  .stake-desk .orb-track:last-child {
+    transform:rotateZ(25deg) rotateX(-39deg); --period:8.58s; --radius:91px;
+  }
+  .stake-desk .orb-track i {
+    position:absolute; left:50%; top:50%; width:4px; height:4px;
+    animation:bm-firefly var(--period) linear infinite;
+  }
+  .stake-desk .orb-track:last-child i { animation-direction:reverse; }
+  .stake-desk .orb-track i:nth-child(3n) { --radius:80px; width:3px; height:3px; }
+  .stake-desk .orb-track i:nth-child(3n+1) { width:8px; height:8px; }
+  .stake-desk .orb-track i::before {
+    content:""; position:absolute; inset:0; border-radius:50%; background:white;
+    box-shadow:0 0 2px 1px currentColor,0 0 8px 3px currentColor,-6px 2px 2px -1px currentColor,-11px 4px 1px -2px currentColor;
+    animation:bm-glimmer 2.6s ease-in-out infinite; animation-delay:inherit;
+  }
+  .stake-desk .orb-track:last-child i::before { rotate:49deg; animation-duration:3.4s; }
+  .stake-desk .orb-track i:nth-child(3n+1)::after {
+    content:""; position:absolute; inset:-6px; background:white;
+    clip-path:polygon(50% 0,57% 42%,100% 50%,57% 58%,50% 100%,43% 58%,0 50%,43% 42%);
+    animation:bm-glimmer 2.6s ease-in-out infinite; animation-delay:inherit;
+  }
+  .stake-desk[data-reward=true] .orb-track:last-child { color:#ffc53e; }
+}
+@media(max-width:768px) {
+  .stake-desk .orb-track i:nth-child(even) { display:none; }
+  .stake-desk .orb-track i::before { box-shadow:0 0 2px 1px currentColor,0 0 6px 2px currentColor; }
+}
+
+.stake-desk .mini-mascot .orb-depth { width:100%; }
+.stake-desk .mascot-stage[data-away] :is(img,.orbit,.orb-track i),
+.stake-desk .mascot-stage[data-away] .orb-track i::before,
+.stake-desk .mascot-stage[data-away] .orb-track i::after { animation-play-state:paused !important; }
+
+.stake-desk .desk-position button.orb-toggle {
+  position:absolute; top:0; right:-6px; z-index:2; padding:5px; font-size:11px;
+  min-height:32px; color:var(--energy); background:var(--hub-panel);
+}
+.stake-desk[data-motion=off] .orb-track i:nth-child(even) { display:none; }
+.stake-desk .mini-mascot .orb-track { transform:rotateZ(-18deg) rotateX(-38deg); }
+.stake-desk .mini-mascot .orb-track i:nth-child(n) { --radius:21px; width:3px; height:3px; }
+.stake-desk .mini-mascot .orb-track i::after { inset:-2px; }
+.stake-desk .mini-mascot .orb-track i::before { box-shadow:0 0 2px 1px currentColor; }
+.stake-desk .mini-mascot .orb-depth { transform-style:preserve-3d; }

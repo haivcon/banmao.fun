@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { Metric, Mascot, Celebration, useDeskMotion } from "./components/StakingMotion";
+import dynamic from "next/dynamic";
+import { RewardsLive } from "./components/RewardsLive";
 import Link from "next/link";
 import { useReadContract } from "wagmi";
 import { formatEther } from "viem";
@@ -17,6 +19,8 @@ import { useClaimHistory } from "./hooks/useClaimHistory";
 import "./staking.css";
 import "./workspace.css";
 import "./motion.css";
+import "./community.css";
+const Guide = dynamic(()=>import("./components/Guide"),{ssr:false});
 
 export default function StakingPage() {
     const { t, lang } = useStakingTranslations();
@@ -46,7 +50,7 @@ export default function StakingPage() {
         vipTier,
         tokenBalance,
         allowance,
-        pendingReward,
+        pendingReward, pendingStamp, pendingError, refreshBucket, isCorrectChain,
         globalStats,
         healthCheck,
         devFee,
@@ -289,10 +293,12 @@ export default function StakingPage() {
                 <button aria-label={t("claimHistoryTitle")} aria-expanded={history} onClick={() => setHistory(!history)}><History size={17}/><span>{t("claimHistoryTitle")}</span></button>
                 <button aria-label={t('tourWelcomeTitle')} aria-expanded={help} onClick={() => setHelp(!help)}><CircleHelp size={19}/></button>
             </header>
-            {help && <aside className="desk-help">
-                <p>{t("tourStakeOrbDesc")}</p><p>{t("tourUnstakeOrbDesc")}</p>
-                <p>{t("tourClaimOrbDesc")}</p><p>{t("tourCompoundOrbDesc")}</p>
-            </aside>}
+            {help && <Guide close={()=>setHelp(false)} show={i=>{
+                setHistory(false);
+                if(i===7){setSection("ranks");setOpenedSupport(true);setSupport(true)}
+                else if(i>=4)setSection("position");
+                else {setSection("trade");setExpandedPanel("stake")}
+            }}/>}
             {globalStats.isPaused && <p role="alert">{lang === "vi" ? "Hợp đồng đã tạm dừng giao dịch." : "Contract paused. Transactions are disabled."}</p>}
             {hasRpcError && !globalStats.isPaused && <p role="alert">{lang === "vi" ? "Lỗi kết nối RPC. Dữ liệu có thể chưa cập nhật." : "RPC connection issue. Data may be stale."}</p>}
             {txStatus && <p role="status">{txStatus}</p>}
@@ -325,7 +331,10 @@ export default function StakingPage() {
                     <span>{t("staked")}</span>
                     <strong>{isConnected ? formatNumber(userInfo?.amount) : "—"} BANMAO</strong>
                     <span>{t("pendingRewards")}</span>
-                    <strong>{isConnected ? Number(formatEther(pendingReward)).toLocaleString(lang, {maximumFractionDigits: 6}) : "—"}</strong>
+                    {isConnected && pendingStamp && !pendingError ? <RewardsLive key={address} base={pendingReward} stamp={pendingStamp}
+                        rate={live && !globalStats.isPaused && !isLoading && globalStats.totalShares > 0n ?
+                            globalStats.rewardRate * (userSummary?.totalShares ?? 0n) / globalStats.totalShares : 0n}
+                        bucket={globalStats.rewardBucket} locale={lang} day={t("perDay")}/> : <strong>—</strong>}
                     <button className="claim-primary" onClick={() => select("claim")}>{actions.claim}</button>
                     <div className="position-actions">
                     <button onClick={() => select("unstake")}>{actions.unstake} · {stakeIds?.length ?? 0}</button>
@@ -467,8 +476,9 @@ export default function StakingPage() {
                             isConnected={isConnected}
                             formatNumber={formatNumber}
                             address={address}
-                            globalStats={{ rewardBucket: globalStats?.rewardBucket }}
-                            onRefresh={refetchAll}
+                            globalStats={{ rewardBucket: live ? globalStats.rewardBucket : undefined, rate:live ? globalStats.rewardRate : undefined }}
+                            correctChain={isCorrectChain} balance={tokenBalance}
+                            onRefresh={()=>{refetchAll();refreshBucket()}}
                         />}
                     </div>
 
