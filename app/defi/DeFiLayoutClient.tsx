@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  BarChart3,
+  Rows2, Rows3, BarChart3,
   Flame,
   Gift,
   Home,
@@ -28,6 +28,7 @@ import {
 } from "../web3d/locals";
 import { LanguageSelector } from "./LanguageSelector";
 import "./defi-shell.css";
+import "./compact-mobile.css";
 
 const NAV_ITEMS = [
   { href: "/defi", key: "overview", icon: Home },
@@ -270,6 +271,11 @@ function PublicDeFiShell({
 
   // Burn and Airdrop expose their live theme in the page class. Other routes
   // inherit the last choice when navigating through the shared shell.
+  const [compact, setCompact] = useState(true);
+  useEffect(() => {
+    try { setCompact(localStorage.getItem("banmao-defi-density") !== "comfortable"); } catch {}
+  }, []);
+  const densityLabel = lang === "vi" ? "Giao diện gọn" : "Compact layout";
   const [savedTheme, setSavedTheme] = useState("dark");
   useEffect(() => {
     const sync = () => setSavedTheme(window.localStorage.getItem("banmao_theme") === "light" ? "light" : "dark");
@@ -300,7 +306,7 @@ function PublicDeFiShell({
   };
 
   return (
-    <div className="defi-app-shell" data-nav-theme={savedTheme}>
+    <div className="defi-app-shell" lang={lang} translate="no" data-nav-theme={savedTheme} data-density={compact?"compact":"comfortable"}>
       <a href="#defi-main-content" className="defi-shell-skip-link">
         {copy.skip}
       </a>
@@ -345,6 +351,13 @@ function PublicDeFiShell({
           </nav>
 
           <div className="defi-app-shell__actions">
+            <button className="defi-density" type="button" title={densityLabel} aria-label={densityLabel} aria-pressed={compact}
+              onClick={()=>{
+                setCompact(!compact);
+                try {localStorage.setItem("banmao-defi-density", compact?"comfortable":"compact");} catch {}
+              }}>
+              {compact?<Rows3 size={19}/>:<Rows2 size={19}/>}
+            </button>
             <NetworkStatus copy={copy} />
             <LanguageSelector
               currentLang={lang}

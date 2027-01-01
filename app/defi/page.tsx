@@ -1228,6 +1228,7 @@ export default function DeFiPage() {
                   {copy.titleAccent}
                 </span>
               </h1>
+              <span className="compact-title">BANMAO DeFi <small>X Layer</small></span>
               <p className="defi-overview__subtitle">{copy.subtitle}</p>
               <div className="defi-overview__hero-actions">
                 <Link
@@ -1320,6 +1321,11 @@ export default function DeFiPage() {
           aria-labelledby="protocol-overview-title"
           aria-busy={protocolLoading}
         >
+          <details className="compact-freshness">
+            <summary>{copy.protocolOverview}</summary>
+            <div>X Layer · <DataFreshness timestamp={lastUpdatedAt} copy={copy} failed={protocolError}/></div>
+            <div>Airdrop · <DataFreshness timestamp={airdropUpdatedAt} copy={copy} failed={airdropError}/></div>
+          </details>
           <div className="defi-metrics__header">
             <h2 id="protocol-overview-title">{copy.protocolOverview}</h2>
             <div className="defi-metrics__controls">

@@ -1,0 +1,833 @@
+.defi-density,
+.stake-mobile-summary,
+.stake-mobile-actions,
+.compact-title,
+.compact-freshness,
+.box-mobile-guide {
+  display: none;
+}
+@media (max-width: 768px) {
+  .defi-app-shell .defi-density {
+    display: grid;
+    place-items: center;
+    min-width: 42px;
+    height: 44px;
+    background: none;
+    color: var(--nav-muted);
+    padding: 0;
+    cursor: pointer;
+    border: 0;
+    border-radius: 12px;
+  }
+  .defi-density[aria-pressed="true"] {
+    background: var(--nav-tint);
+    color: var(--nav-active);
+  }
+  .defi-app-shell .defi-app-shell__brand-copy {
+    display: none;
+  }
+  .defi-app-shell .defi-app-shell__actions {
+    gap: 3px;
+  }
+  .defi-app-shell .defi-app-shell__header-inner {
+    gap: 3px;
+    width: calc(100% - 12px);
+  }
+  .defi-app-shell .defi-app-shell__wallet-target .banmao-wallet-button {
+    padding-inline: 7px;
+  }
+  .defi-app-shell[data-density="compact"] {
+    --defi-shell-header-height: 50px;
+    --defi-context-header-height: 44px;
+    --defi-sticky-safe-top: 56px;
+  }
+  .defi-app-shell[data-density="compact"] .defi-app-shell__bottom-nav {
+    min-height: 0;
+    height: calc(54px + env(safe-area-inset-bottom));
+    padding: 2px 3px calc(2px + env(safe-area-inset-bottom));
+    gap: 0;
+  }
+  .defi-app-shell[data-density="compact"] .defi-app-shell__bottom-link {
+    min-height: 48px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .defi-app-shell[data-density="compact"] .defi-app-shell__bottom-link svg {
+    height: 17px;
+    width: 17px;
+  }
+  body:has(.defi-app-shell[data-density="compact"]) .banmao-ai-launcher:not(.is-open) {
+    scale: 0.72;
+    transform-origin: bottom right;
+  }
+  body:has(.defi-app-shell[data-density="compact"]):focus-within
+    .banmao-ai-launcher:not(.is-open):not(:focus) {
+    opacity: 0.32;
+  }
+  .defi-app-shell[data-density="compact"] :is(.burn-header, .defi-airdrop-header) {
+    min-height: 44px !important;
+    padding: 0 8px !important;
+  }
+  .defi-app-shell[data-density="compact"] .defi-overview {
+    padding: 8px 10px 20px;
+    & .defi-overview__container,
+    & .defi-overview__hero {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      padding: 0;
+    }
+    & .defi-overview__hero-copy {
+      min-height: 0;
+      padding: 10px 12px;
+      border-radius: 17px;
+    }
+    & .defi-overview__hero-content {
+      padding: 0;
+      min-height: 0;
+    }
+    &
+      :is(
+        .defi-overview__subtitle,
+        .defi-overview__eyebrow,
+        .defi-overview__hero-mascot,
+        .defi-wallet-card:has(.defi-wallet-card__empty),
+        .defi-metrics__header h2,
+        .defi-metrics__controls > span,
+        .defi-product-card__illustration,
+        .defi-product-card__description,
+        .defi-live-badge
+      ) {
+      display: none;
+    }
+    & .defi-overview__title {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    & .compact-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 19px;
+      font-weight: 750;
+    }
+    & .compact-title small {
+      font-size: 12px;
+      color: #86e8cc;
+    }
+    & .defi-overview__hero-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin: 8px 0 0;
+    }
+    & .defi-button {
+      font-size: 12px;
+      min-height: 44px;
+      padding: 5px;
+      width: auto;
+    }
+    & .defi-wallet-card {
+      padding: 12px;
+      gap: 6px;
+    }
+    & .defi-metrics {
+      position: relative;
+      padding: 8px 10px;
+      border-radius: 16px;
+      margin: 0;
+      gap: 4px;
+    }
+    & .compact-freshness {
+      display: block;
+      padding-right: 42px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    & .compact-freshness summary {
+      padding: 9px 0;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    & .defi-metrics__header {
+      position: absolute;
+      top: 4px;
+      right: 6px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+    & .defi-metrics__controls {
+      display: flex;
+      margin: 0;
+      padding: 0;
+    }
+    & .defi-metric {
+      padding: 6px 8px;
+      min-height: 0;
+      gap: 2px;
+    }
+    & .defi-metric__label-row {
+      min-height: 0;
+      gap: 3px;
+      margin: 0;
+    }
+    & .defi-metric__label {
+      font-size: 12px;
+      line-height: 1.2;
+      white-space: normal;
+    }
+    & .defi-metric__label-row button {
+      width: 34px;
+      height: 34px;
+      min-width: 34px;
+      min-height: 34px;
+    }
+    & .defi-metric strong {
+      font-size: 17px;
+    }
+    & .defi-section {
+      margin-top: 0;
+      padding-top: 0;
+    }
+    & .defi-section-heading {
+      margin: 0 0 8px;
+      gap: 4px;
+      flex-direction: row;
+      align-items: center;
+    }
+    & .defi-section-heading h2 {
+      font-size: 17px;
+    }
+    & .defi-products-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    & .defi-product-card {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      gap: 6px;
+      padding: 10px;
+      min-width: 0;
+      border-radius: 16px;
+    }
+    & .defi-product-card__top,
+    & .defi-product-card__identity {
+      gap: 6px;
+      min-width: 0;
+    }
+    & .defi-product-card__icon {
+      width: 26px;
+      height: 26px;
+    }
+    & .defi-product-card__name {
+      font-size: 15px;
+      white-space: normal;
+    }
+    & .defi-product-card__stats {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 4px;
+      margin: 0;
+      padding: 0;
+    }
+    & .defi-product-stat {
+      min-width: 0;
+      padding: 0;
+      border: none;
+    }
+    & .defi-product-stat > * {
+      display: block;
+      font-size: 12px;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+    & .defi-product-card__footer {
+      display: flex;
+      gap: 4px;
+      margin-top: auto;
+      padding: 0;
+    }
+    & .defi-product-card__footer :is(button, a) {
+      min-width: 0;
+      padding: 5px;
+      font-size: 12px;
+      min-height: 42px;
+    }
+  }
+  .defi-app-shell[data-density="compact"] .burn-page {
+    & .burn-bento-container {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      padding: 6px;
+      gap: 5px;
+      margin: 6px 8px;
+    }
+    & .burn-bento-cell {
+      min-height: 0;
+      padding: 7px 2px;
+      gap: 3px;
+    }
+    & .burn-bento-stat {
+      grid-column: span 4;
+    }
+    & .burn-bento-stat .stat-label {
+      font-size: 10px !important;
+      min-height: 26px;
+      display: grid;
+      align-items: center;
+    }
+    & .burn-bento-stat .stat-value {
+      font-size: clamp(12px, 3.6vw, 16px) !important;
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+    & .burn-bento-info {
+      grid-column: 1/-1;
+      padding: 5px 10px;
+    }
+    & .burn-bento-info .burn-3d-icon,
+    & .burn-bento-allocation .alloc-desc {
+      display: none;
+    }
+    & .burn-bento-info p {
+      margin-top: 0 !important;
+    }
+    & .burn-bento-allocation {
+      grid-column: span 3;
+      cursor: pointer;
+    }
+    & .burn-bento-allocation .alloc-title {
+      font-size: 11px;
+      overflow-wrap: anywhere;
+    }
+    & .burn-bento-allocation :is(.alloc-icon, .alloc-icon img) {
+      width: 28px;
+      height: 28px;
+    }
+    & .burn-main-grid {
+      gap: 10px;
+      padding: 0 8px;
+      margin: 0;
+    }
+    & .burn-card,
+    & .burn-connect-box,
+    & .burn-wallet-box {
+      padding: 12px !important;
+      border-radius: 16px;
+      margin-block: 6px;
+    }
+    & .burn-card > h2,
+    & .burn-form-description {
+      margin-block: 4px;
+      line-height: 1.35;
+    }
+    & .burn-wallet-address-container {
+      padding: 6px;
+      gap: 5px;
+    }
+    & .burn-wallet-address {
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+    & .burn-connect-box p {
+      margin: 4px 0 8px;
+    }
+  }
+  .defi-app-shell[data-density="compact"] .box-page {
+    & .box-header {
+      padding-block: 0;
+      min-height: 48px;
+    }
+    & .box-hero {
+      min-height: 0;
+      padding: 4px 0;
+    }
+    &
+      :is(
+        .box-hero__art,
+        .box-hero__copy > p,
+        .box-hero__copy > .box-eyebrow,
+        .box-identity-chip,
+        .box-create-panel > .box-panel__heading,
+        .box-mode-guide
+      ) {
+      display: none;
+    }
+    & .box-hero__copy h1 {
+      font-size: 17px;
+      line-height: 1.2;
+      padding: 0;
+      margin: 4px 0 8px;
+    }
+    & .box-metrics {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      margin: 0;
+    }
+    & .box-metrics > div:nth-child(n) {
+      grid-column: auto;
+      min-height: 0;
+      padding: 6px 3px;
+      border-bottom: 0;
+    }
+    & .box-metrics > div > span {
+      font-size: 11px;
+    }
+    & .box-metrics strong {
+      font-size: 12px;
+      margin-top: 3px;
+    }
+    & .box-collection-manager,
+    & .box-tabs,
+    & .box-tab-panel--create {
+      margin-block: 5px;
+    }
+    & .box-collection-toggle {
+      min-height: 44px;
+      padding: 5px 10px;
+    }
+    & .box-collection-identity {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    & .box-tabs {
+      padding: 3px;
+    }
+    & .box-tabs button {
+      min-height: 42px;
+      padding: 4px;
+    }
+    & .box-create-panel {
+      padding: 0;
+    }
+    & .box-form {
+      padding: 10px;
+      gap: 8px;
+    }
+    & .box-create-stages {
+      display: flex;
+      gap: 4px;
+      margin: 0;
+      padding: 0;
+    }
+    & .box-create-stages li {
+      min-width: 0;
+      flex: 0 0 40px;
+    }
+    & .box-create-stages li.active {
+      flex: 1;
+    }
+    & .box-create-stages li button {
+      height: auto;
+      min-height: 42px;
+      padding: 2px;
+      justify-content: center;
+    }
+    & .box-create-stages li:not(.active) button {
+      font-size: 0;
+      gap: 0;
+    }
+    & .box-create-stages button span {
+      font-size: 12px;
+    }
+    & .box-wizard-step.is-active {
+      gap: 8px;
+    }
+    & .box-mode-switch {
+      margin: 0;
+      padding: 2px;
+    }
+    & .box-mode-switch button {
+      padding: 3px;
+      font-size: 12px;
+      min-height: 44px;
+    }
+    & .box-mobile-guide {
+      display: block;
+      font-size: 13px;
+      color: #c4cfdf;
+      line-height: 1.45;
+    }
+    & .box-mobile-guide summary {
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+    }
+    & .box-mobile-guide summary::after {
+      content: "+";
+      margin-left: auto;
+    }
+    & .box-mobile-guide[open] summary::after {
+      content: "−";
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .defi-app-shell[data-density="compact"] .staking-page {
+    & .header-controls-bottom {
+      position: relative !important;
+      inset: auto !important;
+      order: -10 !important;
+      transform: none !important;
+      margin: 0 auto !important;
+      padding: 0 !important;
+      min-height: 44px !important;
+      height: auto !important;
+      display: flex !important;
+      justify-content: center !important;
+    }
+    & .stake-mobile-summary {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      width: calc(100% - 24px);
+      margin: 4px auto;
+      gap: 1px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #323555;
+      order: -9;
+    }
+    & .stake-mobile-summary > div {
+      display: flex;
+      align-items: center;
+      flex-direction: column;
+      gap: 2px;
+      padding: 7px;
+      background: #11172c;
+      overflow-wrap: anywhere;
+      text-align: center;
+    }
+    & .stake-mobile-summary span {
+      font-size: 12px;
+      color: #c4c6e6;
+    }
+    & .stake-mobile-summary b {
+      font-size: 14px;
+      color: #69edff;
+    }
+    & .radial-menu-wrapper.layout-default {
+      height: 235px !important;
+      min-height: 235px !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      display: grid !important;
+      place-items: center;
+      position: relative !important;
+      overflow: hidden !important;
+    }
+    & .layout-default .radial-center {
+      position: absolute !important;
+      inset: 50% auto auto 50% !important;
+      transform: translate(-50%, -50%) scale(0.67) !important;
+      margin: 0 !important;
+    }
+    & .layout-default :is(.sphere-top-stats, .sphere-bottom-stats, .menu-toggle-hint) {
+      display: none !important;
+    }
+    & .layout-default .sphere-stats-grid {
+      justify-content: center !important;
+      transform: scale(1.24);
+    }
+    & .stake-mobile-actions {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      width: calc(100% - 24px);
+      gap: 6px;
+      margin: 5px auto 8px;
+      position: relative;
+      z-index: 10;
+    }
+    & .stake-mobile-actions button {
+      border: 1px solid #9284eb66;
+      background: #202140;
+      border-radius: 13px;
+      color: #edeaff;
+      font-size: 13px;
+      font-weight: 650;
+      cursor: pointer;
+      min-height: 44px;
+      overflow-wrap: anywhere;
+    }
+    & .stake-mobile-actions button:first-child {
+      background: linear-gradient(105deg, #7338d0, #4758bf);
+    }
+    & :is(.left-sidebar-container, .right-sidebar-container) {
+      margin: 5px auto !important;
+    }
+  }
+  .defi-app-shell[data-density="compact"] .defi-overview__hero {
+    margin: 0;
+    row-gap: 0;
+  }
+  .defi-app-shell[data-density="compact"] .defi-overview .defi-section-heading__count {
+    margin: 0;
+  }
+  .defi-app-shell[data-density="compact"] .burn-page .burn-form-description {
+    font-size: 12px;
+    margin-bottom: 5px;
+  }
+  .defi-app-shell[data-density="compact"] .burn-page .burn-card {
+    padding: 9px !important;
+  }
+  .defi-app-shell[data-density="compact"] .burn-page .burn-wallet-address-container {
+    border-radius: 12px;
+    padding: 3px !important;
+  }
+  .defi-app-shell[data-density="compact"] .burn-page .burn-wallet-address {
+    white-space: normal;
+    word-break: break-all;
+  }
+}
+@media (max-width: 768px) {
+  .defi-app-shell[data-density="compact"] .defi-app-shell__bottom-nav {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  .defi-app-shell[data-density="compact"] .defi-app-shell__bottom-link {
+    max-width: 100%;
+    font-size: 10px;
+    line-height: 1.1;
+  }
+  .defi-app-shell[data-density="compact"] .burn-page .burn-bento-stat .stat-unit {
+    font-size: 11px !important;
+  }
+  .defi-app-shell[data-density="compact"] .burn-page .burn-bento-stat .stat-value {
+    min-height: 20px;
+  }
+  .defi-app-shell[data-density="compact"] .burn-page .burn-wallet-box {
+    padding: 6px !important;
+    margin: 4px 0;
+  }
+  .defi-app-shell[data-density="compact"] .burn-page .burn-wallet-address {
+    font-size: 12px !important;
+  }
+  .defi-app-shell[data-density="compact"] .burn-page .burn-connect-box {
+    padding: 6px !important;
+    margin: 4px 0;
+  }
+  .defi-app-shell[data-density="compact"] .burn-page .burn-card > h2 {
+    font-size: 16px;
+    min-height: 30px;
+  }
+  .defi-app-shell[data-density="compact"] .burn-page .burn-card > h2 img {
+    width: 30px;
+    height: 30px;
+  }
+  .defi-app-shell[data-density="compact"]
+    .staking-page
+    .header-controls-bottom:not(:has(.balance-pills-container)) {
+    position: absolute !important;
+    top: 102px !important;
+    right: 6px !important;
+    left: auto !important;
+    max-width: 46px !important;
+  }
+  .defi-app-shell[data-density="compact"]
+    .staking-page
+    .header-controls-bottom:not(:has(.balance-pills-container))
+    .help-button {
+    margin: 0 !important;
+  }
+  .defi-app-shell[data-density="compact"] .staking-page .layout-default .sphere-status-indicator {
+    display: none !important;
+  }
+  .defi-app-shell[data-density="compact"]
+    .staking-page
+    .layout-default
+    .sphere-stats-grid
+    > div:nth-child(2)
+    > div:first-child {
+    font-size: 13px !important;
+  }
+  .defi-app-shell[data-density="compact"]
+    .staking-page
+    .layout-default
+    .sphere-stats-grid
+    > div:nth-child(2)
+    > div:last-child {
+    font-size: 13px !important;
+  }
+}
+/* Keep the primary actions above the mobile navigation. */
+@media (max-width: 768px) {
+  .defi-app-shell[data-density="compact"] {
+    & .defi-overview {
+      padding-top: 5px;
+      & .defi-overview__container {
+        gap: 6px;
+      }
+      & .defi-overview__hero-copy {
+        padding: 6px 9px;
+      }
+      & .defi-overview__hero-actions {
+        margin-top: 4px;
+      }
+      & .defi-metrics {
+        padding: 4px 6px;
+      }
+      & .defi-metric {
+        padding: 3px 5px;
+      }
+      & .defi-metric__value {
+        display: flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 3px;
+        line-height: 1.2;
+      }
+      & .defi-metric__unit {
+        margin: 0;
+        font-size: 11px;
+      }
+      & .defi-section-heading {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        margin-bottom: 4px;
+      }
+      & .defi-section-heading__count {
+        font-size: 12px;
+      }
+      & .defi-product-card {
+        gap: 4px;
+        padding: 7px;
+      }
+      & .defi-product-stat {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 2px;
+      }
+      & .defi-product-stat > * {
+        text-transform: none;
+        letter-spacing: 0;
+        margin: 0;
+      }
+    }
+    & .burn-page {
+      & .burn-card > h3 {
+        display: flex;
+        font-size: 16px;
+        margin: 0 0 4px;
+        line-height: 1.25;
+      }
+      & .burn-card > h3 img {
+        height: 25px;
+        width: 25px;
+      }
+      & .burn-bento-stat .stat-label {
+        min-height: 16px;
+        font-size: 11px !important;
+      }
+      & .burn-bento-stat .stat-value {
+        min-height: 16px;
+      }
+      & .burn-bento-cell {
+        padding-block: 5px;
+      }
+      & .burn-connect-box {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      & .burn-connect-box p {
+        flex: 1;
+        margin: 0;
+        font-size: 12px;
+        text-align: start;
+      }
+      & .burn-wallet-box {
+        margin-block: 2px;
+      }
+      & .burn-form-description {
+        margin: 3px 0;
+      }
+    }
+    & .box-page {
+      & .box-hero__copy h1 {
+        position: absolute;
+        clip-path: inset(50%);
+        height: 1px;
+        width: 1px;
+        overflow: hidden;
+        margin: 0;
+      }
+      & .box-hero {
+        padding: 0;
+        margin-block: 3px;
+      }
+      & .box-create-panel .box-form {
+        padding: 5px 9px;
+        gap: 4px;
+      }
+      & .box-create-stages {
+        margin: 0;
+      }
+      & .box-mobile-guide summary {
+        min-height: 40px;
+        padding-block: 3px;
+      }
+      & .box-wizard-step.is-active {
+        gap: 4px;
+      }
+      & .box-quick-amount__options button {
+        min-height: 44px;
+      }
+    }
+    & .staking-page {
+      & .radial-menu-wrapper.layout-default {
+        height: 166px !important;
+        min-height: 166px !important;
+      }
+      & .layout-default .radial-center {
+        transform: translate(-50%, -50%) scale(0.48) !important;
+      }
+      & .layout-default .sphere-stats-grid {
+        transform: scale(1.65);
+      }
+      & .supporter-panel .panel-content {
+        padding: 6px 9px !important;
+      }
+      & .supporter-panel .pool-stats {
+        padding: 5px;
+        margin: 0 0 5px;
+      }
+      & .supporter-panel .stats-row {
+        margin: 4px 0;
+      }
+      & .supporter-panel .panel-header {
+        padding: 7px 10px;
+      }
+    }
+  }
+}
+@media (max-width: 768px) {
+  .defi-app-shell[data-density="compact"] .staking-page {
+    & .right-sidebar-container,
+    & .sidebar-panel.supporter-panel,
+    & .supporter-panel .panel-content {
+      height: auto !important;
+      max-height: none !important;
+      overflow: visible !important;
+    }
+    & .supporter-panel .panel-header {
+      padding: 7px 10px !important;
+    }
+    & .supporter-panel .ranking-row {
+      font-size: 12px;
+    }
+  }
+}

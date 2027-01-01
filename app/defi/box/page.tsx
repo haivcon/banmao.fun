@@ -2281,7 +2281,7 @@ export default function BanmaoBoxPage() {
             <ol className="box-create-stages" aria-label={copy.createDescription}>
               {[copy.amount, copy.recipient, copy.duration, copy.reviewTitle].map((label, index) => (
                 <li key={label} className={createStep === index + 1 ? "active" : createStep > index + 1 ? "complete" : ""}>
-                  <button type="button" onClick={() => setCreateStep(index + 1)} aria-current={createStep === index + 1 ? "step" : undefined}>
+                  <button type="button" onClick={() => setCreateStep(index + 1)} aria-label={label} aria-current={createStep === index + 1 ? "step" : undefined}>
                     <span>{createStep > index + 1 ? <CheckCircle2 /> : index + 1}</span>{label}
                   </button>
                 </li>
@@ -2306,6 +2306,10 @@ export default function BanmaoBoxPage() {
                 {copy.modeBasket}
               </button>
             </div>
+            <details className="box-mobile-guide">
+              <summary><Info size={16}/> {copy.modeGuideTitle}</summary>
+              <p>{createMode === "single" ? copy.modeSingleGuide : createMode === "batch" ? copy.modeBatchGuide : copy.modeBasketGuide}</p>
+            </details>
             <div className="box-mode-guide" role="note" aria-live="polite">
               <Info aria-hidden="true" />
               <div>
@@ -2594,10 +2598,10 @@ export default function BanmaoBoxPage() {
               <span>
                 {copy.unlockPreview}
                 <strong>
-                  {estimatedUnlock.toLocaleString(language, {
+                  {now ? estimatedUnlock.toLocaleString(language, {
                     dateStyle: "medium",
                     timeStyle: "medium",
-                  })}
+                  }) : "—"}
                 </strong>
               </span>
             </div>
