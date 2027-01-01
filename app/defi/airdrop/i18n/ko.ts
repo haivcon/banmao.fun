@@ -1,5 +1,8 @@
 // Airdrop translations (ko)
 export const koAirdrop = {
+    quantumGuideTitle: "Quantum 에어드롭 사용법",
+    quantumGuideSummary: "한 번의 거래로 지갑 15개에 330 BANMAO를 보내고 OKX Explorer에서 양자내성 서명을 확인하는 방법을 알아보세요.",
+    quantumGuideOpen: "X에서 가이드 읽기",
     airdropTitle: "토큰 에어드랍",
     airdropSubtitle: "여러 지갑에 한 번에 {token} 토큰을 배포하세요. 사랑을 나누고 커뮤니티를 성장시키세요!",
     airdropManualTab: "직접 입력",

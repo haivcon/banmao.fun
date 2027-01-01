@@ -1,5 +1,8 @@
 // Airdrop translations (id)
 export const idAirdrop = {
+    quantumGuideTitle: "Cara mengirim airdrop dengan Quantum",
+    quantumGuideSummary: "Pelajari cara mengirim 330 BANMAO ke 15 dompet dalam satu transaksi dan memeriksa tanda tangan pascakuantum di OKX Explorer.",
+    quantumGuideOpen: "Baca panduan di X",
     airdropTitle: "Airdrop Token",
     airdropSubtitle: "Bagikan token {token} ke banyak dompet sekaligus. Sebarkan cinta dan kembangkan komunitas!",
     airdropManualTab: "Input Manual",

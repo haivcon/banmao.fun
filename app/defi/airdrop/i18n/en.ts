@@ -1,5 +1,8 @@
 // Airdrop translations (en)
 export const enAirdrop = {
+    quantumGuideTitle: "How to send a Quantum airdrop",
+    quantumGuideSummary: "See how 330 BANMAO reached 15 wallets in one transaction and verify the post-quantum signature on OKX Explorer.",
+    quantumGuideOpen: "Read the guide on X",
     airdropTitle: "Token Airdrop",
     airdropSubtitle: "Send {token} to multiple wallets on X Layer.",
     airdropManualTab: "Manual Input",

@@ -1,5 +1,8 @@
 // Airdrop translations (ru)
 export const ruAirdrop = {
+    quantumGuideTitle: "Как отправить аирдроп с Quantum",
+    quantumGuideSummary: "Узнайте, как отправить 330 BANMAO на 15 кошельков одной транзакцией и проверить постквантовую подпись в OKX Explorer.",
+    quantumGuideOpen: "Читать руководство в X",
     airdropTitle: "Airdrop Токенов",
     airdropSubtitle: "Раздавайте токены {token} множеству кошельков одновременно. Распространяйте любовь и развивайте сообщество!",
     airdropManualTab: "Ручной ввод",

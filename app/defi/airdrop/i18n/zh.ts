@@ -1,5 +1,8 @@
 // Airdrop translations (zh)
 export const zhAirdrop = {
+    quantumGuideTitle: "如何使用 Quantum 发送空投",
+    quantumGuideSummary: "了解如何在一笔交易中向 15 个钱包发送 330 BANMAO，并在 OKX Explorer 上验证后量子签名。",
+    quantumGuideOpen: "在 X 上阅读指南",
     airdropTitle: "代币空投 (Airdrop)",
     airdropSubtitle: "一次性向多个钱包分发 {token} 代币。传播爱心并发展社区！",
     airdropManualTab: "手动输入",
