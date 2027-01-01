@@ -109,7 +109,7 @@ export function useStaking() {
     });
 
     // ============ Read Pending Rewards ============
-    const { data: pendingRewardData, refetch: refetchPendingReward } = useReadContract({
+    const { data: pendingRewardData, dataUpdatedAt: pendingStamp, error: pendingError, refetch: refetchPendingReward } = useReadContract({
         address: STAKING_CONTRACT_ADDRESS,
         abi: STAKING_ABI,
         functionName: 'pendingRewards',
@@ -164,7 +164,7 @@ export function useStaking() {
         query: { refetchInterval: 15000 }, // Reduced from 5s to 15s
     });
 
-    const { data: rewardBucket, dataUpdatedAt: bucketTime, error: bucketError } = useReadContract({
+    const { data: rewardBucket, refetch: refreshBucket, dataUpdatedAt: bucketTime, error: bucketError } = useReadContract({
         address: STAKING_CONTRACT_ADDRESS,
         abi: STAKING_ABI,
         functionName: 'rewardBucket',
@@ -551,7 +551,7 @@ export function useStaking() {
         vipTier,
         tokenBalance: (balance as bigint) || BigInt(0),
         allowance: (allowance as bigint) || BigInt(0),
-        pendingReward,
+        pendingReward, pendingStamp, refreshBucket, pendingError,
         globalStats,
         healthCheck,
         isCorrectChain,
