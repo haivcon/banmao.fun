@@ -470,43 +470,46 @@ export function RightSidebar({
                         )}
                     </div>
 
-                    {/* Explorer Guide - Enhanced with Copyable Keyword */}
-                    <div style={{
-                        margin: '8px 12px',
-                        padding: '12px 14px',
-                        background: 'linear-gradient(135deg, rgba(96, 165, 250, 0.08), rgba(168, 85, 247, 0.08))',
-                        border: '1px solid rgba(100, 150, 220, 0.2)',
-                        borderRadius: '16px',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: '10px',
-                    }}>
-                        <div style={{ fontSize: '11px', color: 'var(--hub-muted)', lineHeight: 1.4 }}>
-                            🔎 {t('donateExplorerGuide')}
-                        </div>
-
-                        {/* Copyable Keyword */}
+                    <details className="explorer-help">
+                        <summary>{t('searchOnExplorer')}</summary>
+                        {/* Explorer Guide - Enhanced with Copyable Keyword */}
                         <div style={{
-                            padding: '10px',
-                            background: 'var(--hub-field)',
-                            borderRadius: '12px',
+                            margin: '8px 12px',
+                            padding: '12px 14px',
+                            background: 'linear-gradient(135deg, rgba(96, 165, 250, 0.08), rgba(168, 85, 247, 0.08))',
+                            border: '1px solid rgba(100, 150, 220, 0.2)',
+                            borderRadius: '16px',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '10px',
                         }}>
-                            <div style={{
-                                fontSize: '10px',
-                                color: 'var(--hub-muted)',
-                                marginBottom: '8px',
-                            }}>
-                                💡 {t('donateSearchTip')}
+                            <div style={{ fontSize: '11px', color: 'var(--hub-muted)', lineHeight: 1.4 }}>
+                                🔎 {t('donateExplorerGuide')}
                             </div>
-                            <CopyableKeyword keyword="donate" />
-                        </div>
 
-                        {/* Explorer Button */}
-                        <ExplorerButton
-                            href={`https://web3.okx.com/explorer/x-layer/evm/address/${STAKING_CONTRACT_ADDRESS}?tab=Transactions`}
-                            label={t('searchOnExplorer')}
-                        />
-                    </div>
+                            {/* Copyable Keyword */}
+                            <div style={{
+                                padding: '10px',
+                                background: 'var(--hub-field)',
+                                borderRadius: '12px',
+                            }}>
+                                <div style={{
+                                    fontSize: '10px',
+                                    color: 'var(--hub-muted)',
+                                    marginBottom: '8px',
+                                }}>
+                                    💡 {t('donateSearchTip')}
+                                </div>
+                                <CopyableKeyword keyword="donate" />
+                            </div>
+
+                            {/* Explorer Button */}
+                            <ExplorerButton
+                                href={`https://web3.okx.com/explorer/x-layer/evm/address/${STAKING_CONTRACT_ADDRESS}?tab=Transactions`}
+                                label={t('searchOnExplorer')}
+                            />
+                        </div>
+                    </details>
                 </div>
 
                 {/* Donate Section */}

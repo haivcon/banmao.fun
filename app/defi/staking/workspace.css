@@ -37,11 +37,6 @@
 .stake-desk .desk-position h2 { margin:0; font-size:18px; }
 .stake-desk .desk-position span { font-size:13px; color:var(--hub-muted); }
 .stake-desk .desk-position strong { font-size:20px; overflow-wrap:anywhere; margin-bottom:8px; }
-.stake-desk .reward-globe {
-  width:88px; aspect-ratio:1; margin:12px auto 20px; border-radius:50%;
-  background:radial-gradient(circle at 30% 20%,#efffff,#74cfff 24%,#5782de 52%,#6956ac 80%);
-  box-shadow:0 0 0 7px var(--hub-tint),0 0 0 13px var(--hub-tint),inset -7px -8px 14px #282d8238;
-}
 .stake-desk .desk-switch { display:none; }
 .stake-desk :is(.desk-switch,.desk-tabs) { border-radius:16px; background:var(--hub-field); padding:4px; gap:3px; }
 .stake-desk :is(.desk-switch,.desk-tabs) button { background:none; flex:1; padding:7px 4px; border-color:transparent; color:var(--hub-muted); }
@@ -123,3 +118,77 @@
 .stake-desk .desk-position :is(strong,h2) { color:var(--hub-ink); }
 .stake-desk > [role=alert] { padding:12px; color:var(--hub-danger); }
 .stake-desk > [role=status] { padding:12px; color:var(--hub-accent); overflow-wrap:anywhere; }
+
+/* Staking workspace and reward estimates */
+.stake-desk .heading-mascot { display:none; }
+.stake-desk .desk-summary div { text-transform:uppercase; font-size:12px; font-weight:600; letter-spacing:.055em; }
+.stake-desk .desk-summary svg { width:16px; height:16px; vertical-align:-3px; color:var(--hub-accent); margin-right:5px; }
+.stake-desk .desk-summary b { letter-spacing:-.025em; }
+.stake-desk .desk-position { text-align:center; gap:6px; background:radial-gradient(ellipse at 50% 27%,var(--hub-tint),transparent 58%),var(--hub-panel) !important; }
+.stake-desk .desk-position h2 { font-size:14px; letter-spacing:.09em; }
+.stake-desk .mascot-stage { position:relative; isolation:isolate; display:grid; place-items:center; height:192px; margin:3px 0 8px; }
+.stake-desk .mascot-stage::before,.stake-desk .mascot-stage::after {
+  content:""; position:absolute; z-index:-1; border-radius:50%; pointer-events:none;
+}
+.stake-desk .mascot-stage::before {
+  width:174px; height:174px; background:radial-gradient(circle at 40% 36%,#ffda792e,transparent 65%),var(--hub-tint);
+  border:1px solid #f8c35b70; box-shadow:0 0 0 10px #ffc74109,0 0 0 11px #ffcf591f;
+}
+.stake-desk .mascot-stage::after { height:10px; width:104px; bottom:1px; background:#17132755; filter:blur(4px); }
+.stake-desk .mascot-stage img { width:auto; height:166px; border-radius:50%; filter:drop-shadow(0 6px 7px #19132e42); }
+@media(prefers-reduced-motion:no-preference) {
+  .stake-desk .mascot-stage img { transition:transform .3s ease; }
+  .stake-desk .mascot-stage:hover img { transform:translateY(-5px) rotate(3deg); }
+}
+.stake-desk .desk-position strong:last-of-type { color:var(--hub-ok); font-size:25px; }
+.stake-desk .desk-position .claim-primary { background:var(--hub-fill); color:light-dark(white,#151729); min-height:46px; }
+.stake-desk .position-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; }
+.stake-desk .position-actions button { flex:1 1 auto; padding:6px; font-size:13px; }
+.stake-desk .desk-position .position-actions button:first-of-type { color:var(--hub-ink); background:var(--hub-panel); }
+.stake-desk .desk-community { grid-template-columns:100%; gap:12px; border-radius:22px; padding:16px; border:1px solid var(--hub-edge); background:var(--hub-panel); }
+.stake-desk .desk-community .desk-tabs button { display:flex; justify-content:center; align-items:center; gap:6px; font-size:13px; }
+.stake-desk .desk-community .desk-tabs svg { flex-shrink:0; }
+.stake-desk .desk-community .desk-tabs button:first-child svg { color:light-dark(#9c6309,#ffcc62); }
+.defi-app-shell .stake-desk .desk-community .sidebar-panel { background:transparent !important; border:none !important; box-shadow:none !important; }
+.stake-desk .desk-community .sidebar-panel > .panel-header { display:none !important; }
+.defi-app-shell .stake-desk .desk-community .panel-content { max-height:none !important; overflow:visible !important; padding:0 !important; }
+.defi-app-shell .stake-desk .desk-community .leaderboard-scroll-container { max-height:294px !important; scrollbar-width:thin; }
+.defi-app-shell .stake-desk .desk-community .ranking-row { min-height:42px; gap:4px; padding:6px; font-family:var(--font-sans),sans-serif; }
+.defi-app-shell .stake-desk .desk-community .ranking-row .addr { font-size:12px !important; }
+.defi-app-shell .stake-desk .desk-community .ranking-row .badge { font-size:10px !important; }
+.defi-app-shell .stake-desk .desk-form .lock-card.selected { background:var(--hub-tint) !important; box-shadow:inset 0 0 0 1px var(--hub-accent) !important; }
+.defi-app-shell .stake-desk .desk-form .info-box-label { font-size:12px !important; }
+.stake-desk .estimate-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; text-align:left; }
+.stake-desk .estimate-grid dt,.stake-desk .estimate-more { color:var(--hub-muted); font-size:13px; }
+.stake-desk .estimate-grid dd { margin:4px 0 0; font-size:16px; font-weight:700; color:var(--hub-ink); overflow-wrap:anywhere; }
+.stake-desk .estimate-more summary { cursor:pointer; padding:6px; color:var(--hub-ink); }
+@media(max-width:768px) {
+  .stake-desk .heading-mascot { display:block; width:40px; height:40px; border-radius:50%; }
+  .stake-desk .desk-heading { margin-bottom:10px; }
+  .stake-desk .desk-heading button { justify-content:center; min-width:42px; }
+  .stake-desk .desk-heading button span { display:none; }
+  .stake-desk .desk-switch { background:transparent; padding:0; border-bottom:1px solid var(--hub-edge); border-radius:0; }
+  .stake-desk .desk-switch button { font-size:13px; border-radius:0; }
+  .stake-desk .desk-switch button[aria-pressed=true] { background:none; border-color:transparent transparent var(--hub-accent); border-bottom-width:2px; }
+  .defi-app-shell .stake-desk .desk-form .info-box { display:flex; flex-wrap:wrap; justify-content:space-between; padding:8px; }
+  .stake-desk .desk-form .desk-connect { margin-top:0; }
+  .stake-desk .desk-summary div:nth-child(3) { border-left:none; }
+  .stake-desk .desk-summary div { font-size:11px; }
+  .stake-desk .desk-community { padding:10px; }
+  .stake-desk .desk-form :is(button,input) { scroll-margin-bottom:100px; }
+}
+@media(max-width:365px) {
+  .stake-desk .desk-form .lock-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .stake-desk .desk-community .desk-tabs button { flex-direction:column; }
+  .stake-desk .desk-summary svg { display:none; }
+  .stake-desk .estimate-grid { grid-template-columns:1fr; }
+}
+
+.stake-desk .explorer-help summary { cursor:pointer; color:var(--hub-accent); padding:14px 6px 6px; font:600 13px var(--font-sans),sans-serif; }
+.stake-desk .desk-position button.claim-primary:first-of-type { background:var(--hub-fill); color:light-dark(white,#151729); }
+@media(max-width:365px) {
+  .defi-app-shell .stake-desk .desk-form .stake-panel-content { gap:7px; padding-top:8px; }
+  .defi-app-shell .stake-desk .desk-form .lock-card { padding:7px 2px; }
+  .stake-desk .desk-summary { gap:6px 0; }
+  .stake-desk .desk-form .section-title { margin-bottom:5px; }
+}

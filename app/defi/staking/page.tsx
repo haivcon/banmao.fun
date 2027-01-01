@@ -1,10 +1,11 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { Metric, Mascot, Celebration, useDeskMotion } from "./components/StakingMotion";
 import Link from "next/link";
 import { useReadContract } from "wagmi";
 import { formatEther } from "viem";
-import { CircleHelp, History, LockKeyhole } from "lucide-react";
+import { CircleHelp, History, Trophy, Heart, Coins, Users, Percent, Layers } from "lucide-react";
 import { ConnectButton } from "../../components/wallet/WalletConnection";
 import { estimatedNetApr } from "../lib/overviewMetrics";
 import { STAKING_ABI, STAKING_CONTRACT_ADDRESS } from "./contracts";
@@ -15,19 +16,22 @@ import { StatsPanel, StakePanel, UnstakePanel, ClaimPanel, CompoundPanel, RightS
 import { useClaimHistory } from "./hooks/useClaimHistory";
 import "./staking.css";
 import "./workspace.css";
+import "./motion.css";
 
 export default function StakingPage() {
     const { t, lang } = useStakingTranslations();
     const { playClick } = useSound();
     const [expandedPanel, setExpandedPanel] = useState<"stats" | "stake" | "unstake" | "claim" | "compound">("stake");
     const [section, setSection] = useState("trade");
+    const [openedSupport, setOpenedSupport] = useState(false);
+    const [support, setSupport] = useState(false);
     const [help, setHelp] = useState(false);
     const [history, setHistory] = useState(false);
-    const { data: stakers } = useReadContract({
+    const { data: stakers, dataUpdatedAt: stakerTime } = useReadContract({
         address: STAKING_CONTRACT_ADDRESS, abi: STAKING_ABI,
         functionName: "getTotalStakers", chainId: 196, query: { refetchInterval: 60000 },
     });
-    const [selectedLockOption, setSelectedLockOption] = useState(1); // 30 days default
+    const [selectedLockOption, setSelectedLockOption] = useState(1);
     const [stakeAmount, setStakeAmount] = useState("");
     const [unstakeAmount, setUnstakeAmount] = useState("");
 
@@ -57,7 +61,7 @@ export default function StakingPage() {
         refetchAll,
         isWritePending,
         isConfirming,
-        isConfirmed,
+        isConfirmed, confirmedAction, confirmedHash, metricsReady, sampleTime, bucketTime,
         writeError,
         needsApproval,
         LOCK_OPTIONS_INFO,
@@ -65,7 +69,7 @@ export default function StakingPage() {
     } = useStaking();
 
     // Claim history hook - shows ALL claims from everyone (public)
-    const { claimHistory, isLoading: isClaimHistoryLoading, error: claimHistoryError } = useClaimHistory(isConfirmed);
+    const { claimHistory, isLoading: isClaimHistoryLoading, error: claimHistoryError } = useClaimHistory(isConfirmed, history);
 
     // Handle transaction status
     useEffect(() => {
@@ -228,6 +232,8 @@ export default function StakingPage() {
         setCheckingAccess(false);
     }, []);
 
+    const desk = useDeskMotion(!checkingAccess && defiEnabled);
+
     // Show loading while checking access
     if (checkingAccess) {
         return (
@@ -264,6 +270,9 @@ export default function StakingPage() {
 
     const apr = estimatedNetApr(globalStats.rewardRate, globalStats.totalShares, globalStats.rewardBucket, devFee,
         LOCK_OPTIONS_INFO.map(option => BigInt(Math.round(option.multiplier * 10000))));
+    const live = metricsReady && !hasRpcError;
+    const effect = confirmedAction === "stake" || confirmedAction === "claimReward" ? confirmedAction : undefined;
+    const vi = lang === 'vi';
     const actions = {stake: t('orbStake'), unstake: t('orbUnstake'), claim: t('orbClaim'), compound: t('orbCompound'), stats: t('orbStats')};
     const select = (key: keyof typeof actions) => {
         playClick();
@@ -271,10 +280,13 @@ export default function StakingPage() {
         setSection('trade');
     };
     return (
-        <div className="staking-page stake-desk" data-view={section}>
+        <div ref={desk} className="staking-page stake-desk" data-view={section}
+            data-tier={selectedLockOption} data-busy={isLoading} data-reward={isConnected && pendingReward > 0n}
+            data-funded={Number(stakeAmount) > 0} data-effect={effect}>
+            {effect && <Celebration key={confirmedHash} action={effect}/>}
             <header className="desk-heading">
-                <h1><LockKeyhole size={22} /> Staking</h1>
-                <button aria-expanded={history} onClick={() => setHistory(!history)}><History size={17}/>{t('claimHistoryTitle')}</button>
+                <h1><Mascot small/> Staking {live && !globalStats.isPaused && <small className="pool-live">Live</small>}</h1>
+                <button aria-label={t("claimHistoryTitle")} aria-expanded={history} onClick={() => setHistory(!history)}><History size={17}/><span>{t("claimHistoryTitle")}</span></button>
                 <button aria-label={t('tourWelcomeTitle')} aria-expanded={help} onClick={() => setHelp(!help)}><CircleHelp size={19}/></button>
             </header>
             {help && <aside className="desk-help">
@@ -293,29 +305,35 @@ export default function StakingPage() {
             />
             </div>}
             <div className="desk-summary">
-                <div>TVL <b>{hasRpcError ? "—" : formatNumber(globalStats.totalStaked)}</b></div>
-                <div>{t("sphereRewardPool")}<b>{hasRpcError ? "—" : formatNumber(globalStats.rewardBucket)}</b></div>
-                <div>{t("stakers")}<b>{stakers?.toString() ?? "—"}</b></div>
-                <div>Max APR <b>{hasRpcError || apr === undefined ? "—" : apr.toFixed(2) + "%"}</b></div>
+                <Metric label={<><Layers/> TVL</>} value={live ? Number(formatEther(globalStats.totalStaked)) : undefined}
+                    locale={lang} sample={sampleTime} hint={vi ? "Tổng BANMAO đang khóa" : "Total BANMAO staked"}/>
+                <Metric label={<><Coins/> {t("sphereRewardPool")}</>} value={live ? Number(formatEther(globalStats.rewardBucket)) : undefined}
+                    locale={lang} sample={bucketTime} hint={vi ? "BANMAO còn lại trong quỹ thưởng" : "BANMAO remaining in the reward pool"}/>
+                <Metric label={<><Users/> {t("stakers")}</>} value={stakers === undefined ? undefined : Number(stakers)}
+                    locale={lang} sample={stakerTime} hint={vi ? "Số ví đang stake" : "Wallets with active stakes"}/>
+                <Metric label={<><Percent/> Max APR</>} value={live ? apr : undefined} percent
+                    locale={lang} sample={sampleTime} hint={vi ? "Ước tính năm sau phí theo hệ số cao nhất, tốc độ thưởng và tổng cổ phần hiện tại." : "Estimated annual rate after fees at the highest multiplier, based on current emissions and total shares."}/>
             </div>
             <nav className="desk-switch">
-                {Object.entries({trade: "Staking", position: t("statsMyStake"), ranks: t("leaderboardTitle")}).map(([key,label]) =>
+                {Object.entries({trade: "Staking", position: t("statsMyStake"), ranks: t("leaderboardTitle").replace(/^🏆\s*/, "")}).map(([key,label]) =>
                     <button key={key} aria-pressed={section === key} onClick={() => setSection(key)}>{label}</button>)}
             </nav>
             <div className="desk-columns">
                 <aside className="desk-position">
                     <h2>{t('statsMyStake')}</h2>
-                    <div className="reward-globe" aria-hidden="true" />
+                    <Mascot/>
                     <span>{t("staked")}</span>
                     <strong>{isConnected ? formatNumber(userInfo?.amount) : "—"} BANMAO</strong>
                     <span>{t("pendingRewards")}</span>
                     <strong>{isConnected ? Number(formatEther(pendingReward)).toLocaleString(lang, {maximumFractionDigits: 6}) : "—"}</strong>
-                    <button onClick={() => select("claim")}>{actions.claim}</button>
+                    <button className="claim-primary" onClick={() => select("claim")}>{actions.claim}</button>
+                    <div className="position-actions">
                     <button onClick={() => select("unstake")}>{actions.unstake} · {stakeIds?.length ?? 0}</button>
                     <button onClick={() => select("compound")}>{actions.compound}</button>
                     <button onClick={() => select("stats")}>{actions.stats}</button>
+                    </div>
                 </aside>
-                <section className="desk-form">
+                <section className="desk-form" data-panel={expandedPanel}>
                     <nav className="desk-tabs">
                         {(["stake","unstake","claim"] as const).map(key =>
                             <button key={key} aria-pressed={expandedPanel === key} onClick={() => select(key)}>{actions[key]}</button>)}
@@ -340,6 +358,8 @@ export default function StakingPage() {
                     )}
                     {expandedPanel === 'stake' && (
                         <StakePanel
+                            locale={lang}
+                            estimatesAvailable={live && !globalStats.isPaused && globalStats.rewardBucket > 0n}
                             t={t}
                             isTokenApproved={isTokenApproved}
                             connected={isConnected}
@@ -430,19 +450,27 @@ export default function StakingPage() {
                         </>}
                 </section>
                 <aside className="desk-community">
-            <LeftSidebar
-                formatNumber={formatNumber}
-                address={address}
-                LOCK_OPTIONS_INFO={LOCK_OPTIONS_INFO}
-            />
+                    <nav className="desk-tabs">
+                        <button aria-pressed={!support} onClick={() => setSupport(false)}><Trophy size={16}/>{t("leaderboardTitle").replace(/^🏆\s*/, "")}</button>
+                        <button aria-pressed={support} onClick={() => { setOpenedSupport(true); setSupport(true); }}><Heart size={16}/>{t("supportPoolTitle")}</button>
+                    </nav>
+                    <div hidden={support}>
+                        <LeftSidebar
+                            formatNumber={formatNumber}
+                            address={address}
+                            LOCK_OPTIONS_INFO={LOCK_OPTIONS_INFO}
+                        />
 
-            <RightSidebar
-                isConnected={isConnected}
-                formatNumber={formatNumber}
-                address={address}
-                globalStats={{ rewardBucket: globalStats?.rewardBucket }}
-                onRefresh={refetchAll}
-            />
+                    </div>
+                    <div hidden={!support}>
+                        {openedSupport && <RightSidebar
+                            isConnected={isConnected}
+                            formatNumber={formatNumber}
+                            address={address}
+                            globalStats={{ rewardBucket: globalStats?.rewardBucket }}
+                            onRefresh={refetchAll}
+                        />}
+                    </div>
 
                 </aside>
             </div>
