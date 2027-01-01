@@ -13,7 +13,7 @@ import AIcon from "./AirdropIcons";
 import { Estimate, WalletAction } from "../distributor/TransferUI";
 import { SendPanel } from "../distributor/SendPanel";
 import { labels, type Kind, parseRows, prepare, totalOf, nativeValue } from "../distributor/multi";
-import { Trophy,Clock3,Send,ArrowLeft, ArrowLeftRight, Coins, Image as NftIcon, Layers, Gem, FileUp, Fuel } from "lucide-react";
+import { ChartColumn,Trophy,Clock3,Send,ArrowLeft, ArrowLeftRight, Coins, Image as NftIcon, Layers, Gem, FileUp, Fuel } from "lucide-react";
 import multiStyles from "../distributor/distributor.module.css";
 import { DistributionPicker } from "../distributor/DistributionPicker";
 import { configured as distributorConfigured, distributor } from "../distributor/network";
@@ -345,6 +345,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
         refetchInterval:60000,retry:1
     });
     const leaderboardData=rankQuery.data||[];
+    const [showTrends,setShowTrends]=useState(false);
     const [mobileWorkspace, setMobileWorkspace] = useState<"send" | "leaderboard" | "history">("send");
     useEffect(()=>{
         const showSender=()=>setMobileWorkspace("send");
@@ -1525,6 +1526,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                 </div>
             </div>
 
+            <div className="compact-progress"><b>{phase+1}/{finalPhase+1} · {phases[phase]}</b><progress value={phase+1} max={finalPhase+1}/></div>
             <ol className={multiStyles.flow} aria-label={tr("Các bước thiết lập","Setup steps")}>
                 {phases.slice(0,finalPhase+1).map((title,i)=><li key={i} aria-current={phase===i?"step":undefined} data-past={i<phase}>
                     <span>{i<phase?"✓":i+1}</span>{title}</li>)}
@@ -1676,7 +1678,14 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                 </div>
 
                 <details className={multiStyles.quickStats}>
-                    <summary>{tr("Chi tiết","Details")} {tokenSymbol} · {formatNum(dashboardStats.totalSessions)} airdrops</summary>
+                    <summary>
+                        <span className="token-stats-label">{tr("Chi tiết","Details")} {tokenSymbol} · {formatNum(dashboardStats.totalSessions)} airdrops</span>
+                        <span className="token-stats-overview">
+                            <span>{tr("Lượt nhận","Transfers")} <b>{formatNum(dashboardStats.totalWallets)}</b></span>
+                            <span>Airdrops <b>{formatNum(dashboardStats.totalSessions)}</b></span>
+                            <span>{tr("Chi tiết","Details")}</span>
+                        </span>
+                    </summary>
                     <div><span>Decimals <b>{baseUnitsOnly?"—":tokenDecimals}</b></span><span>{t("dashTotalDistributed")} <b>{formatNum(dashboardStats.totalDistributed)} {tokenSymbol}</b></span>
                     <span>{translator(lang)("Lượt nhận","Transfers")} <b>{formatNum(dashboardStats.totalWallets)}</b></span>
                     <span>Airdrops <b>{formatNum(dashboardStats.totalSessions)}</b></span>
@@ -2488,7 +2497,7 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
                         </div>
                     );
         })()} />;
-    const rightPanel=<Activity {...context} history={history} kind={kind}
+    const rightPanel=<Activity {...context} stats={showTrends} setStats={setShowTrends} history={history} kind={kind}
         copy={sender=>{copyText(sender);showToast(t("airdropAddressCopied"))}}
         inspect={hash=>setLookupRequest({hash})}/>;
 
@@ -2497,7 +2506,8 @@ export default function AirdropPanel({ t, lang, playClick, playHover, playSucces
             <nav className="airdrop-mobile-workspace-tabs" aria-label={translator(lang)("Không gian làm việc","Airdrop workspace")}>
                 <button type="button" className={mobileWorkspace === "send" ? "active" : ""} onClick={() => setMobileWorkspace("send")}><Send size={15}/> {translator(lang)("Gửi","Send")}</button>
                 <button type="button" className={mobileWorkspace === "leaderboard" ? "active" : ""} onClick={() => setMobileWorkspace("leaderboard")}><Trophy size={15}/> {tr("Xếp hạng",t("lbTab") || "Leaderboard")}</button>
-                <button type="button" className={mobileWorkspace === "history" ? "active" : ""} onClick={() => setMobileWorkspace("history")}><Clock3 size={15}/> {t("histTab") || "History"}</button>
+                <button type="button" className={mobileWorkspace === "history" ? (showTrends ? "active trends-on":"active") : ""} onClick={() => {setMobileWorkspace("history");setShowTrends(false)}}><Clock3 size={15}/> {t("histTab") || "History"}</button>
+                <button type="button" className={"mobile-trends"+(mobileWorkspace==="history"&&showTrends?" active":"")} onClick={()=>{setMobileWorkspace("history");setShowTrends(true)}}><ChartColumn size={15}/> {tr("Thống kê","Analytics")}</button>
             </nav>
             <div className={"airdrop-layout-3col mobile-workspace-" + mobileWorkspace}>
                 {leaderboardPanel}

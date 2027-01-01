@@ -430,6 +430,7 @@ function RecordDetails({
 }
 
 export function Activity({
+    stats,setStats,
     lang,
     token,
     symbol,
@@ -439,10 +440,9 @@ export function Activity({
     kind,
     copy,
     inspect,
-}: Context & { history: Local[]; kind: number; copy: (addr: string) => void; inspect: (hash: string) => void }) {
+}: Context & { stats:boolean;setStats:(v:boolean)=>void;history: Local[]; kind: number; copy: (addr: string) => void; inspect: (hash: string) => void }) {
     const t = translator(lang);
-    const [stats, setStats] = useState(false),
-        [scope, setScope] = useState("all"),
+    const [scope, setScope] = useState("all"),
         [days, setDays] = useState(14),
         [limit, setLimit] = useState(10),
         [status, setStatus] = useState("all");

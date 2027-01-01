@@ -273,3 +273,50 @@
 @media(max-width:355px){
  .defi-airdrop-page .airdrop-mobile-workspace-tabs button svg{display:none}
 }
+.compact-progress,.airdrop-mobile-workspace-tabs .mobile-trends{display:none!important}
+@media(max-width:768px){
+ .defi-app-shell[data-density=compact] .defi-airdrop-page{
+  & .airdrop-tour-prompt{display:none}
+  & .airdrop-mobile-workspace-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:3px;margin:0 8px 6px;gap:2px}
+  & .airdrop-mobile-workspace-tabs button{padding:2px;white-space:normal;line-height:1.25;font-size:12px;overflow-wrap:anywhere}
+  & .airdrop-mobile-workspace-tabs button svg,& .airdrop-right-panel .act-tabs{display:none}
+  & .airdrop-mobile-workspace-tabs .mobile-trends{display:flex!important}
+  & .airdrop-mobile-workspace-tabs button.trends-on{background:transparent;color:var(--drop-muted);box-shadow:none;border-color:transparent}
+  & .airdrop-layout-3col>.act-panel{padding:8px 10px;border-radius:16px}
+  & .act-heading{font-size:14px;min-height:32px}
+  & .act-kpis,& .act-controls{margin:4px 0 6px}
+  & .act-kpis div{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:6px 8px}
+  & .act-kpis strong{font-size:16px;margin:0}
+  & .act-context{padding:0}
+  & .act-scroll{margin-top:4px}
+  & .act-record>summary,& .act-rank{padding:6px 1px;min-height:54px}
+  & .act-panel .act-tabs button{min-height:38px}
+  & .airdrop-panel .airdrop-panel-header-v2{margin:0 0 5px}
+  & .compact-progress{display:flex!important;justify-content:space-between;align-items:center;gap:8px;font-size:13px;margin:4px 0 9px}
+  & .compact-progress progress{width:38%;height:8px;accent-color:#a96afa}
+  & .compact-progress+ol{display:none}
+  & .airdrop-layout-3col>.airdrop-panel{border-radius:18px;padding:10px}
+ }
+}
+@media(max-width:768px){
+ .defi-app-shell[data-density=compact] .defi-airdrop-page {
+  & .act-record>summary,& .act-rank{min-height:49px;padding-block:4px}
+  & .airdrop-panel-header-v2:has(.airdrop-header-left){float:right;margin:0 0 4px 5px}
+  & .airdrop-panel-header-v2 .airdrop-header-left{display:none}
+  & .airdrop-panel-header-v2:has(.airdrop-header-left)+.compact-progress{display:grid!important;min-height:44px;gap:1px;align-content:center;margin:0 0 6px}
+  & .compact-progress progress{width:100%}
+  & .compact-progress+ol+*{clear:both}
+ }
+}
+.token-stats-overview {display:none}
+@media(max-width:768px){
+ .defi-app-shell[data-density=compact] .defi-airdrop-page {
+  & summary:has(.token-stats-overview){display:flex;align-items:center;min-height:44px;cursor:pointer}
+  & .token-stats-label{display:none}
+  & .token-stats-overview{display:grid;width:100%;grid-template-columns:1fr 1fr auto;gap:5px;align-items:center;line-height:1.25;font-size:12px}
+  & .token-stats-overview b{display:block;color:var(--drop-text);font-size:13px;overflow-wrap:anywhere}
+  & .token-stats-overview>span:last-child::after{content:" ▾"}
+  & details[open] .token-stats-overview>span:last-child::after{content:" ▴"}
+  & .airdrop-panel-header-v2:has(.airdrop-header-left)+.compact-progress{justify-content:stretch}
+ }
+}

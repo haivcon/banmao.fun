@@ -2355,3 +2355,12 @@
  .nativeModes{grid-template-columns:1fr}
  .tokenName .tokenAvatar{display:none}
 }
+@media(max-width:768px){
+ :global(.defi-app-shell[data-density=compact]) .assetCard{padding:9px;margin:7px 0;gap:3px}
+ :global(.defi-app-shell[data-density=compact]) .tokenBar{gap:5px}
+ :global(.defi-app-shell[data-density=compact]) .tokenBar .chosenBalance{padding-top:5px}
+ :global(.defi-app-shell[data-density=compact]) .assetCard .quickStats summary{padding-block:7px}
+ :global(.defi-app-shell[data-density=compact]) .assetCard .contractLine a{line-height:1.4}
+ :global(.defi-app-shell[data-density=compact]) .flowActions{margin-top:8px}
+ :global(.defi-app-shell[data-density=compact]) .studio{gap:8px}
+}

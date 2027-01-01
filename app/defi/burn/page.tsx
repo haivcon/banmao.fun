@@ -4,8 +4,8 @@ import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import Image from "next/image";
-import { useAccount, useWriteContract, useWaitForTransactionReceipt, useBalance } from "wagmi";
-import { parseUnits } from "viem";
+import { useAccount, useReadContract, useWriteContract, useWaitForTransactionReceipt, useBalance } from "wagmi";
+import { erc20Abi, formatUnits, parseUnits, zeroAddress } from "viem";
 import { ConnectButton } from "../../components/wallet/WalletConnection";
 import { translations, Language, LANGUAGES } from "./i18n";
 import { AnimatedNumbers } from "./AnimatedNumbers";
@@ -68,7 +68,18 @@ export default function BurnPage() {
     const [contributors, setContributors] = useState<LeaderboardContributor[]>([]);
     const [totalDonated, setTotalDonated] = useState("0");
     const [totalDonatedFormatted, setTotalDonatedFormatted] = useState("0");
-    const [totalBurned, setTotalBurned] = useState("0");
+    const burnBalance = {
+        chainId: 196,
+        address: BANMAO_TOKEN,
+        abi: erc20Abi,
+        functionName: "balanceOf",
+        query: { refetchInterval: 60_000 },
+    } as const;
+    const dead = useReadContract({ ...burnBalance, args: ["0x000000000000000000000000000000000000dEaD"] });
+    const zero = useReadContract({ ...burnBalance, args: [zeroAddress] });
+    const totalBurned = dead.data !== undefined && zero.data !== undefined
+        ? Number(formatUnits(dead.data + zero.data, 18))
+        : null;
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
     const [txHash, setTxHash] = useState("");
@@ -544,12 +555,6 @@ export default function BurnPage() {
                 setTotalDonatedFormatted(data.totalBurnedFormatted || "0");
             }
 
-            // Fetch actual burn stats
-            const burnRes = await fetch("/api/burn-stats");
-            const burnData = await burnRes.json();
-            if (burnData.burnedAmount) {
-                setTotalBurned(burnData.burnedAmount);
-            }
         } catch (err) {
             console.error("Failed to fetch leaderboard:", err);
         } finally {
@@ -1708,7 +1713,7 @@ export default function BurnPage() {
                         <div className="burn-bg-watermark bg-stats-burned"></div>
                         <div className="stat-label">{t("totalBurned")} 📜</div>
                         <div className="stat-value red">
-                            {loading ? <div className="skeleton skeleton-stat" /> : <AnimatedNumbers value={Number(totalBurned.replace(/[^0-9.-]+/g, ""))} />}
+                            {dead.isPending || zero.isPending ? <div className="skeleton skeleton-stat" /> : totalBurned === null ? "—" : <AnimatedNumbers value={totalBurned} />}
                         </div>
                         <div className="stat-unit">$BANMAO (Dead Wallet)</div>
                     </div>

@@ -694,6 +694,12 @@ export default function StakingPage() {
                 </div>
             )}
             {/* RADIAL MENU LAYOUT - Dynamic classes for positioning */}
+            <div className="stake-mobile-summary">
+                <div><span>TVL</span><b>{formatNumberShort(globalStats?.totalStaked)}</b></div>
+                <div><span>{t('sphereRewardPool')}</span><b>{formatNumberShort(globalStats?.rewardBucket)}</b></div>
+                <div><span>{t('statsMyStake')}</span><b>{userInfo?.amount ? formatNumberShort(userInfo.amount) : '0.00'}</b></div>
+                <div><span>{t('yourRewardPerSecond').replace('🎯 ', '')}</span><b>{userTokensPerSecond ? userTokensPerSecond.toFixed(6) : '0.000000'}</b></div>
+            </div>
             <div className={`radial-menu-wrapper ${expandedPanel ? 'layout-panel-open' : isMenuOpen ? 'layout-menu-open' : 'layout-default'}`}>
 
                 {/* 1. Floating Orbs Menu + Circular Panels */}
@@ -1132,6 +1138,13 @@ export default function StakingPage() {
             </div>
 
             {/* Header Controls Below Energy Orb */}
+            <div className="stake-mobile-actions">
+                {(['stake','unstake','claim'] as const).map((key,i)=>(
+                    <button type="button" key={key} onClick={()=>{playClick();openWindow(key);setExpandedPanel(key)}}>
+                        {[t('orbStake'),t('orbUnstake'),t('orbClaim')][i]}
+                    </button>
+                ))}
+            </div>
             <div className="header-controls-bottom">
                 {/* Balance Pills */}
                 {isConnected && (
