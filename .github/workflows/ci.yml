@@ -1,7 +1,8 @@
 name: CI
 
 on:
-  workflow_dispatch:
+  # Vercel creates deployments for bot branches even when push events are suppressed.
+  deployment:
   pull_request:
   push:
     branches: [main, banmaoking]
