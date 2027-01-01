@@ -1,4 +1,5 @@
 "use client";
+import { useDeFiTheme } from "../theme";
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
@@ -426,7 +427,7 @@ export default function AirdropPage() {
     const [showTour, setShowTour] = useState(false);
     const [showTourPrompt, setShowTourPrompt] = useState(false);
     const [compactTour, setCompactTour] = useState(false);
-    const [theme, setTheme] = useState<"dark" | "light">("dark");
+    const theme = useDeFiTheme();
     const [footerStats, setFooterStats] = useState<any>(null);
     const [footerCopied, setFooterCopied] = useState<string | null>(null);
 
@@ -458,9 +459,6 @@ export default function AirdropPage() {
             setLang(detected);
             localStorage.setItem("banmao_language", detected);
         }
-        // Theme: default dark, only override if user explicitly saved
-        const savedTheme = localStorage.getItem("banmao_theme") as "dark" | "light";
-        if (savedTheme) setTheme(savedTheme);
 
         const syncLanguage = (event: Event) => {
             const nextLanguage = (event as CustomEvent<Language>).detail;
@@ -506,20 +504,9 @@ export default function AirdropPage() {
         };
     }, []);
 
-    // Apply theme
-    useEffect(() => {
-        document.documentElement.setAttribute("data-theme", theme);
-    }, [theme]);
-
     const t = useCallback((key: string) =>
         (translations[lang] as any)?.[key] || (translations.en as any)?.[key] || key
     , [lang]);
-
-    const toggleTheme = () => {
-        const next = theme === "dark" ? "light" : "dark";
-        setTheme(next);
-        localStorage.setItem("banmao_theme", next);
-    };
 
     // Sound effects (#8) - Web Audio API synthesized sounds
     const audioCtxRef = React.useRef<AudioContext | null>(null);
@@ -566,9 +553,6 @@ export default function AirdropPage() {
                 <div className="defi-airdrop-actions">
                     <button type="button" className="defi-airdrop-help-btn" onClick={() => {window.dispatchEvent(new Event("airdrop:tour"));setShowTour(true);}} title={t("guideHelpBtn")} aria-label={t("guideHelpBtn") || "Help & Guide"}>
                         ?
-                    </button>
-                    <button type="button" className="defi-airdrop-theme-btn" onClick={toggleTheme} title={theme === "dark" ? "Light mode" : "Dark mode"} aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}>
-                        {theme === "dark" ? "☀️" : "🌙"}
                     </button>
                 </div>
             </header>

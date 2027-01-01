@@ -1,4 +1,5 @@
 "use client";
+import { useDeFiTheme } from "../theme";
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
@@ -8,12 +9,12 @@ import { useAccount, useReadContract, useWriteContract, useWaitForTransactionRec
 import { erc20Abi, formatUnits, parseUnits, zeroAddress } from "viem";
 import { ConnectButton } from "../../components/wallet/WalletConnection";
 import { translations, Language, LANGUAGES } from "./i18n";
-import { AnimatedNumbers } from "./AnimatedNumbers";
+
 import { useSound } from "./hooks/useSound";
 import confetti from "canvas-confetti";
 
 import "./burn.css";
-
+import "./workspace.css";
 
 // Contributor interface
 interface DonationEntry {
@@ -60,11 +61,10 @@ const ERC20_ABI = [
     }
 ] as const;
 
-
 export default function BurnPage() {
     const { address, isConnected } = useAccount();
     const [lang, setLang] = useState<Language>("en");
-    const [theme, setTheme] = useState<"dark" | "light">("dark");
+    const theme = useDeFiTheme();
     const [contributors, setContributors] = useState<LeaderboardContributor[]>([]);
     const [totalDonated, setTotalDonated] = useState("0");
     const [totalDonatedFormatted, setTotalDonatedFormatted] = useState("0");
@@ -75,11 +75,22 @@ export default function BurnPage() {
         functionName: "balanceOf",
         query: { refetchInterval: 60_000 },
     } as const;
+    const [view, setView] = useState(0);
+    const supply = useReadContract({ ...burnBalance, functionName: "totalSupply" });
     const dead = useReadContract({ ...burnBalance, args: ["0x000000000000000000000000000000000000dEaD"] });
     const zero = useReadContract({ ...burnBalance, args: [zeroAddress] });
     const totalBurned = dead.data !== undefined && zero.data !== undefined
         ? Number(formatUnits(dead.data + zero.data, 18))
         : null;
+    const burnPercent = supply.data && totalBurned !== null ? 100 * totalBurned / Number(formatUnits(supply.data, 18)) : null;
+    const labels = {
+        vi: ["tổng cung", "Đóng góp gần đây"], en: ["of supply", "Recent donations"],
+        zh: ["总供应量", "最近捐赠"], ko: ["총 공급량", "최근 기부"],
+        ru: ["от предложения", "Взносы"], id: ["dari suplai", "Donasi terbaru"]
+    }[lang];
+    const recent = useMemo(() => contributors.flatMap(c => (c.donations ?? []).map(d => ({...d, address:c.address})))
+        .sort((a,b) => b.timestamp - a.timestamp).slice(0, 8), [contributors]);
+    const [fundError, setFundError] = useState(false);
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
     const [txHash, setTxHash] = useState("");
@@ -191,19 +202,6 @@ export default function BurnPage() {
         (key: string) => translations[lang]?.[key] || translations.en[key] || key,
         [lang],
     );
-
-    useEffect(() => {
-        const savedTheme = localStorage.getItem("banmao_theme");
-        if (savedTheme === "light" || savedTheme === "dark") {
-            setTheme(savedTheme);
-        }
-    }, []);
-
-    const toggleTheme = () => {
-        const nextTheme = theme === "dark" ? "light" : "dark";
-        setTheme(nextTheme);
-        localStorage.setItem("banmao_theme", nextTheme);
-    };
 
     // Bento detail modal state (must be after t function because bentoCellData uses t)
     type BentoCellType = "donated" | "burned" | "contributors" | "burn" | "games" | "airdrops" | "dev" | null;
@@ -549,6 +547,8 @@ export default function BurnPage() {
         try {
             const res = await fetch("/api/burn-contributors");
             const data = await res.json();
+            if (!res.ok || !data.success) throw new Error("Donation records unavailable");
+            setFundError(false);
             if (data.success) {
                 setContributors(data.leaderboard || []);
                 setTotalDonated(data.totalBurned || "0");
@@ -556,6 +556,7 @@ export default function BurnPage() {
             }
 
         } catch (err) {
+            setFundError(true);
             console.error("Failed to fetch leaderboard:", err);
         } finally {
             setLoading(false);
@@ -1152,7 +1153,6 @@ export default function BurnPage() {
         );
     };
 
-
     // Burn Chart - Simple SVG bar chart showing daily activity
     const BurnChart = () => {
         if (loading || contributors.length === 0) return null;
@@ -1599,12 +1599,11 @@ export default function BurnPage() {
             {/* Verifying Modal - During verification */}
             <VerifyingModal />
 
-            <div className="burn-page-content">
+            <div className="burn-page-content fund-desk" data-view={showTour ? "tour" : view}>
                 {/* Header */}
                 <header className="burn-header">
                     {/* Left: Logo + Title */}
-                    {/* Left: Empty for balance */}
-                    <div className="burn-header-left">
+                    <div className="burn-header-left"><h1>Burn & Donate</h1>
                     </div>
 
                     {/* Center: Balances */}
@@ -1623,17 +1622,8 @@ export default function BurnPage() {
                         </div>
                     )}
 
-                    {/* Right: Help, theme and sound */}
+                    {/* Right: Help and sound */}
                     <div className="burn-header-right">
-                        <button
-                            type="button"
-                            onClick={toggleTheme}
-                            className="burn-theme-btn"
-                            title={theme === "dark" ? "Light mode" : "Dark mode"}
-                            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-                        >
-                            {theme === "dark" ? "☀️" : "🌙"}
-                        </button>
                         <button
                             onClick={() => { playClick(); setShowTour(true); }}
                             className="burn-help-btn"
@@ -1697,88 +1687,70 @@ export default function BurnPage() {
                     </div>
                 </header>
 
-                {/* ===================== BENTO BOX DASHBOARD ===================== */}
-                <div className="burn-bento-container animate-fade-up">
-                    {/* Stats Row - 3 stat cells + 1 info cell */}
-                    <div className="burn-bento-cell burn-bento-stat" onClick={() => { playClick(); setSelectedBentoCell("donated"); }}>
-                        <div className="burn-bg-watermark bg-stats-donated"></div>
-                        <div className="stat-label">{t("totalDonated")}</div>
-                        <div className="stat-value">
-                            {loading ? <div className="skeleton skeleton-stat" /> : <AnimatedNumbers value={Number(totalDonatedFormatted.replace(/[^0-9.-]+/g, ""))} />}
-                        </div>
-                        <div className="stat-unit">$BANMAO</div>
-                    </div>
-
-                    <div className="burn-bento-cell burn-bento-stat" onClick={() => { playClick(); setShowBurnHistoryModal(true); }} style={{ cursor: "pointer" }} title={t("clickToViewHistory")}>
-                        <div className="burn-bg-watermark bg-stats-burned"></div>
-                        <div className="stat-label">{t("totalBurned")} 📜</div>
-                        <div className="stat-value red">
-                            {dead.isPending || zero.isPending ? <div className="skeleton skeleton-stat" /> : totalBurned === null ? "—" : <AnimatedNumbers value={totalBurned} />}
-                        </div>
-                        <div className="stat-unit">$BANMAO (Dead Wallet)</div>
-                    </div>
-
-                    <div className="burn-bento-cell burn-bento-stat" onClick={() => { playClick(); setSelectedBentoCell("contributors"); }}>
-                        <div className="burn-bg-watermark bg-stats-contributors"></div>
-                        <div className="stat-label">{t("contributors")}</div>
-                        <div className="stat-value green">
-                            {loading ? <div className="skeleton skeleton-stat" /> : <AnimatedNumbers value={contributors.length} />}
-                        </div>
-                        <div className="stat-unit">Community Members</div>
-                    </div>
-
-                    {/* Info Cell - Title & Description */}
-                    <div className="burn-bento-cell burn-bento-info">
-                        <Image src="/images/burn-3d/burn-torch.png" width={56} height={56} alt="Burn" className="animate-float burn-3d-icon" style={{ marginBottom: "8px" }} />
-                        <h3 style={{ fontSize: "18px", fontWeight: 700, margin: 0, background: "linear-gradient(135deg, #f97316, #fbbf24)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
-                            {t("title")}
-                        </h3>
-                        <p style={{ fontSize: "11px", color: "rgba(255,255,255,0.5)", margin: "6px 0 0", lineHeight: 1.4 }}>
-                            {t("subtitle")}
-                        </p>
-                    </div>
-
+                <section className="fund-summary">
+                    <button className="burn-bento-stat fund-total" onClick={() => { playClick(); setShowBurnHistoryModal(true); }}>
+                        <span>{t("totalBurned")} · BANMAO ↗</span>
+                        <strong>{totalBurned === null ? "—" : totalBurned.toLocaleString(lang, {maximumFractionDigits: 2})}</strong>
+                        {burnPercent !== null && <span className="fund-progress">
+                            <progress value={burnPercent} max={100} aria-label={labels[0]} />
+                            {burnPercent.toLocaleString(lang, {maximumFractionDigits: 4})}% {labels[0]}
+                        </span>}
+                        <Image src="/images/burn-3d/stats-burned.png" alt="" width={112} height={112} />
+                    </button>
+                    <button onClick={() => setSelectedBentoCell("donated")}>
+                        <span>{t("totalDonated")} · BANMAO</span>
+                        <strong>{loading || fundError ? "—" : totalDonatedFormatted}</strong>
+                    </button>
+                    <button onClick={() => setSelectedBentoCell("contributors")}>
+                        <span>{t("contributors")}</span><strong>{loading || fundError ? "—" : contributors.length}</strong>
+                    </button>
+                </section>
+                <nav className="fund-nav">
+                    {([t("sendDonation"),t("topDonors"),labels[1]]).map((label,i) =>
+                        <button key={i} aria-pressed={view === i} onClick={() => setView(i)}>{label}</button>)}
+                </nav>
+                <div className="burn-main-grid fund-workspace">
+                    <aside className="fund-usage">
+                        <h2>{t("title")}</h2>
+                        <p>{t("subtitle")}</p>
                     {/* Allocation Row - 4 cells */}
-                    <div className="burn-bento-cell burn-bento-allocation burn" onClick={() => { playClick(); setSelectedBentoCell("burn"); }}>
+                    <button type="button" className="burn-bento-cell burn-bento-allocation burn" onClick={() => { playClick(); setSelectedBentoCell("burn"); }}>
                         <div className="burn-bg-watermark bg-torch"></div>
                         <div className="alloc-icon">
                             <Image src="/images/burn-3d/burn-torch.png" width={56} height={56} alt="Burn" className="burn-3d-icon" />
                         </div>
                         <div className="alloc-title">{t("tokenBurn")}</div>
                         <div className="alloc-desc">{t("reduceSupply")}</div>
-                    </div>
+                    </button>
 
-                    <div className="burn-bento-cell burn-bento-allocation games" onClick={() => { playClick(); setSelectedBentoCell("games"); }}>
+                    <button type="button" className="burn-bento-cell burn-bento-allocation games" onClick={() => { playClick(); setSelectedBentoCell("games"); }}>
                         <div className="burn-bg-watermark bg-controller"></div>
                         <div className="alloc-icon">
                             <Image src="/images/burn-3d/game-controller.png" width={56} height={56} alt="Games" className="burn-3d-icon" />
                         </div>
                         <div className="alloc-title">{t("gamePools")}</div>
                         <div className="alloc-desc">{t("slotsRpsSnake")}</div>
-                    </div>
+                    </button>
 
-                    <div className="burn-bento-cell burn-bento-allocation airdrops" onClick={() => { playClick(); setSelectedBentoCell("airdrops"); }}>
+                    <button type="button" className="burn-bento-cell burn-bento-allocation airdrops" onClick={() => { playClick(); setSelectedBentoCell("airdrops"); }}>
                         <div className="burn-bg-watermark bg-gift"></div>
                         <div className="alloc-icon">
                             <Image src="/images/burn-3d/airdrop-gift.png" width={56} height={56} alt="Airdrop" className="burn-3d-icon" />
                         </div>
                         <div className="alloc-title">{t("airdrops")}</div>
                         <div className="alloc-desc">{t("communityRewards")}</div>
-                    </div>
+                    </button>
 
-                    <div className="burn-bento-cell burn-bento-allocation dev" onClick={() => { playClick(); setSelectedBentoCell("dev"); }}>
+                    <button type="button" className="burn-bento-cell burn-bento-allocation dev" onClick={() => { playClick(); setSelectedBentoCell("dev"); }}>
                         <div className="burn-bg-watermark bg-dev"></div>
                         <div className="alloc-icon">
                             <Image src="/images/burn-3d/dev-coding.png" width={56} height={56} alt="Dev" className="burn-3d-icon" />
                         </div>
                         <div className="alloc-title">{t("development")}</div>
                         <div className="alloc-desc">{t("newFeatures")}</div>
-                    </div>
-                </div>
-
-                {/* Main Content */}
-                <div className="burn-main-grid animate-fade-up delay-200">
-                    <div className="burn-card">
+                    </button>
+                    </aside>
+                    <div className="burn-card fund-donate">
                         <div className="burn-bg-watermark bg-heart"></div>
                         <h3 style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                             <Image src="/images/burn-3d/donate-heart.png" width={36} height={36} alt="Donate" className="animate-float burn-3d-icon" />
@@ -1987,7 +1959,6 @@ export default function BurnPage() {
                             </div>
                         )}
 
-
                         {/* My Contribution */}
                         {myContributor && (
                             <div className="burn-my-contribution">
@@ -2062,6 +2033,8 @@ export default function BurnPage() {
                             <div style={{ textAlign: "center", color: "#94a3b8", padding: "40px" }}>
                                 {t("loading")}
                             </div>
+                        ) : fundError ? (
+                            <button onClick={fetchLeaderboard}>{t("msgNetworkError")} ↻</button>
                         ) : contributors.length === 0 ? (
                             <div style={{ textAlign: "center", color: "#94a3b8", padding: "40px" }}>
                                 {t("noDonations")}
@@ -2157,7 +2130,16 @@ export default function BurnPage() {
                 </div>
 
 
-
+                <section className="fund-recent">
+                    <h2>{labels[1]}</h2>
+                    {fundError ? <button onClick={fetchLeaderboard}>{t("msgNetworkError")} ↻</button> : loading ? "…" : recent.length === 0 ? t("noDonations") : recent.map(row =>
+                        <a key={row.txHash} target="_blank" rel="noopener noreferrer" href={`https://web3.okx.com/explorer/x-layer/evm/tx/${row.txHash}`}>
+                            <span>{row.address.slice(0,6)}…{row.address.slice(-4)}</span>
+                            <strong>{Number(row.amount).toLocaleString(lang, {maximumFractionDigits: 4})} BANMAO</strong>
+                            <span>{formatDate(row.timestamp)}</span>
+                            <span>{row.txHash.slice(0,8)}… ↗</span>
+                        </a>)}
+                </section>
                 {/* How It Works */}
                 <div className="burn-info-section animate-fade-up delay-400">
                     <h3 style={{ display: "flex", alignItems: "center", gap: "10px" }}>

@@ -1,9 +1,18 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import "./defi.css";
 
 export default function DeFiLoading() {
+  const [timedOut, setTimedOut] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setTimedOut(true), 12000);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   return (
     <div id="defi-loading-boundary" className="defi-loading-boundary">
-      <div id="defi-loading-pending">
+      <div id="defi-loading-pending" hidden={timedOut}>
         <div className="defi-overview" aria-busy="true" aria-label="Loading BANMAO DeFi">
       <div className="defi-overview__container">
         <div className="defi-overview__hero">
@@ -52,7 +61,7 @@ export default function DeFiLoading() {
       </div>
         </div>
       </div>
-      <div id="defi-loading-timeout" className="defi-overview-state" role="alert" hidden>
+      <div id="defi-loading-timeout" className="defi-overview-state" role="alert" hidden={!timedOut}>
         <div className="defi-overview-state__card">
           <div className="defi-overview-state__icon" aria-hidden="true">⌛</div>
           <h1>DeFi is taking longer than expected</h1>
@@ -61,33 +70,12 @@ export default function DeFiLoading() {
             and funds are not affected.
           </p>
           <div className="defi-overview__hero-actions">
-            <button id="defi-loading-retry" type="button" className="defi-button defi-button--primary">
+            <button id="defi-loading-retry" onClick={() => window.location.reload()} type="button" className="defi-button defi-button--primary">
               Retry
             </button>
           </div>
         </div>
       </div>
-      <script dangerouslySetInnerHTML={{ __html: `
-        (() => {
-          const boundary = document.getElementById("defi-loading-boundary");
-          const pending = document.getElementById("defi-loading-pending");
-          const timeout = document.getElementById("defi-loading-timeout");
-          const retry = document.getElementById("defi-loading-retry");
-          if (!boundary || !pending || !timeout || !retry) return;
-          const timer = window.setTimeout(() => {
-            pending.hidden = true;
-            timeout.hidden = false;
-          }, 12000);
-          const observer = new MutationObserver(() => {
-            if (!boundary.isConnected) {
-              window.clearTimeout(timer);
-              observer.disconnect();
-            }
-          });
-          observer.observe(document.documentElement, { childList: true, subtree: true });
-          retry.addEventListener("click", () => window.location.reload(), { once: true });
-        })();
-      ` }} />
     </div>
   );
 }

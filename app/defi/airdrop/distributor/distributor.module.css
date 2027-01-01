@@ -2364,3 +2364,8 @@
  :global(.defi-app-shell[data-density=compact]) .flowActions{margin-top:8px}
  :global(.defi-app-shell[data-density=compact]) .studio{gap:8px}
 }
+
+:global(.defi-app-shell) :global(.defi-airdrop-page) :is(.box,.wallet,.extra) button.primary {
+    background: var(--drop-action) !important;
+    color: white;
+}

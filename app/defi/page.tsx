@@ -46,7 +46,6 @@ import {
   AirdropIcon,
   BurnIcon,
   FarmIcon,
-  LaunchpadIcon,
   LendingIcon,
   PoolIcon,
   ServiceDetailModal,
@@ -55,13 +54,12 @@ import {
 } from "./components";
 import { BANMAO_BOX_CONTRACT_ADDRESS } from "./box/contracts";
 import { MetricInfoPopover } from "./components/MetricInfoPopover";
-import { BANMAO_TOKEN_ADDRESS, STAKING_CONTRACT_ADDRESS } from "./staking/contracts";
+import { STAKING_ABI, BANMAO_TOKEN_ADDRESS, STAKING_CONTRACT_ADDRESS } from "./staking/contracts";
 import "./defi.css";
 
 const COMMUNITY_WALLET = "0x92809f2837f708163d375960063c8a3156fceacb";
 const DEAD_WALLET = "0x000000000000000000000000000000000000dead";
 
-const IS_DEVELOPMENT = process.env.NODE_ENV === "development";
 
 const DEVELOPMENT_COPY: Record<Language, string> = {
   en: "In development",
@@ -75,7 +73,7 @@ const DEVELOPMENT_COPY: Record<Language, string> = {
 const BOX_IS_LIVE = Boolean(BANMAO_BOX_CONTRACT_ADDRESS);
 const LIVE_PRODUCT_COUNT = BOX_IS_LIVE ? 4 : 3;
 const DEVELOPMENT_PRODUCT_COUNT =
-  (BOX_IS_LIVE ? 0 : 1) + (IS_DEVELOPMENT ? 1 : 0);
+  BOX_IS_LIVE ? 0 : 1;
 
 const PRODUCT_COUNT_COPY: Record<Language, string> = {
   en: DEVELOPMENT_PRODUCT_COUNT
@@ -197,7 +195,6 @@ type OverviewCopy = {
   openApp: string;
   sentLabel: string;
   walletsLabel: string;
-  launchedLabel: string;
   comingNext: string;
   comingDescription: string;
   trustTitle: string;
@@ -236,7 +233,7 @@ const OVERVIEW_COPY: Record<Language, OverviewCopy> = {
     titleLead: "Earn, distribute and grow with",
     titleAccent: "BANMAO DeFi.",
     subtitle:
-      "Stake BANMAO, reward the community, reduce supply or launch a token through one transparent on-chain ecosystem.",
+      "Stake BANMAO, send airdrops, support burns or lock tokens in a Box.",
     startStaking: "Start staking",
     exploreApps: "Explore all apps",
     portfolio: "My portfolio",
@@ -261,7 +258,6 @@ const OVERVIEW_COPY: Record<Language, OverviewCopy> = {
     openApp: "Open app",
     sentLabel: "Sent",
     walletsLabel: "Recipient entries",
-    launchedLabel: "Launch",
     comingNext: "Coming next",
     comingDescription:
       "Liquidity, farming and lending are being designed for the next protocol phase.",
@@ -301,7 +297,7 @@ const OVERVIEW_COPY: Record<Language, OverviewCopy> = {
     titleLead: "Kiếm thưởng, phân phối và phát triển cùng",
     titleAccent: "BANMAO DeFi.",
     subtitle:
-      "Stake BANMAO, thưởng cộng đồng, giảm nguồn cung hoặc ra mắt token trong một hệ sinh thái on-chain minh bạch.",
+      "Stake BANMAO, gửi airdrop, góp quỹ đốt hoặc khóa token trong Box.",
     startStaking: "Bắt đầu staking",
     exploreApps: "Khám phá ứng dụng",
     portfolio: "Tài sản của tôi",
@@ -326,7 +322,6 @@ const OVERVIEW_COPY: Record<Language, OverviewCopy> = {
     openApp: "Mở ứng dụng",
     sentLabel: "Đã gửi",
     walletsLabel: "Lượt nhận ghi nhận",
-    launchedLabel: "Ra mắt",
     comingNext: "Sắp ra mắt",
     comingDescription:
       "Pool thanh khoản, farming và lending đang được phát triển cho giai đoạn tiếp theo.",
@@ -366,7 +361,7 @@ const OVERVIEW_COPY: Record<Language, OverviewCopy> = {
     titleLead: "通过 BANMAO DeFi",
     titleAccent: "赚取、分发与成长。",
     subtitle:
-      "在透明的链上生态中质押 BANMAO、奖励社区、减少供应或发行代币。",
+      "质押 BANMAO、发送空投、支持销毁或将代币锁入 Box。",
     startStaking: "开始质押",
     exploreApps: "探索全部应用",
     portfolio: "我的资产",
@@ -390,7 +385,6 @@ const OVERVIEW_COPY: Record<Language, OverviewCopy> = {
     openApp: "打开应用",
     sentLabel: "已发送",
     walletsLabel: "接收记录",
-    launchedLabel: "发行",
     comingNext: "即将推出",
     comingDescription: "流动性、挖矿和借贷正在为下一阶段开发。",
     trustTitle: "合约与透明度",
@@ -427,7 +421,7 @@ const OVERVIEW_COPY: Record<Language, OverviewCopy> = {
     titleLead: "BANMAO DeFi와 함께",
     titleAccent: "수익과 성장을.",
     subtitle:
-      "투명한 온체인 생태계에서 BANMAO 스테이킹, 커뮤니티 보상, 소각 및 토큰 출시를 이용하세요.",
+      "BANMAO 스테이킹, 에어드롭, 소각 기부 및 Box 토큰 잠금을 이용하세요.",
     startStaking: "스테이킹 시작",
     exploreApps: "전체 앱 보기",
     portfolio: "내 포트폴리오",
@@ -451,7 +445,6 @@ const OVERVIEW_COPY: Record<Language, OverviewCopy> = {
     openApp: "앱 열기",
     sentLabel: "전송량",
     walletsLabel: "수신 기록",
-    launchedLabel: "출시",
     comingNext: "출시 예정",
     comingDescription: "유동성, 파밍 및 대출 기능을 개발 중입니다.",
     trustTitle: "컨트랙트 및 투명성",
@@ -488,7 +481,7 @@ const OVERVIEW_COPY: Record<Language, OverviewCopy> = {
     titleLead: "Зарабатывайте и развивайтесь с",
     titleAccent: "BANMAO DeFi.",
     subtitle:
-      "Стейкинг, награды сообществу, сжигание и запуск токенов в прозрачной ончейн-экосистеме.",
+      "Стейкинг BANMAO, раздачи, взносы на сжигание и блокировка токенов в Box.",
     startStaking: "Начать стейкинг",
     exploreApps: "Все приложения",
     portfolio: "Мой портфель",
@@ -512,7 +505,6 @@ const OVERVIEW_COPY: Record<Language, OverviewCopy> = {
     openApp: "Открыть",
     sentLabel: "Отправлено",
     walletsLabel: "Записи получателей",
-    launchedLabel: "Запуск",
     comingNext: "Скоро",
     comingDescription: "Ликвидность, фарминг и кредитование находятся в разработке.",
     trustTitle: "Контракты и прозрачность",
@@ -549,7 +541,7 @@ const OVERVIEW_COPY: Record<Language, OverviewCopy> = {
     titleLead: "Raih hasil dan tumbuh bersama",
     titleAccent: "BANMAO DeFi.",
     subtitle:
-      "Stake BANMAO, beri hadiah komunitas, kurangi suplai atau luncurkan token dalam ekosistem on-chain transparan.",
+      "Stake BANMAO, kirim airdrop, dukung pembakaran atau kunci token di Box.",
     startStaking: "Mulai staking",
     exploreApps: "Jelajahi semua aplikasi",
     portfolio: "Portofolio saya",
@@ -573,7 +565,6 @@ const OVERVIEW_COPY: Record<Language, OverviewCopy> = {
     openApp: "Buka aplikasi",
     sentLabel: "Terkirim",
     walletsLabel: "Entri penerima",
-    launchedLabel: "Luncurkan",
     comingNext: "Segera hadir",
     comingDescription: "Likuiditas, farming, dan lending sedang dikembangkan.",
     trustTitle: "Kontrak & transparansi",
@@ -613,7 +604,7 @@ type AirdropStats = {
 };
 
 type ProductConfig = {
-  id: "staking" | "airdrop" | "burn" | "box" | "launchpad";
+  id: "staking" | "airdrop" | "burn" | "box";
   nameKey?: TranslationKey;
   descriptionKey?: TranslationKey;
   detailsKey?: TranslationKey;
@@ -654,17 +645,6 @@ const PRODUCTS: ProductConfig[] = [
     illustration: "/defi/banmao_staking.webp",
   },
   {
-    id: "airdrop",
-    nameKey: "defiAirdropName",
-    descriptionKey: "defiAirdropDesc",
-    detailsKey: "defiAirdropDetails",
-    href: "/defi/airdrop",
-    color: "#f97316",
-    Icon: AirdropIcon,
-    contractAddress: AIRDROP_CONTRACT_ADDRESS,
-    illustration: "/defi/banmao_airdrop.webp",
-  },
-  {
     id: "burn",
     nameKey: "defiBurnName",
     descriptionKey: "defiBurnDesc",
@@ -676,6 +656,17 @@ const PRODUCTS: ProductConfig[] = [
     illustration: "/defi/banmao_burn.webp",
   },
   {
+    id: "airdrop",
+    nameKey: "defiAirdropName",
+    descriptionKey: "defiAirdropDesc",
+    detailsKey: "defiAirdropDetails",
+    href: "/defi/airdrop",
+    color: "#f97316",
+    Icon: AirdropIcon,
+    contractAddress: AIRDROP_CONTRACT_ADDRESS,
+    illustration: "/defi/banmao_airdrop.webp",
+  },
+  {
     id: "box",
     localizedCopy: BOX_PRODUCT_COPY,
     href: "/defi/box",
@@ -685,20 +676,6 @@ const PRODUCTS: ProductConfig[] = [
     illustration: "/defi/banmao_box.webp",
     status: BOX_IS_LIVE ? "live" : "coming",
   },
-  ...(IS_DEVELOPMENT
-    ? [
-        {
-          id: "launchpad",
-          nameKey: "defiLaunchpadName",
-          descriptionKey: "defiLaunchpadDesc",
-          detailsKey: "defiLaunchpadDetails",
-          href: "/defi/launchpad",
-          color: "#f59e0b",
-          Icon: LaunchpadIcon,
-          status: "coming",
-        } as const,
-      ]
-    : []),
 ];
 
 function trackDeFiEvent(
@@ -890,6 +867,26 @@ export default function DeFiPage() {
     },
   });
 
+  const boxSupply = useReadContract({
+    address: BANMAO_BOX_CONTRACT_ADDRESS, chainId: XLAYER_CHAIN_ID, abi: parseAbi(["function totalSupply() view returns (uint256)"]),
+    functionName: "totalSupply", query: {enabled: BOX_IS_LIVE, refetchInterval: 30000},
+  });
+  const position = useReadContracts({
+    allowFailure: false,
+    contracts: (["userSummary", "pendingRewards"] as const).map(functionName => ({
+      chainId: XLAYER_CHAIN_ID, address: STAKING_CONTRACT_ADDRESS, abi: STAKING_ABI,
+      functionName, args: [address!] as const,
+    })),
+    query: {enabled: !!address && isConnected, refetchInterval: 15000},
+  });
+  const actionCopy = {
+    en: ["Stake", "Donate", "Send", "Create Box", "Pending rewards"],
+    vi: ["Stake", "Đóng góp", "Gửi token", "Tạo Box", "Thưởng chờ nhận"],
+    ko: ["스테이킹", "기부", "보내기", "Box 만들기", "대기 보상"],
+    zh: ["质押", "捐赠", "发送", "创建 Box", "待领取奖励"],
+    ru: ["Стейкинг", "Внести", "Отправить", "Создать Box", "К получению"],
+    id: ["Stake", "Donasi", "Kirim", "Buat Box", "Hadiah tertunda"],
+  }[lang];
   const totalStakedQuery = useReadContract({
     chainId: XLAYER_CHAIN_ID,
     address: STAKING_CONTRACT_ADDRESS,
@@ -927,7 +924,7 @@ export default function DeFiPage() {
   const burned = burnedBalanceQuery.data !== undefined && zeroBalanceQuery.data !== undefined ? burnedBalanceQuery.data + zeroBalanceQuery.data : undefined;
   const supplyQuery = useReadContract({ chainId: XLAYER_CHAIN_ID, address: BANMAO_TOKEN_ADDRESS, abi: parseAbi(["function totalSupply() view returns (uint256)"]), functionName: "totalSupply", query: { refetchInterval: 15_000 } });
   const burnedPercent = supplyPercentage(burned, supplyQuery.data);
-  const protocolQueries = [totalStakedQuery, totalStakersQuery, burnedBalanceQuery, zeroBalanceQuery, supplyQuery, yieldQuery];
+  const protocolQueries = [totalStakedQuery, totalStakersQuery, burnedBalanceQuery, zeroBalanceQuery, supplyQuery, yieldQuery, ...(BOX_IS_LIVE ? [boxSupply] : [])];
   const lastUpdatedAt = oldestUpdate(protocolQueries.map(query => query.dataUpdatedAt));
   const protocolError = protocolQueries.some(query => query.isError);
 
@@ -970,6 +967,7 @@ export default function DeFiPage() {
   }, [fetchAirdropStats]);
 
   const retryProtocolData = useCallback(() => {
+    if (BOX_IS_LIVE) void boxSupply.refetch();
     void totalStakedQuery.refetch();
     void totalStakersQuery.refetch();
     void burnedBalanceQuery.refetch();
@@ -979,6 +977,7 @@ export default function DeFiPage() {
     void supplyQuery.refetch();
     trackDeFiEvent("defi_data_retry");
   }, [
+    boxSupply,
     burnedBalanceQuery,
     zeroBalanceQuery,
     yieldQuery,
@@ -1005,7 +1004,7 @@ export default function DeFiPage() {
     () => ({
       staking: [
         { label: copy.maxAprLabel, value: aprDisplay },
-        { label: copy.stakedLabel, value: tvlDisplay },
+        { label: copy.stakersLabel, value: stakersDisplay },
       ],
       airdrop: [
         {
@@ -1029,13 +1028,10 @@ export default function DeFiPage() {
         { label: "NFT", value: "ERC-721" },
         { label: "Network", value: "X Layer" },
       ],
-      launchpad: [
-        { label: copy.launchedLabel, value: "Permissionless" },
-        { label: "AMM", value: "Uniswap V4" },
-      ],
     }),
     [
       aprDisplay,
+      stakersDisplay,
       airdropStats,
       airdropError,
       airdropLoading,
@@ -1043,7 +1039,6 @@ export default function DeFiPage() {
       airdropSentDisplay,
       burnedDisplay,
       copy,
-      tvlDisplay,
     ],
   );
 
@@ -1203,7 +1198,7 @@ export default function DeFiPage() {
   return (
     <div className="defi-overview">
       <div className="defi-overview__container">
-        <section className="defi-overview__hero" aria-labelledby="defi-title">
+        <section className="defi-overview__hero" data-connected={isConnected} aria-labelledby="defi-title">
           <div className="defi-overview__hero-copy">
             <div className="defi-overview__hero-mascot" aria-hidden="true">
               <Image
@@ -1223,10 +1218,7 @@ export default function DeFiPage() {
                 {copy.eyebrow}
               </div>
               <h1 id="defi-title" className="defi-overview__title">
-                {copy.titleLead}{" "}
-                <span className="defi-overview__title-accent">
-                  {copy.titleAccent}
-                </span>
+                BANMAO <span className="defi-overview__title-accent">DeFi</span>
               </h1>
               <span className="compact-title">BANMAO DeFi <small>X Layer</small></span>
               <p className="defi-overview__subtitle">{copy.subtitle}</p>
@@ -1306,6 +1298,14 @@ export default function DeFiPage() {
                       <strong>{okbBalanceQuery.isError ? copy.unavailable : formatOkb(okbBalanceQuery.data?.value)}</strong>
                     )}
                   </div>
+                  <div className="defi-balance-tile">
+                    <span>{copy.stakedLabel}</span>
+                    <strong>{position.data ? formatTokenAmount((position.data[0] as readonly bigint[])[0]) : "—"}</strong>
+                  </div>
+                  <div className="defi-balance-tile">
+                    <span>{actionCopy[4]}</span>
+                    <strong>{position.data ? formatTokenAmount(position.data[1] as bigint) : "—"}</strong>
+                  </div>
                 </div>
                 <div className="defi-wallet-card__address">
                   <span>{copy.walletAddress}</span>
@@ -1345,7 +1345,7 @@ export default function DeFiPage() {
           </div>
 
           <div className="defi-metrics__grid">
-            <div className="defi-metric">
+            <div className="defi-metric" data-section="staking">
               <div className="defi-metric__label-row">
                 <span className="defi-metric__label">{copy.stakedLabel}</span>
                 <MetricInfoPopover
@@ -1363,26 +1363,7 @@ export default function DeFiPage() {
               />
             </div>
 
-            <div className="defi-metric">
-              <div className="defi-metric__label-row">
-                <span className="defi-metric__label">
-                  {copy.stakersLabel}
-                </span>
-                <MetricInfoPopover
-                  label={copy.metricHelp.stakers}
-                  description={copy.metricHelp.stakers}
-                />
-              </div>
-              <MetricValue
-                value={stakersDisplay}
-                isLoading={totalStakersQuery.isPending}
-                isError={totalStakersQuery.isError}
-                copy={copy}
-                onRetry={retryProtocolData}
-              />
-            </div>
-
-            <div className="defi-metric">
+            <div className="defi-metric" data-section="burn">
               <div className="defi-metric__label-row">
                 <span className="defi-metric__label">{copy.burnedLabel}</span>
                 <MetricInfoPopover
@@ -1400,21 +1381,13 @@ export default function DeFiPage() {
               />
             </div>
 
-            <div className="defi-metric">
-              <div className="defi-metric__label-row">
-                <span className="defi-metric__label">{copy.maxAprLabel}</span>
-                <MetricInfoPopover
-                  label={copy.metricHelp.apr}
-                  description={copy.metricHelp.apr}
-                />
-              </div>
-              <MetricValue
-                value={aprDisplay}
-                isLoading={yieldQuery.isPending}
-                isError={yieldQuery.isError}
-                copy={copy}
-                onRetry={retryProtocolData}
-              />
+            <div className="defi-metric" data-section="airdrop">
+              <div className="defi-metric__label-row"><span className="defi-metric__label">Airdrop · {copy.sentLabel}</span></div>
+              <MetricValue value={airdropSentDisplay} unit="BANMAO" isLoading={airdropLoading && !airdropStats} isError={airdropError} copy={copy} onRetry={retryProtocolData} />
+            </div>
+            <div className="defi-metric" data-section="box">
+              <div className="defi-metric__label-row"><span className="defi-metric__label">BanmaoBox · NFT</span></div>
+              <MetricValue value={boxSupply.data?.toLocaleString(lang) ?? "—"} isLoading={BOX_IS_LIVE && boxSupply.isPending} isError={boxSupply.isError} copy={copy} onRetry={retryProtocolData} />
             </div>
           </div>
         </section>
@@ -1427,7 +1400,6 @@ export default function DeFiPage() {
           <div className="defi-section-heading">
             <div>
               <h2 id="live-products-title">{copy.liveProducts}</h2>
-              <p>{PRODUCT_COUNT_COPY[lang]}</p>
             </div>
             <span className="defi-section-heading__count">
               {PRODUCT_COUNT_COPY[lang]}
@@ -1435,16 +1407,16 @@ export default function DeFiPage() {
           </div>
 
           <div className="defi-products-grid">
-            {PRODUCTS.map((product) => {
+            {PRODUCTS.map((product, index) => {
               const Icon = product.Icon;
               const stats = productStats[product.id];
               return (
                 <article
-                  key={product.id}
+                  key={product.id} data-section={product.id}
                   className="defi-product-card"
                   style={
                     {
-                      "--product-color": product.color,
+                      "--product-color": "var(--hub-accent)",
                     } as CSSProperties
                   }
                 >
@@ -1519,7 +1491,7 @@ export default function DeFiPage() {
                           })
                         }
                       >
-                        {copy.openApp}
+                        {actionCopy[index]}
                       </Link>
                     )}
                     <button
@@ -1561,12 +1533,12 @@ export default function DeFiPage() {
           </div>
         </section>
 
-        <section
+        <details
           className="defi-section defi-trust-panel"
           aria-labelledby="trust-title"
         >
+          <summary id="trust-title">{copy.trustTitle}</summary>
           <div className="defi-trust-panel__intro">
-            <h2 id="trust-title">{copy.trustTitle}</h2>
             <p>{copy.trustDescription}</p>
             <span className="defi-trust-panel__status">
               <ShieldCheck aria-hidden="true" />
@@ -1619,7 +1591,7 @@ export default function DeFiPage() {
               </div>
             ))}
           </dl>
-        </section>
+        </details>
 
         <footer className="defi-overview__footer">
           <span>© 2026 BANMAO · {copy.poweredBy}</span>

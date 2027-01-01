@@ -1,0 +1,335 @@
+/* One palette for the public workspace. Accent ink, tint and solid fills
+   have separate contrast roles, including on the product shortcuts. */
+.defi-app-shell[data-nav-theme] {
+  color-scheme: dark;
+  --hub-bg: light-dark(#f7f3ee, #131427);
+  --hub-panel: light-dark(#fffdfa, #1e2038);
+  --hub-field: light-dark(#f4f0eb, #292b46);
+  --hub-ink: light-dark(#30293c, #f4f1fc);
+  --hub-muted: light-dark(#655e71, #bdbbd2);
+  --hub-edge: light-dark(#47345724, #dfd8ff26);
+  --hub-ok: light-dark(#067057, #70dfbb);
+  --hub-danger: light-dark(#ac3545, #ffa1ae);
+  --nav-base: var(--hub-panel);
+  --nav-surface: var(--hub-field);
+  --nav-edge: var(--hub-edge);
+  --nav-ink: var(--hub-ink);
+  --nav-muted: var(--hub-muted);
+  --nav-ribbon: var(--hub-tint);
+  --defi-shell-bg: var(--hub-bg);
+  --defi-shell-text: var(--hub-ink);
+  color: var(--hub-ink);
+  background: var(--hub-bg);
+}
+.defi-app-shell[data-nav-theme="light"] { color-scheme: light; }
+.defi-app-shell[data-section], .defi-app-shell [data-section] {
+  --hub-accent: light-dark(#7150ac, #c9afff);
+  --hub-fill: light-dark(#7150ac, #c9afff);
+  --hub-tint: color-mix(in srgb, var(--hub-accent) 12%, transparent);
+  --nav-active: var(--hub-accent);
+  --nav-pill: var(--hub-tint);
+  --nav-tint: var(--hub-tint);
+}
+.defi-app-shell[data-section="staking"], .defi-app-shell [data-section="staking"] {
+  --hub-accent: light-dark(#18628f, #87cbfa);
+  --hub-fill: light-dark(#216995, #87cbfa);
+}
+.defi-app-shell[data-section="burn"], .defi-app-shell [data-section="burn"] {
+  --hub-accent: light-dark(#ae424d, #ffa0a3);
+  --hub-fill: light-dark(#ad414f, #ffa0a3);
+}
+.defi-app-shell[data-section="airdrop"], .defi-app-shell [data-section="airdrop"] {
+  --hub-accent: light-dark(#a14b10, #ffb575);
+  --hub-fill: light-dark(#a14b10, #ffb575);
+}
+.defi-app-shell[data-section="box"], .defi-app-shell [data-section="box"] {
+  --hub-accent: light-dark(#846010, #f6d37d);
+  --hub-fill: light-dark(#826017, #f6d37d);
+}
+.defi-app-shell[data-section] :is(.defi-app-shell__header,.defi-app-shell__bottom-nav) {
+  background: var(--hub-panel);
+  border-color: var(--hub-edge);
+}
+.defi-app-shell[data-section] .defi-app-shell__header::after, .defi-app-shell[data-section] .defi-app-shell__bottom-nav::before { display: none; }
+.defi-app-shell[data-section] .defi-app-shell__nav-link[aria-current]::after { background: var(--hub-accent); }
+.defi-theme-toggle {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border: 1px solid var(--hub-edge);
+  border-radius: 50%;
+  color: var(--hub-accent);
+  background: var(--hub-tint);
+  cursor: pointer;
+}
+.defi-theme-toggle:hover { border-color: currentColor; }
+.defi-app-shell[data-section] :is(.defi-app-shell__wallet-target,.defi-wallet-card__empty,.burn-card) .banmao-wallet-button,
+.defi-app-shell .defi-button--primary {
+  background: var(--hub-fill) !important;
+  color: light-dark(white,#171527) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+@media (max-width: 450px) {
+  .defi-app-shell .defi-network-status:not(.defi-network-status--wrong) { display: none; }
+  .defi-app-shell .defi-app-shell__actions { gap: 2px; }
+  .defi-app-shell .defi-app-shell__wallet-target .banmao-wallet-button { font-size: 12px; }
+}
+@media (max-width: 349px) {
+  .defi-app-shell .defi-app-shell__brand { display: none; }
+  .defi-app-shell .defi-app-shell__header-inner { display: flex; justify-content: center; }
+}
+
+.defi-app-shell[data-section] :is(.defi-overview,.staking-page,.burn-page,.defi-airdrop-page,.box-page,.defi-overview-state) {
+  background: radial-gradient(ellipse at 12% 0%, var(--hub-tint), transparent 52rem),var(--hub-bg);
+  color: var(--hub-ink);
+}
+.defi-app-shell .defi-overview {
+  --overview-text: var(--hub-ink);
+  --overview-muted: var(--hub-muted);
+  --overview-subtle: var(--hub-muted);
+  --overview-primary: var(--hub-accent);
+  --overview-success: var(--hub-ok);
+  --overview-surface: var(--hub-panel);
+  --overview-surface-raised: var(--hub-field);
+  --overview-border: var(--hub-edge);
+  --bm-surface-deep: var(--hub-field);
+  --bm-surface-raised: var(--hub-panel);
+  --bm-secondary-light: var(--hub-accent);
+  --bm-warning: var(--hub-accent);
+}
+.defi-app-shell .defi-overview::before,
+.defi-app-shell .defi-product-card__illustration { display: none; }
+.defi-app-shell .defi-overview :is(.defi-overview__hero-copy,.defi-wallet-card,.defi-metrics,.defi-product-card,.defi-trust-panel) {
+  background: var(--hub-panel);
+  border: 1px solid var(--hub-edge);
+  border-radius: 22px;
+  box-shadow: none;
+}
+.defi-app-shell .defi-overview .defi-product-card:hover { border-color: var(--hub-accent); }
+.defi-app-shell .defi-overview :is(.defi-product-card__cta:not(.defi-product-card__cta--disabled),.defi-product-card__icon,.defi-overview__eyebrow,.defi-section-heading__count,.defi-upcoming__item) {
+  color: var(--hub-accent);
+  background: var(--hub-tint);
+  border-color: transparent;
+}
+.defi-app-shell .defi-overview :is(.defi-info-button,.defi-balance-tile,.defi-wallet-card__address code,.defi-contract-row code,.defi-contract-copy,.defi-contract-row a) {
+  background: var(--hub-field);
+  color: var(--hub-muted);
+}
+.defi-app-shell .defi-overview :is(.defi-live-badge,.defi-trust-panel__status,.defi-wallet-card__status) { color: var(--hub-ok); }
+@media (min-width: 901px) {
+  .defi-app-shell .defi-overview { padding-top: 18px; }
+  .defi-app-shell .defi-overview__hero { margin-bottom: 16px; }
+  .defi-app-shell .defi-overview :is(.defi-overview__hero-copy,.defi-wallet-card) { min-height: 0; padding: 22px; }
+  .defi-app-shell .defi-overview__hero-content { width: 76%; }
+  .defi-app-shell .defi-overview__hero-mascot { width: 27%; opacity: .9; }
+  .defi-app-shell .defi-overview__title { font-size: clamp(26px,2.4vw,36px); }
+  .defi-app-shell .defi-overview__eyebrow,.defi-app-shell .defi-wallet-card__empty-icon { display:none; }
+  .defi-app-shell .defi-wallet-card__empty { text-align: left; align-items: start; justify-content: start; }
+  .defi-app-shell .defi-wallet-card__empty p { margin: 6px 0 14px; max-width: none; }
+  .defi-app-shell .defi-overview .defi-metrics { padding: 10px 20px 16px; margin-bottom: 20px; }
+  .defi-app-shell .defi-metrics__header { margin: 0; }
+  .defi-app-shell .defi-metric { padding-block: 0; }
+  .defi-app-shell .defi-section-heading { margin-bottom: 12px; }
+}
+
+.defi-app-shell .box-page {
+  --box-bg: var(--hub-bg);
+  --box-surface: var(--hub-panel);
+  --box-surface-solid: var(--hub-panel);
+  --box-surface-raised: var(--hub-field);
+  --box-line: var(--hub-edge);
+  --box-line-strong: color-mix(in srgb,var(--hub-accent) 40%,transparent);
+  --box-text: var(--hub-ink);
+  --box-muted: var(--hub-muted);
+  --box-gold: var(--hub-accent);
+  --box-ready: var(--hub-ok);
+  --box-danger: var(--hub-danger);
+}
+.defi-app-shell .defi-airdrop-page:is(.light,.dark) {
+  --drop-action: #a14b10;
+  --drop-panel: var(--hub-panel);
+  --drop-ink: var(--hub-ink);
+  --drop-muted: var(--hub-muted);
+  --drop-field: var(--hub-field);
+  --drop-outline: var(--hub-edge);
+  --drop-focus: var(--hub-accent);
+  --drop-success: var(--hub-ok);
+}
+.defi-app-shell[data-section] :is(.defi-airdrop-page,.burn-page) :is(.airdrop-panel,.burn-card,.burn-bento-cell,.burn-header,.defi-airdrop-header) {
+  background: var(--hub-panel);
+  border-color: var(--hub-edge);
+  box-shadow: 0 6px 22px #21193908;
+}
+.defi-app-shell[data-section] :is(.airdrop-layout-3col > .airdrop-panel,.burn-card) { border-radius: 22px; }
+
+
+.defi-app-shell .staking-page {
+  --staking-primary: var(--hub-accent);
+  --staking-secondary: var(--hub-accent);
+  --staking-accent: var(--hub-accent);
+  --staking-success: var(--hub-ok);
+  --staking-border: var(--hub-edge);
+  --staking-bg-dark: var(--hub-bg);
+  --staking-bg-card: var(--hub-panel);
+  --staking-glow: none;
+}
+.defi-app-shell .staking-page .scanlines, .defi-app-shell .staking-page .sidebar-panel::before { display: none; }
+.defi-app-shell[data-section] .staking-page :is(.sidebar-panel,.stake-mobile-summary > div,.balance-pill,.circular-panel-component,.staker-detail-content,.supporter-detail-content) {
+  background: var(--hub-panel) !important;
+  border-color: var(--hub-edge) !important;
+  color: var(--hub-ink);
+  box-shadow: 0 6px 22px #2119390a !important;
+}
+.defi-app-shell[data-section] .staking-page .sidebar-panel { border-radius: 22px; }
+.defi-app-shell[data-section] .staking-page :is(.ranking-row,.pool-stats .stat,.info-box,.lock-card,.tabs,.stake-input,.stake-mobile-actions button,.stake-mobile-summary,.panel-header,.circular-panel-header) {
+  background: var(--hub-field) !important;
+  color: var(--hub-ink) !important;
+  border-color: var(--hub-edge) !important;
+}
+.defi-app-shell[data-section] .staking-page :is(.tab-btn.active,.lock-card.selected,.ranking-row:hover,.stake-mobile-actions button:first-child) {
+  background: var(--hub-tint) !important;
+  color: var(--hub-accent) !important;
+  border-color: var(--hub-accent) !important;
+}
+.defi-app-shell[data-section] .staking-page :is(.rank,.addr,.panel-title,.section-title,.lock-card-name,.circular-panel-title,.tab-btn:not(.active)) {
+  color: var(--hub-ink) !important;
+  text-shadow: none;
+  -webkit-text-fill-color: currentColor;
+}
+.defi-app-shell[data-section] .staking-page :is(.stats-row,.stat-label,.empty-state,.loading-state,.balance-label,.info-box-label,.stake-mobile-summary span,.menu-toggle-hint) {
+  color: var(--hub-muted) !important;
+  text-shadow: none;
+}
+.defi-app-shell[data-section] .staking-page :is(.value,.stat-value,.balance-value,.stake-mobile-summary b,.lock-card-multiplier,.info-box-value,.badge) {
+  color: var(--hub-accent) !important;
+  text-shadow: none;
+}
+
+.defi-app-shell[data-section] .defi-overview .compact-title small { color: var(--hub-ok); }
+.defi-app-shell[data-section] .defi-airdrop-page .airdrop-panel::before { background: var(--hub-accent); opacity: .55; }
+.defi-app-shell[data-section] .burn-page .burn-bento-container {
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  grid-template-rows: auto;
+}
+.defi-app-shell .burn-page .burn-bento-container::before { display: none; }
+.defi-app-shell .burn-page .burn-bento-cell :is(.stat-value,h3) {
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  color: var(--hub-accent);
+}
+.defi-app-shell .burn-page .burn-bento-cell .stat-value.green { color: var(--hub-ok); }
+.defi-app-shell .burn-page .burn-bento-cell :is(.stat-label,.stat-unit,.alloc-desc,p) { color: var(--hub-muted); }
+.defi-app-shell .burn-page :is(.burn-wallet-address,.burn-help-btn) { color: var(--hub-accent); }
+.defi-app-shell .burn-page .burn-bento-cell:hover { border-color: var(--hub-accent); transform: translateY(-2px); }
+.defi-app-shell .box-page :is(.box-hero__art,.box-tabs,.box-panel) { box-shadow: 0 6px 24px #271f3710; }
+.defi-app-shell .box-page .box-tabs button.active { background: var(--hub-tint); }
+@media (min-width: 901px) {
+  .defi-app-shell .burn-page .burn-bento-container { padding: 18px 24px; gap: 12px; margin-bottom: 0; }
+  .defi-app-shell .burn-page .burn-bento-cell { min-height: 0; padding: 14px; gap: 6px; }
+  .defi-app-shell .burn-page .burn-bento-cell .stat-value { font-size: clamp(24px,2.4vw,34px); }
+  .defi-app-shell .burn-page .burn-bento-allocation .alloc-icon,
+  .defi-app-shell .burn-page .burn-bento-cell .burn-3d-icon { width: 38px; height: 38px; object-fit: contain; }
+  .defi-app-shell .box-page .box-hero { padding-block: 18px; min-height: 0; }
+  .defi-app-shell .box-page .box-hero__copy h1 { font-size: clamp(32px,3vw,44px); line-height: 1.08; }
+  .defi-app-shell .box-page .box-hero__art { min-height: 220px; }
+}
+.defi-app-shell[data-section] .staking-page :is(.header-controls-bottom,.pool-stats,.stats-row,.help-button) {
+  background: var(--hub-panel) !important;
+  border-color: var(--hub-edge) !important;
+  box-shadow: none !important;
+}
+.defi-app-shell[data-section] .staking-page .help-button { color: var(--hub-accent) !important; }
+.defi-app-shell[data-section] .staking-page .ranking-row { margin-block: 3px; border-radius: 12px; }
+.defi-app-shell[data-section] .staking-page .ranking-row .value { font-size: 14px; }
+@media (min-width: 1201px) and (min-height: 680px) {
+  .defi-app-shell .staking-page:not(:has(.expanded-panel-overlay,.layout-menu-open,.layout-panel-open)) .stake-mobile-actions {
+    position: absolute;
+    display: flex;
+    gap: 8px;
+    top: calc(var(--defi-shell-header-height) + 78px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+  }
+  .defi-app-shell .stake-mobile-actions button {
+    padding: 10px 18px;
+    min-height: 44px;
+    border: 1px solid var(--hub-edge);
+    border-radius: 14px;
+    cursor: pointer;
+    font-weight: 650;
+    white-space: nowrap;
+  }
+  .defi-app-shell .stake-mobile-actions button:hover { outline: 1px solid var(--hub-accent); }
+}
+
+.defi-app-shell[data-section] .box-page .box-mobile-guide,
+.defi-app-shell[data-section] .box-page .box-mobile-guide summary,
+.defi-app-shell[data-section] .box-page .box-mode-guide { color: var(--hub-muted); }
+.defi-app-shell .box-page .box-live-summary__approval.is-ready { color: var(--hub-ok); }
+.defi-app-shell .burn-page .burn-card .burn-empty { color: var(--hub-muted); }
+body:has(.defi-app-shell) .banmao-ai-launcher:not(.is-open) {
+  min-height: 52px;
+  padding: 4px;
+}
+body:has(.defi-app-shell) .banmao-ai-launcher-copy { display: none; }
+body:has(.defi-app-shell[data-nav-theme="dark"]) .banmao-ai-launcher {
+  background: #292b46;
+  border-color: #dfd8ff40;
+}
+
+.defi-loading-boundary > [hidden] { display: none; }
+.defi-app-shell .defi-overview-state__card { background: var(--hub-panel); border-color: var(--hub-edge); }
+.defi-app-shell .defi-overview-state p { color: var(--hub-muted); }
+
+.defi-app-shell .defi-overview .defi-trust-panel { display:block; padding:18px 22px; }
+.defi-trust-panel summary { cursor:pointer; font-size:16px; font-weight:700; }
+.defi-trust-panel[open] .defi-trust-panel__intro { margin:14px 0; }
+.defi-app-shell .defi-overview .defi-metric__value { color:var(--hub-accent); font-size:clamp(20px,2.1vw,28px); }
+.defi-app-shell .defi-overview .defi-metric__label-row { min-height:44px; }
+.defi-app-shell .defi-overview .defi-product-card {
+  background:linear-gradient(120deg,transparent 44%,var(--hub-tint)),var(--hub-panel);
+}
+.defi-app-shell .defi-overview .defi-product-card__cta:not(.defi-product-card__cta--disabled) {
+  background:var(--hub-fill); color:light-dark(white,#171527);
+}
+@media(min-width:769px) {
+  .defi-app-shell .defi-overview .defi-products-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .defi-app-shell .defi-overview .defi-product-card__illustration {
+    display:block; opacity:1; top:12px; right:10px; width:29%; height:calc(100% - 83px); mask-image:none;
+  }
+  .defi-app-shell .defi-product-card__illustration img { object-fit:contain; }
+  .defi-app-shell .defi-overview .defi-product-card :is(.defi-product-card__description,.defi-product-card__top,.defi-product-card__stats) { max-width:70%; }
+  .defi-app-shell .defi-product-card__description { margin:10px 0 16px; }
+  .defi-app-shell .defi-product-card__stats { margin-bottom:12px; }
+  .defi-app-shell .defi-overview__hero[data-connected=true] { grid-template-columns:1fr 1fr; }
+  .defi-app-shell .defi-overview__hero[data-connected=true] .defi-wallet-card { order:-1; }
+  .defi-app-shell .defi-wallet-card:has(.defi-wallet-card__empty) :is(.defi-wallet-card__header p,.defi-wallet-card__empty strong) { display:none; }
+  .defi-app-shell .defi-wallet-card__empty { padding-top:2px; }
+  .defi-app-shell .defi-overview .defi-wallet-card { justify-content:center; }
+  .defi-app-shell .defi-overview .defi-overview__hero-copy { background:linear-gradient(110deg,transparent,var(--hub-tint)),var(--hub-panel); }
+}
+@media(max-width:768px) {
+  .defi-app-shell .defi-overview .defi-metric__label-row { min-height:32px; }
+  .defi-app-shell .defi-overview .defi-metric__value { font-size:17px; }
+  .defi-app-shell .defi-overview .defi-product-card__cta { padding-inline:8px; }
+}
+
+.defi-app-shell .defi-overview .defi-product-card__illustration img { border-radius:18px; object-fit:cover; }
+.defi-app-shell .defi-overview .defi-product-card__illustration { height:auto; aspect-ratio:1; max-height:calc(100% - 92px); }
+
+/* Give the assistant its own space beside the mobile tabs. */
+@media(max-width:768px){
+  body:has(.banmao-ai-launcher) .defi-app-shell[data-section] .defi-app-shell__bottom-nav { padding-right:52px; }
+  body:has(.defi-app-shell) .banmao-ai-root .banmao-ai-launcher:not(.is-open) {
+    inset:auto 4px calc(6px + env(safe-area-inset-bottom)) auto !important;
+    width:44px; height:44px; min-height:44px; scale:1; padding:2px; opacity:1 !important;
+  }
+  body:has(.defi-app-shell) .banmao-ai-launcher .banmao-ai-orb { flex-basis:38px; width:38px; height:38px; }
+  body:has(.defi-app-shell) .banmao-ai-launcher .banmao-ai-mascot { width:36px; height:36px; }
+}

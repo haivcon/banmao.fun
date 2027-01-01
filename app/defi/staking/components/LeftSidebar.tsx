@@ -360,19 +360,19 @@ export function LeftSidebar({ formatNumber, address, LOCK_OPTIONS_INFO }: LeftSi
                         flexDirection: 'column',
                         gap: '10px',
                     }}>
-                        <div style={{ fontSize: '11px', color: '#94a3b8', lineHeight: 1.4 }}>
+                        <div style={{ fontSize: '11px', color: 'var(--hub-muted)', lineHeight: 1.4 }}>
                             🔎 {t('leaderboardExplorerGuide')}
                         </div>
 
                         {/* Copyable Keywords */}
                         <div style={{
                             padding: '10px',
-                            background: 'rgba(0, 0, 0, 0.2)',
+                            background: 'var(--hub-field)',
                             borderRadius: '12px',
                         }}>
                             <div style={{
                                 fontSize: '10px',
-                                color: '#64748b',
+                                color: 'var(--hub-muted)',
                                 marginBottom: '8px',
                             }}>
                                 💡 {t('leaderboardSearchTip')}

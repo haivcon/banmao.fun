@@ -61,7 +61,7 @@ export function CopyableKeyword({ keyword, t }: CopyableKeywordProps) {
                     ? '1px solid rgba(74, 222, 128, 0.6)'
                     : '1px solid rgba(168, 85, 247, 0.4)',
                 borderRadius: '9999px',
-                color: copied ? '#4ade80' : '#a78bfa',
+                color: copied ? 'var(--hub-ok)' : 'var(--hub-accent)',
                 fontSize: '12px',
                 fontFamily: "'Space Mono', monospace",
                 fontWeight: 600,
@@ -81,16 +81,16 @@ export function CopyableKeyword({ keyword, t }: CopyableKeywordProps) {
                 {copied ? '✅' : '📋'}
             </span>
             <code style={{
-                background: 'rgba(0, 0, 0, 0.3)',
+                background: 'var(--hub-field)',
                 padding: '2px 8px',
                 borderRadius: '6px',
-                color: copied ? '#4ade80' : '#f0abfc',
+                color: copied ? 'var(--hub-ok)' : 'var(--hub-accent)',
             }}>
                 {keyword}
             </code>
             <span style={{
                 fontSize: '10px',
-                color: copied ? '#4ade80' : '#94a3b8',
+                color: copied ? 'var(--hub-ok)' : 'var(--hub-muted)',
                 opacity: 0.8,
             }}>
                 {copied ? '✓ Copied!' : 'Copy'}
@@ -134,7 +134,7 @@ export function ExplorerButton({ href, t, label }: ExplorerButtonProps) {
                         : 'linear-gradient(135deg, rgba(96, 165, 250, 0.2), rgba(168, 85, 247, 0.2))',
                 border: '1px solid rgba(96, 165, 250, 0.5)',
                 borderRadius: '9999px',
-                color: '#60a5fa',
+                color: 'var(--hub-accent)',
                 textDecoration: 'none',
                 fontSize: '12px',
                 fontWeight: 600,
