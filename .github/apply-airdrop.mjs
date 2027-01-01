@@ -18,6 +18,9 @@ for (const file of ["app/defi/airdrop/page.tsx", "app/api/airdrop-records/route.
     if (!incoming.has(file)) throw Error("Missing entry point: " + file);
 }
 for (const file of new Set([...current, ...incoming])) {
+    if (incoming.has(file) && file.startsWith("contracts/") && file !== "contracts/BanmaoAirdrop/BanmaoMultiSender.sol") {
+        throw Error("Only BanmaoMultiSender.sol is managed under contracts");
+    }
     if (!assets.includes(file) && !folders.some(folder => file.startsWith(folder + "/"))) throw Error(file);
     if (/[\\\r\n]/.test(file) || file.split("/").some(part => part.startsWith("."))) throw Error(file);
     for (const root of [source, "."]) {
