@@ -1,0 +1,199 @@
+name: Sync Banmao modules
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '12,27,42,57 * * * *'
+
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+  statuses: read
+
+concurrency:
+  group: sync-modules
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      HAS_burn: ${{ secrets.BANMAO_BURN_READ != '' }}
+      HAS_staking: ${{ secrets.BANMAO_STAKING_READ != '' }}
+      HAS_box: ${{ secrets.BANMAO_BOX_READ != '' }}
+      HAS_snake: ${{ secrets.BANMAO_SNAKE_READ != '' }}
+      HAS_fomo: ${{ secrets.BANMAO_FOMO_READ != '' }}
+      HAS_pk: ${{ secrets.BANMAO_PK_READ != '' }}
+      HAS_rps: ${{ secrets.BANMAO_RPS_READ != '' }}
+      HAS_slots: ${{ secrets.BANMAO_SLOTS_READ != '' }}
+      HAS_core: ${{ secrets.BANMAO_CORE_READ != '' }}
+      HAS_sdk: ${{ secrets.BANMAO_SDK_READ != '' }}
+      HAS_web2d: ${{ secrets.BANMAO_WEB2D_READ != '' }}
+      HAS_web3d: ${{ secrets.BANMAO_WEB3D_READ != '' }}
+      HAS_ai: ${{ secrets.BANMAO_AI_READ != '' }}
+      HAS_collection: ${{ secrets.BANMAO_COLLECTION_READ != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/checkout@v4
+        if: env.HAS_burn == 'true'
+        with:
+          repository: haivcon/banmao.burn
+          ref: main
+          path: incoming/burn
+          ssh-key: ${{ secrets.BANMAO_BURN_READ }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        if: env.HAS_staking == 'true'
+        with:
+          repository: haivcon/banmao.staking
+          ref: main
+          path: incoming/staking
+          ssh-key: ${{ secrets.BANMAO_STAKING_READ }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        if: env.HAS_box == 'true'
+        with:
+          repository: haivcon/banmao.box
+          ref: main
+          path: incoming/box
+          ssh-key: ${{ secrets.BANMAO_BOX_READ }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        if: env.HAS_snake == 'true'
+        with:
+          repository: haivcon/banmao.snake
+          ref: main
+          path: incoming/snake
+          ssh-key: ${{ secrets.BANMAO_SNAKE_READ }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        if: env.HAS_fomo == 'true'
+        with:
+          repository: haivcon/banmao.fomo
+          ref: main
+          path: incoming/fomo
+          ssh-key: ${{ secrets.BANMAO_FOMO_READ }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        if: env.HAS_pk == 'true'
+        with:
+          repository: haivcon/banmao.pk
+          ref: main
+          path: incoming/pk
+          ssh-key: ${{ secrets.BANMAO_PK_READ }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        if: env.HAS_rps == 'true'
+        with:
+          repository: haivcon/banmao.rps
+          ref: main
+          path: incoming/rps
+          ssh-key: ${{ secrets.BANMAO_RPS_READ }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        if: env.HAS_slots == 'true'
+        with:
+          repository: haivcon/banmao.slots
+          ref: main
+          path: incoming/slots
+          ssh-key: ${{ secrets.BANMAO_SLOTS_READ }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        if: env.HAS_core == 'true'
+        with:
+          repository: haivcon/banmao.core
+          ref: main
+          path: incoming/core
+          ssh-key: ${{ secrets.BANMAO_CORE_READ }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        if: env.HAS_sdk == 'true'
+        with:
+          repository: haivcon/banmao.sdk
+          ref: main
+          path: incoming/sdk
+          ssh-key: ${{ secrets.BANMAO_SDK_READ }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        if: env.HAS_web2d == 'true'
+        with:
+          repository: haivcon/banmao.web2d
+          ref: main
+          path: incoming/web2d
+          ssh-key: ${{ secrets.BANMAO_WEB2D_READ }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        if: env.HAS_web3d == 'true'
+        with:
+          repository: haivcon/banmao.web3d
+          ref: main
+          path: incoming/web3d
+          ssh-key: ${{ secrets.BANMAO_WEB3D_READ }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        if: env.HAS_ai == 'true'
+        with:
+          repository: haivcon/banmao.ai
+          ref: main
+          path: incoming/ai
+          ssh-key: ${{ secrets.BANMAO_AI_READ }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        if: env.HAS_collection == 'true'
+        with:
+          repository: haivcon/banmao.collection
+          ref: main
+          path: incoming/collection
+          ssh-key: ${{ secrets.BANMAO_COLLECTION_READ }}
+          persist-credentials: false
+      - name: Copy only managed files and open a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node .github/apply-modules.mjs incoming
+          revision=$(git write-tree)
+          if git diff --cached --quiet; then
+            echo "Already synchronized with $revision" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          tree=$(git write-tree)
+          branch="sync/modules-$tree"
+          if git ls-remote --exit-code origin "refs/heads/$branch" >/dev/null; then
+            git fetch --depth=1 origin "refs/heads/$branch"
+            test "$(git rev-parse 'FETCH_HEAD^{tree}')" = "$tree"
+            head=$(git rev-parse FETCH_HEAD)
+          else
+            git config user.name haivcon
+            git config user.email 114866298+haivcon@users.noreply.github.com
+            git commit -m "Sync Banmao modules from managed tree $revision"
+            git push origin "HEAD:refs/heads/$branch"
+            head=$(git rev-parse HEAD)
+          fi
+          pr=$(gh pr list --base main --head "$branch" --json number --jq '.[0].number // empty')
+          if [[ -z "$pr" ]]; then
+            gh pr create --base main --head "$branch" --title "Sync Banmao modules ${revision:0:12}" \
+              --body "Source: managed tree $revision. Managed files only. No on-chain deployment."
+            pr=$(gh pr view "$branch" --json number --jq .number)
+          fi
+          echo "PR #$pr from $revision" >> "$GITHUB_STEP_SUMMARY"
+          for attempt in {1..60}; do
+            quality=$(gh api "repos/$GITHUB_REPOSITORY/commits/$head/check-runs" --jq '[.check_runs[] | select(.name=="quality" and .app.slug=="github-actions")][0].conclusion // "pending"')
+            vercel=$(gh api "repos/$GITHUB_REPOSITORY/commits/$head/status" --jq '[.statuses[] | select(.context=="Vercel")][0].state // "pending"')
+            echo "quality=$quality Vercel=$vercel"
+            if [[ "$quality" == success && "$vercel" == success ]]; then
+              test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA" || exit 0
+              gh api --method PUT "repos/$GITHUB_REPOSITORY/pulls/$pr/merge" -f sha="$head" -f merge_method=squash --jq .merged | grep -x true
+              exit 0
+            fi
+            case "$quality/$vercel" in
+              pending/pending|pending/success|success/pending) sleep 20 ;;
+              *) exit 1 ;;
+            esac
+          done
+          exit 1
