@@ -1,0 +1,83 @@
+name: Sync Airdrop
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+  checks: read
+  statuses: read
+
+concurrency:
+  group: sync-airdrop
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/checkout@v4
+        with:
+          repository: haivcon/banmao.airdrop
+          ref: main
+          path: incoming
+          ssh-key: ${{ secrets.AIRDROP_READ_KEY }}
+          persist-credentials: false
+      - name: Copy only managed files and open a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          revision=$(git -C incoming rev-parse HEAD)
+          node .github/apply-airdrop.mjs incoming
+          git add -A -- app/defi/airdrop app/api/airdrop-records lib/airdrop contracts/BanmaoAirdrop public
+          if git diff --cached --quiet; then
+            echo "Already synchronized with $revision" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          tree=$(git write-tree)
+          branch="sync/airdrop-$tree"
+          if git ls-remote --exit-code origin "refs/heads/$branch" >/dev/null; then
+            git fetch --depth=1 origin "refs/heads/$branch"
+            test "$(git rev-parse 'FETCH_HEAD^{tree}')" = "$tree"
+            head=$(git rev-parse FETCH_HEAD)
+          else
+            git config user.name haivcon
+            git config user.email 114866298+haivcon@users.noreply.github.com
+            git commit -m "Sync Airdrop from haivcon/banmao.airdrop@$revision"
+            git push origin "HEAD:refs/heads/$branch"
+            head=$(git rev-parse HEAD)
+          fi
+          pr=$(gh pr list --base main --head "$branch" --json number --jq '.[0].number // empty')
+          if [[ -z "$pr" ]]; then
+            gh pr create --base main --head "$branch" --title "Sync Airdrop ${revision:0:12}" \
+              --body "Source: haivcon/banmao.airdrop@$revision. Managed files only. No on-chain deployment."
+            # Pushes with GITHUB_TOKEN do not reliably trigger other workflows.
+            gh workflow run ci.yml --ref "$branch"
+            pr=$(gh pr view "$branch" --json number --jq .number)
+          fi
+          echo "PR #$pr from $revision" >> "$GITHUB_STEP_SUMMARY"
+          for attempt in {1..60}; do
+            quality=$(gh api "repos/$GITHUB_REPOSITORY/commits/$head/check-runs" --jq '[.check_runs[] | select(.name=="quality" and .app.slug=="github-actions")][0].conclusion // "pending"')
+            vercel=$(gh api "repos/$GITHUB_REPOSITORY/commits/$head/status" --jq '[.statuses[] | select(.context=="Vercel")][0].state // "pending"')
+            echo "quality=$quality Vercel=$vercel"
+            if [[ "$quality" == success && "$vercel" == success ]]; then
+              test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA" || exit 0
+              gh api --method PUT "repos/$GITHUB_REPOSITORY/pulls/$pr/merge" -f sha="$head" -f merge_method=squash --jq .merged | grep -x true
+              exit 0
+            fi
+            case "$quality/$vercel" in
+              pending/pending|pending/success|success/pending) sleep 20 ;;
+              *) exit 1 ;;
+            esac
+          done
+          exit 1

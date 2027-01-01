@@ -1,6 +1,7 @@
 name: CI
 
 on:
+  workflow_dispatch:
   pull_request:
   push:
     branches: [main, banmaoking]
@@ -36,6 +37,32 @@ jobs:
           fi
       # Generated-artifact and Jest checks require the private local test workspace.
       # Run npm run check locally before publishing; CI does not claim test coverage.
+      - name: Compile MultiSender and check the web ABI
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          import assert from "node:assert/strict";
+          import solc from "solc";
+          import { keccak256 } from "viem";
+          import { abi, runtimeHash, executableHash } from "./app/defi/airdrop/distributor/multiAbi.ts";
+          const file = "contracts/BanmaoAirdrop/BanmaoMultiSender.sol";
+          const input = {
+            language: "Solidity", sources: { [file]: { content: fs.readFileSync(file, "utf8") } },
+            settings: { viaIR: true, evmVersion: "shanghai", optimizer: { enabled: true, runs: 200 },
+              outputSelection: { "*": { "*": ["abi", "evm.bytecode.object", "evm.deployedBytecode.object"] } } }
+          };
+          const output = JSON.parse(solc.compile(JSON.stringify(input), {
+            import: p => p.startsWith("@openzeppelin/contracts/") && !p.includes("..")
+              ? { contents: fs.readFileSync("node_modules/" + p, "utf8") } : { error: "Unsupported import" }
+          }));
+          assert.deepEqual((output.errors ?? []).filter(e => e.severity === "error"), []);
+          const contract = output.contracts[file].BanmaoMultiSender;
+          const code = "0x" + contract.evm.deployedBytecode.object;
+          const trailer = (parseInt(code.slice(-4), 16) + 2) * 2;
+          assert.deepEqual(contract.abi, abi);
+          assert.equal(keccak256(code), runtimeHash);
+          assert.equal(keccak256(code.slice(0, -trailer)), executableHash);
+          NODE
       - name: TypeScript
         run: npm run typecheck
       - name: ESLint

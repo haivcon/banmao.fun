@@ -43,8 +43,8 @@ async function okx(okxFetch: OkxFetch, method: string, path: string, body?: unkn
 }
 async function defaultInternalRead(name: string, args: Record<string, unknown>) {
   const db = await import("../../../db");
-  if (name === "airdrop.stats") return db.getAirdropStats(typeof args.token === "string" ? args.token : undefined);
-  if (name === "airdrop.history") return db.getAirdropHistory(String(args.wallet), Number(args.limit));
+  if (name === "airdrop.stats") return (await import("../../../airdrop/records")).getAirdropStats(typeof args.token === "string" ? args.token : undefined);
+  if (name === "airdrop.history") return (await import("../../../airdrop/records")).getAirdropHistory(String(args.wallet), Number(args.limit));
   if (name === "hub.profile") return db.getHubProfile(String(args.wallet));
   if (name === "hub.posts") return db.getHubPosts(Number(args.limit), 0, typeof args.wallet === "string" ? args.wallet : undefined);
   throw new Error("Internal source unavailable");

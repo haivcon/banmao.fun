@@ -128,7 +128,7 @@ These addresses are selected by the current application on X Layer mainnet. Expl
 |---|---|---|---|
 | Token | BANMAO ERC-20 | [`0x16d9…eF78`](https://web3.okx.com/explorer/x-layer/evm/address/0x16d91d1615fC55b76d5F92365BD60C069b46eF78) | Shared configuration; also recorded by the Box manifest |
 | DeFi | BanmaoStaking | [`0xa553…A172`](https://web3.okx.com/explorer/x-layer/evm/address/0xa553f61F2a4fa61f6DDC8bf2b0B66F65c7eAA172) | [App-configured](app/defi/staking/contracts.ts) |
-| DeFi | BanmaoAirdrop | [`0xf2d4…63a0`](https://web3.okx.com/explorer/x-layer/evm/address/0xf2d471711D24646b2C50E1F74a063caA7a6863a0) | [App-configured](app/defi/airdrop/components/airdropTypes.ts) |
+| DeFi | BanmaoMultiSender | [Configured address](app/defi/airdrop/distributor/deployment.ts) | [Runtime checks](app/defi/airdrop/distributor/network.ts) |
 | GameFi | BanMaoSnake | [`0x986d…3BaF`](https://web3.okx.com/explorer/x-layer/evm/address/0x986dE458302005890d708B3930ce57cD1E1E3BaF) | [App-configured](app/gamefi/banmaosnake/lib/constants.ts) |
 | GameFi | BanMaoFomo V11 | [`0xf771…3E21`](https://web3.okx.com/explorer/x-layer/evm/address/0xf77195f556Aee264Cc0Edc387d758018ad7b3E21) | [App-configured](app/gamefi/banmaofomo/lib/constants.ts) |
 | GameFi | BanmaoRPS | [`0x2Ae4…5aCB`](https://web3.okx.com/explorer/x-layer/evm/address/0x2Ae44e728106a826616aA8CFec062F22bE255aCB) | [App-configured](app/gamefi/banmaorps/lib/constants.ts) |
@@ -157,7 +157,7 @@ The repository contains **18 Solidity source files**. Source availability must n
 
 | Area | Source | Purpose | Deployment classification |
 |---|---|---|---|
-| DeFi | [`BanmaoAirdrop.sol`](contracts/BanmaoAirdrop/BanmaoAirdrop.sol) | Owner-funded batch ERC-20 distribution | App-configured |
+| DeFi | [`BanmaoMultiSender.sol`](contracts/BanmaoAirdrop/BanmaoMultiSender.sol) | Caller-funded batch transfers | App-configured |
 | Community | [`BanmaoHub.sol`](contracts/BanmaoHub/BanmaoHub.sol) | Profiles, posts, interactions, follows, tips, and moderation primitives | Unconfigured |
 | DeFi | [`BanmaoStaking.sol`](contracts/BanmaoStaking/BanmaoStaking.sol) | Multi-position staking and reward flows | App-configured |
 | Box | [`BanmaoBox.sol`](contracts/BanmaoBox/Box/BanmaoBox.sol) | ERC-721 token and multi-token gift boxes | Manifest-backed |

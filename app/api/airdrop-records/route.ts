@@ -9,7 +9,7 @@ import {
     getAllAirdropHistory,
     getAirdropStats,
     getAirdropAnalytics
-} from "../../../lib/db";
+} from "../../../lib/airdrop/records";
 
 // GET: Fetch leaderboard, history, or stats
 export async function GET(req: NextRequest) {
