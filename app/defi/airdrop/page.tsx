@@ -4,6 +4,7 @@ import { useDeFiTheme } from "../theme";
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
+import Image from "next/image";
 import { translations, Language, LANGUAGES } from "./i18n";
 import dynamic from "next/dynamic";
 import "./airdrop.css";
@@ -588,6 +589,17 @@ export default function AirdropPage() {
                     playError={playError}
                 />
             </main>
+
+            <a className="airdrop-x-guide" href="https://x.com/banmao_X/status/2138972913172979918"
+                target="_blank" rel="noopener noreferrer">
+                <Image src="/airdrop/quantum-guide.webp" width={1000} height={400} unoptimized alt="" />
+                <span>
+                    <small>@banmao_X · X Layer</small>
+                    <strong>{t("quantumGuideTitle")}</strong>
+                    <span>{t("quantumGuideSummary")}</span>
+                    <b>{t("quantumGuideOpen")} <span aria-hidden="true">↗</span></b>
+                </span>
+            </a>
 
             {/* Footer - Contract & Tech Info */}
             <footer className="airdrop-footer">

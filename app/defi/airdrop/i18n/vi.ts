@@ -1,5 +1,8 @@
 // Airdrop translations (vi)
 export const viAirdrop = {
+    quantumGuideTitle: "Cách gửi airdrop bằng Quantum",
+    quantumGuideSummary: "Xem cách gửi 330 BANMAO đến 15 ví trong một giao dịch và kiểm tra chữ ký hậu lượng tử trên OKX Explorer.",
+    quantumGuideOpen: "Đọc hướng dẫn trên X",
     airdropTitle: "Airdrop Token",
     airdropSubtitle: "Gửi {token} đến nhiều ví trên X Layer.",
     airdropManualTab: "Nhập Thủ Công",
