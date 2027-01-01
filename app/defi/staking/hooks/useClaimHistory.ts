@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { formatEther } from 'viem';
 
 export interface ClaimRecord {
@@ -14,7 +14,9 @@ export interface ClaimRecord {
 
 const FETCH_TIMEOUT = 20000; // 20 second timeout
 
-export function useClaimHistory(triggerRefresh?: boolean) {
+export function useClaimHistory(triggerRefresh?: boolean, enabled = true) {
+    const wasOpen = useRef(false);
+    const lastRequest = useRef(0);
     const [claimHistory, setClaimHistory] = useState<ClaimRecord[]>([]);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -65,17 +67,24 @@ export function useClaimHistory(triggerRefresh?: boolean) {
     }, []);
 
     useEffect(() => {
-        fetchClaimHistory();
-    }, [fetchClaimHistory]);
-
-    useEffect(() => {
+        const opening = enabled && !wasOpen.current;
+        wasOpen.current = enabled;
+        if (!enabled) return;
+        if (opening) {
+            if (Date.now() - lastRequest.current > 15000) {
+                lastRequest.current = Date.now();
+                fetchClaimHistory();
+            }
+            return;
+        }
         if (triggerRefresh) {
             const timer = setTimeout(() => {
+                lastRequest.current = Date.now();
                 fetchClaimHistory();
             }, 2000);
             return () => clearTimeout(timer);
         }
-    }, [triggerRefresh, fetchClaimHistory]);
+    }, [triggerRefresh, fetchClaimHistory, enabled]);
 
     return {
         claimHistory,

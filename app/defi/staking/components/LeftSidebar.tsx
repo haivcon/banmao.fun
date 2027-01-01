@@ -1,6 +1,9 @@
 'use client';
 
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
+import Image from "next/image";
+import smile from "../happy-smile.webp";
+import { Crown, Medal } from "lucide-react";
 import { useSound } from '../hooks/useSound';
 import { createPortal } from 'react-dom';
 import { useReadContract, usePublicClient } from 'wagmi';
@@ -44,7 +47,7 @@ function shortenTxHash(hash: string): string {
 const ROW_HEIGHT = 32;
 const VISIBLE_ROWS = 8;
 
-const LEADERBOARD_ITEM_HEIGHT = 36;
+const LEADERBOARD_ITEM_HEIGHT = 44;
 
 export function LeftSidebar({ formatNumber, address, LOCK_OPTIONS_INFO }: LeftSidebarProps) {
     const { t } = useStakingTranslations();
@@ -63,22 +66,7 @@ export function LeftSidebar({ formatNumber, address, LOCK_OPTIONS_INFO }: LeftSi
     // Virtual scroll state for leaderboard
     const [leaderboardScrollTop, setLeaderboardScrollTop] = useState(0);
     const leaderboardScrollRef = useRef<HTMLDivElement>(null);
-    const [leaderboardVisibleItems, setLeaderboardVisibleItems] = useState(15);
-
-    // Responsive visible items
-    useEffect(() => {
-        const handleResize = () => {
-            if (window.innerWidth < 768) {
-                setLeaderboardVisibleItems(25);
-            } else {
-                setLeaderboardVisibleItems(15);
-            }
-        };
-
-        handleResize();
-        window.addEventListener('resize', handleResize);
-        return () => window.removeEventListener('resize', handleResize);
-    }, []);
+    const leaderboardVisibleItems = 7;
 
     const publicClient = usePublicClient();
 
@@ -98,7 +86,7 @@ export function LeftSidebar({ formatNumber, address, LOCK_OPTIONS_INFO }: LeftSi
         abi: STAKING_ABI,
         functionName: 'getTotalStakers',
         chainId: XLAYER_CHAIN_ID,
-        query: { refetchInterval: 15000 }, // Reduced from 5s to 15s
+        query: { staleTime: 15000 },
     });
 
     // Parse and sort stakers data in frontend
@@ -145,6 +133,24 @@ export function LeftSidebar({ formatNumber, address, LOCK_OPTIONS_INFO }: LeftSi
         ...entry,
         rank: idx + 1,
     }));
+
+    const lastOrder = useRef(new Map<string, number>());
+    useEffect(() => {
+        const list = leaderboardScrollRef.current;
+        if (!list) return;
+        const motion = list.closest(".stake-desk")?.getAttribute("data-motion") === "on";
+        const next = new Map(sortedData.map((entry, i) => [entry.address, i]));
+        list.querySelectorAll<HTMLElement>("[data-wallet]").forEach(row => {
+            const key = row.dataset.wallet!;
+            const before = lastOrder.current.get(key);
+            const after = next.get(key);
+            if (motion && before !== undefined && after !== undefined && before !== after) {
+                const distance = Math.max(-3, Math.min(3, before-after)) * LEADERBOARD_ITEM_HEIGHT;
+                row.animate([{translate:"0 "+distance+"px", opacity:.35},{translate:"0 0",opacity:1}], {duration:300,easing:"ease-out"});
+            }
+        });
+        lastOrder.current = next;
+    }, [sortedData]);
 
     // Find user rank
     const userRank = address
@@ -280,10 +286,10 @@ export function LeftSidebar({ formatNumber, address, LOCK_OPTIONS_INFO }: LeftSi
                     {/* Stats */}
                     <div className="stats-row">
                         <span>👥 {totalStakers ? Number(totalStakers) : 0} {t('stakers')}</span>
-                        {userRank > 0 && <span className="highlight">🏆 {t('yourRank')} #{userRank}</span>}
+                        {Number(totalStakers) > 50 && <span>1–50 / {String(totalStakers)}</span>}
                     </div>
 
-                    {/* Rankings - Scrollable with 15 visible items */}
+                    {/* Virtualized rankings */}
                     {isLoadingStakers ? (
                         <div className="loading-state">{t('loading')}</div>
                     ) : rankedData.length === 0 ? (
@@ -324,6 +330,16 @@ export function LeftSidebar({ formatNumber, address, LOCK_OPTIONS_INFO }: LeftSi
                                         return (
                                             <div
                                                 key={entry.address}
+                                                data-wallet={entry.address}
+                                                data-rank={entry.rank}
+                                                data-tier={Number(entry.lockOptionId)}
+                                                tabIndex={0} role="button"
+                                                onKeyDown={e => {
+                                                    if (e.key === "Enter" || e.key === " ") {
+                                                        e.preventDefault();
+                                                        setSelectedStaker(entry);
+                                                    }
+                                                }}
                                                 className={`ranking-row clickable ${isCurrentUser ? 'current-user' : ''} ${entry.rank <= 3 ? 'top-3' : ''}`}
                                                 onClick={() => setSelectedStaker({ ...entry, rank: entry.rank })}
                                                 style={rankedData.length > leaderboardVisibleItems ? {
@@ -335,7 +351,9 @@ export function LeftSidebar({ formatNumber, address, LOCK_OPTIONS_INFO }: LeftSi
                                                     cursor: 'pointer',
                                                 } : { cursor: 'pointer' }}
                                             >
-                                                <span className="rank">{getMedalEmoji(entry.rank)}</span>
+                                                <span className="rank" aria-label={"#"+entry.rank}>{entry.rank === 1 ? <Crown size={17}/> :
+                                                    entry.rank <= 3 ? <Medal size={16}/> : "#"+entry.rank}</span>
+                                                <Image className="rank-face" src={smile} alt="" unoptimized width={26}/>
                                                 <span className="addr" title={entry.address}>
                                                     {shortenAddress(entry.address)}
                                                 </span>
@@ -349,46 +367,52 @@ export function LeftSidebar({ formatNumber, address, LOCK_OPTIONS_INFO }: LeftSi
                         </div>
                     )}
 
-                    {/* Explorer Guide - Enhanced with Copyable Keywords */}
-                    <div style={{
-                        margin: '8px 12px',
-                        padding: '12px 14px',
-                        background: 'linear-gradient(135deg, rgba(96, 165, 250, 0.08), rgba(168, 85, 247, 0.08))',
-                        border: '1px solid rgba(100, 150, 220, 0.2)',
-                        borderRadius: '16px',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: '10px',
-                    }}>
-                        <div style={{ fontSize: '11px', color: 'var(--hub-muted)', lineHeight: 1.4 }}>
-                            🔎 {t('leaderboardExplorerGuide')}
-                        </div>
-
-                        {/* Copyable Keywords */}
+                    {address && userRank > 0 && <button className="my-rank" onClick={() => setSelectedStaker(rankedData[userRank-1])}>
+                        {t("yourRank")} #{userRank} · {shortenAddress(address)}
+                    </button>}
+                    <details className="explorer-help">
+                        <summary>{t('searchOnExplorer')}</summary>
+                        {/* Explorer Guide - Enhanced with Copyable Keywords */}
                         <div style={{
-                            padding: '10px',
-                            background: 'var(--hub-field)',
-                            borderRadius: '12px',
+                            margin: '8px 12px',
+                            padding: '12px 14px',
+                            background: 'linear-gradient(135deg, rgba(96, 165, 250, 0.08), rgba(168, 85, 247, 0.08))',
+                            border: '1px solid rgba(100, 150, 220, 0.2)',
+                            borderRadius: '16px',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '10px',
                         }}>
-                            <div style={{
-                                fontSize: '10px',
-                                color: 'var(--hub-muted)',
-                                marginBottom: '8px',
-                            }}>
-                                💡 {t('leaderboardSearchTip')}
+                            <div style={{ fontSize: '11px', color: 'var(--hub-muted)', lineHeight: 1.4 }}>
+                                🔎 {t('leaderboardExplorerGuide')}
                             </div>
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                                <CopyableKeyword keyword="stake" />
-                                <CopyableKeyword keyword="unstakeById" />
-                            </div>
-                        </div>
 
-                        {/* Explorer Button */}
-                        <ExplorerButton
-                            href={`https://web3.okx.com/explorer/x-layer/evm/address/${STAKING_CONTRACT_ADDRESS}?tab=Transactions`}
-                            label={t('searchOnExplorer')}
-                        />
-                    </div>
+                            {/* Copyable Keywords */}
+                            <div style={{
+                                padding: '10px',
+                                background: 'var(--hub-field)',
+                                borderRadius: '12px',
+                            }}>
+                                <div style={{
+                                    fontSize: '10px',
+                                    color: 'var(--hub-muted)',
+                                    marginBottom: '8px',
+                                }}>
+                                    💡 {t('leaderboardSearchTip')}
+                                </div>
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                                    <CopyableKeyword keyword="stake" />
+                                    <CopyableKeyword keyword="unstakeById" />
+                                </div>
+                            </div>
+
+                            {/* Explorer Button */}
+                            <ExplorerButton
+                                href={`https://web3.okx.com/explorer/x-layer/evm/address/${STAKING_CONTRACT_ADDRESS}?tab=Transactions`}
+                                label={t('searchOnExplorer')}
+                            />
+                        </div>
+                    </details>
                 </div>
             </div>
 

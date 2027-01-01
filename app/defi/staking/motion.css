@@ -1,0 +1,117 @@
+/* Tier accents follow the contract's lock option IDs. */
+.stake-desk [data-tier="0"], .stake-desk[data-tier="0"] { --energy:light-dark(#0872a1,#65cbff); }
+.stake-desk [data-tier="1"], .stake-desk[data-tier="1"] { --energy:light-dark(#7040c0,#be9aff); }
+.stake-desk [data-tier="2"], .stake-desk[data-tier="2"] { --energy:light-dark(#007556,#56ebba); }
+.stake-desk [data-tier="3"], .stake-desk[data-tier="3"] { --energy:light-dark(#9c5900,#ffd069); }
+.defi-app-shell .staking-page.stake-desk {
+  background-image:radial-gradient(ellipse at 12% 25%,color-mix(in srgb,var(--energy) 10%,transparent),transparent 48%),
+    radial-gradient(ellipse at 92% 18%,var(--hub-tint),transparent 48%) !important;
+}
+.stake-desk .pool-live { display:inline-flex; align-items:center; gap:6px; color:var(--hub-ok); font-size:11px; text-transform:uppercase; letter-spacing:.07em; }
+.stake-desk .pool-live::before { content:""; width:7px; height:7px; background:currentColor; border-radius:50%; }
+.stake-desk .pool-metric { position:relative; min-width:0; }
+.stake-desk .pool-metric button { display:flex; gap:4px; align-items:center; border:0; background:none; padding:0; color:inherit; font:inherit; text-transform:inherit; letter-spacing:inherit; cursor:help; }
+.stake-desk .pool-metric button::after { content:"?"; font-size:9px; width:13px; line-height:13px; border:1px solid var(--hub-edge); border-radius:50%; }
+.stake-desk .metric-hint { display:none; position:absolute; z-index:6; top:24px; left:8px; padding:12px; border-radius:12px; background:var(--hub-panel); color:var(--hub-ink); box-shadow:0 6px 24px #0003; border:1px solid var(--hub-edge); font-size:13px; line-height:1.5; text-transform:none; letter-spacing:0; width:min(235px,42vw); }
+.stake-desk .pool-metric:nth-child(even) .metric-hint { left:auto; right:8px; }
+.stake-desk .pool-metric button:is(:hover,:focus) + .metric-hint { display:block; }
+.stake-desk .desk-summary .trend { position:absolute; top:0; right:16px; width:52px; height:16px; margin:0; }
+.stake-desk .mini-mascot { display:none; }
+.stake-desk .mascot-stage,.stake-desk .mini-mascot { color:var(--energy); position:relative; isolation:isolate; }
+.stake-desk .mascot-stage::before {
+  background:radial-gradient(circle,color-mix(in srgb,currentColor 25%,transparent),transparent 73%);
+  border:1px solid color-mix(in srgb,currentColor 42%,transparent);
+  box-shadow:inset 0 0 30px color-mix(in srgb,currentColor 18%,transparent),0 0 0 8px color-mix(in srgb,currentColor 6%,transparent);
+}
+.stake-desk[data-funded=true] .mascot-stage::before { box-shadow:inset 0 0 48px color-mix(in srgb,currentColor 42%,transparent),0 0 26px color-mix(in srgb,currentColor 35%,transparent); }
+.stake-desk .mascot-stage img { height:192px; width:192px; max-width:100%; object-fit:contain; border-radius:0; }
+.stake-desk .orbit { position:absolute; inset:0; margin:auto; width:min(100%,192px); aspect-ratio:1; border:1px solid color-mix(in srgb,currentColor 24%,transparent); border-radius:50%; z-index:-1; }
+.stake-desk .orbit::before,.stake-desk .orbit::after,.stake-desk .sparks {
+  content:""; position:absolute; width:7px; height:7px; background:currentColor; box-shadow:0 0 9px currentColor; border-radius:50%;
+}
+.stake-desk .orbit::before { left:6%; top:22%; }
+.stake-desk .orbit::after { bottom:22%; right:6%; }
+.stake-desk .sparks { left:19%; top:63%; width:3px; height:3px; box-shadow:15px -80px,140px -54px,130px 18px,-10px -38px; }
+.stake-desk[data-reward=true] .sparks { color:#ffc53e; width:5px; height:5px; }
+.stake-desk .coin-flight i { position:fixed; pointer-events:none; z-index:999; top:0; left:0; opacity:0; width:18px; height:18px; border-radius:50%; background:#ffc436; box-shadow:inset 0 0 0 3px #ffe78b,0 2px 0 #cb7e00; }
+.stake-desk .coin-flight i::before { content:"B"; display:block; color:#875400; font:800 11px/18px system-ui; text-align:center; }
+.defi-app-shell[data-section] .stake-desk .desk-form .lock-card.selected { border-color:var(--energy) !important; background:color-mix(in srgb,var(--energy) 13%,var(--hub-panel)) !important; box-shadow:inset 0 0 0 1px var(--energy) !important; }
+.defi-app-shell[data-section] .stake-desk .desk-form .lock-card-multiplier { color:var(--energy) !important; }
+.stake-desk .yield-bars { display:grid; gap:4px; font-size:12px; text-align:left; }
+.stake-desk .yield-bars > * { display:grid; align-items:center; grid-template-columns:20% 1fr 29% 18%; gap:6px; padding:6px; }
+.stake-desk .yield-bars > div { color:var(--hub-muted); font-size:10px; }
+.stake-desk .yield-bars > div span:first-child { grid-column:span 2; }
+.stake-desk .yield-bars button { color:var(--hub-ink); font:inherit; min-height:40px; text-align:left; border:1px solid transparent; border-radius:9px; background:var(--hub-field); cursor:pointer; }
+.stake-desk .yield-bars button[aria-pressed=true] { border-color:var(--energy); }
+.stake-desk .yield-bars span:not(:first-child) { text-align:right; overflow-wrap:anywhere; }
+.stake-desk .yield-bars i { display:block; height:6px; border-radius:8px; background:var(--hub-edge); }
+.stake-desk .yield-bars i i { background:var(--energy); transform-origin:left; }
+.defi-app-shell .stake-desk .leaderboard-panel .ranking-row { display:grid !important; grid-template-columns:24px 26px minmax(0,1fr) auto; grid-template-rows:1fr 1fr; column-gap:7px; row-gap:0; height:44px; margin:0; padding:4px 5px; border-radius:9px; border-bottom:1px solid var(--hub-edge); }
+.stake-desk .ranking-row :is(.rank,.rank-face,.addr) { grid-row:span 2; }
+.stake-desk .ranking-row .rank-face { width:26px; height:26px; border-radius:50%; background:color-mix(in srgb,var(--energy) 22%,transparent); border:1px solid var(--energy); }
+.defi-app-shell .stake-desk .leaderboard-panel .ranking-row .badge { grid-column:4; justify-self:end; background:none; line-height:1; color:var(--hub-muted); }
+.stake-desk .leaderboard-panel .ranking-row .addr { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; min-width:0; }
+.stake-desk .ranking-row .rank svg { vertical-align:middle; }
+.defi-app-shell .stake-desk .desk-community .leaderboard-panel .leaderboard-scroll-container { max-height:308px !important; }
+.defi-app-shell[data-section] .stake-desk .ranking-row[data-rank="1"] .rank { color:light-dark(#a46400,#ffd576) !important; }
+.defi-app-shell[data-section] .stake-desk .ranking-row[data-rank="2"] .rank { color:light-dark(#68768d,#d2e0ff) !important; }
+.defi-app-shell[data-section] .stake-desk .ranking-row[data-rank="3"] .rank { color:light-dark(#99562a,#eba26f) !important; }
+.stake-desk .my-rank,.defi-app-shell[data-section] .stake-desk .leaderboard-panel .ranking-row.current-user { width:100%; background:var(--hub-tint) !important; border:1px solid var(--hub-accent); border-radius:10px; color:var(--hub-accent); padding:10px; cursor:pointer; }
+.stake-desk .my-rank { margin-top:8px; }
+@media(max-width:1080px) {
+  .stake-desk .desk-summary .trend { display:none; }
+}
+@media(max-width:768px) {
+  .stake-desk .mini-mascot { display:grid; place-items:center; width:40px; height:40px; background:color-mix(in srgb,currentColor 18%,transparent); border-radius:50%; }
+  .stake-desk .mini-mascot img { height:42px; width:42px; }
+  .stake-desk .mini-mascot .sparks,.stake-desk .pool-metric button::after { display:none; }
+  .stake-desk .pool-metric button { font-size:10px; letter-spacing:0; gap:2px; }
+  .stake-desk .yield-bars > * { grid-template-columns:22% 1fr 30% 21%; gap:3px; padding:5px; }
+  .stake-desk .yield-bars button { min-height:44px; }
+  .stake-desk .mascot-stage img { filter:none; }
+}
+@media(max-width:365px) {
+  .stake-desk .pool-live { font-size:0; gap:0; }
+  .stake-desk .yield-bars { font-size:11px; }
+}
+@keyframes bm-breathe { to { translate:0 -5px; } }
+@keyframes bm-orbit { to { rotate:360deg; } }
+@keyframes bm-pulse { to { opacity:.42; } }
+@keyframes bm-jump { 45% { translate:0 -16px; rotate:6deg; } }
+@keyframes bm-in { from { opacity:.45; translate:0 5px; } }
+@keyframes bm-flash { from { color:var(--energy); } }
+@keyframes bm-shine { 0%,70% { background-position:140% 0; } 100% { background-position:-35% 0; } }
+@media(prefers-reduced-motion:no-preference) {
+  .stake-desk[data-motion=on] :is(.mascot-stage,.mini-mascot) { transition:color .35s; }
+  .stake-desk[data-motion=on] .pool-metric b span { transition:color .3s; }
+  .stake-desk[data-motion=on] .pool-live::before { animation:bm-pulse 1.7s ease-in-out infinite alternate; }
+  .stake-desk[data-motion=on][data-busy=true] .orbit { animation:bm-orbit 1.8s linear infinite; border-top-color:currentColor; }
+  .stake-desk[data-motion=on][data-effect=stake] :is(.mascot-stage,.mini-mascot) img { animation:bm-jump .58s ease; }
+  .stake-desk[data-motion=on] :is(.desk-form > :not(nav),.desk-community > div:not([hidden]),.desk-columns > *, .reward-calculator) { animation:bm-in .25s ease; }
+  .stake-desk[data-motion=on] :is(.yield-bars i i,.lock-card,button) { transition:transform .3s ease,background-color .2s,border-color .2s; }
+  .stake-desk[data-motion=on] button:active:not(:disabled) { transform:scale(.98); }
+}
+@media(min-width:769px) and (prefers-reduced-motion:no-preference) {
+  .stake-desk[data-motion=on] .mascot-stage img { animation:bm-breathe 3s ease-in-out infinite alternate; }
+  .stake-desk[data-motion=on] .sparks { animation:bm-breathe 2s ease-in-out infinite alternate; }
+  .stake-desk[data-motion=on] .leaderboard-panel .ranking-row[data-rank="1"] { background-image:linear-gradient(110deg,transparent 40%,#ffda7729 50%,transparent 60%) !important; background-size:300% 100% !important; animation:bm-shine 7s ease-in-out infinite; }
+}
+@media(hover:hover) and (pointer:fine) {
+  .stake-desk[data-motion=on] .mascot-stage:hover::before { animation:bm-wave 1s ease-out; }
+  .stake-desk[data-motion=on] .desk-columns > * { position:relative; }
+  .stake-desk[data-motion=on] .desk-columns > *:hover::after { content:""; position:absolute; inset:-1px; border-radius:inherit; pointer-events:none; padding:1px; background:radial-gradient(160px circle at var(--mx,50%) var(--my,50%),var(--energy),transparent); mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0); mask-composite:exclude; }
+}
+
+@keyframes bm-wave { 50% { scale:1.13; opacity:.55; } }
+.stake-desk[data-motion=off] .mascot-stage:hover img { transform:none; }
+
+.stake-desk .estimate-month { font-size:13px; color:var(--hub-ink); margin:10px 0; overflow-wrap:anywhere; }
+@media(min-width:1060px) and (prefers-reduced-motion:no-preference) {
+  .defi-app-shell .stake-desk[data-motion=on]::after {
+    display:block !important; content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
+    background:radial-gradient(circle at 35% 8%,#a0ddff88 1px,transparent 2px),
+      radial-gradient(circle at 76% 16%,#bd99ff70 1px,transparent 2px);
+    background-size:313px 271px, 229px 227px;
+    animation:bm-pulse 5s ease-in-out infinite alternate;
+  }
+}

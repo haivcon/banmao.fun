@@ -1,11 +1,14 @@
 'use client';
 
 import React from 'react';
+import { Count } from './StakingMotion';
 import { ConnectButton } from "../../../components/wallet/WalletConnection";
 import { StakingTranslations } from '../i18n';
 import './panels.css';
 
 interface StakePanelProps {
+    locale?: string;
+    estimatesAvailable?: boolean;
     t: (key: keyof StakingTranslations) => string;
     isTokenApproved: boolean;
     connected?: boolean;
@@ -39,7 +42,7 @@ interface StakePanelProps {
 }
 
 export function StakePanel({
-    t, connected = true, feeBps = 200n, isTokenApproved, isLoading, stakeAmount, setStakeAmount,
+    t, locale, estimatesAvailable = true, connected = true, feeBps = 200n, isTokenApproved, isLoading, stakeAmount, setStakeAmount,
     userBalance, selectedLockOption, setSelectedLockOption, LOCK_OPTIONS_INFO,
     formatNumber, formatInputNumber, unformatInputNumber,
     handleStakePreset, handleMaxStake, handleStake, approve, onClose, onCollapse, style,
@@ -49,7 +52,6 @@ export function StakePanel({
 }: StakePanelProps) {
 
     const selectedOption = LOCK_OPTIONS_INFO.find(o => o.id === selectedLockOption);
-    const multiplier = selectedOption?.multiplier || 1;
     const stakeNum = parseFloat(stakeAmount) || 0;
 
     const minAmount = minStakeAmount ? Number(minStakeAmount) / 1e18 : 0;
@@ -80,9 +82,9 @@ export function StakePanel({
                     {/* Lock Options */}
                     {/* Amount Input */}
                     <div className="amount-section">
-                        <label className="section-title">{t('stakeAmount')}</label>
+                        <label className="section-title" htmlFor="stake-value">{t('stakeAmount')}</label>
                         <div className="input-group">
-                            <input
+                            <input id="stake-value"
                                 type="text" inputMode="decimal" aria-label={t("stakeAmount")}
                                 data-banmao-ai-id="staking.amount"
                                 data-banmao-ai-label="BANMAO stake amount"
@@ -112,21 +114,21 @@ export function StakePanel({
                         <div className="lock-grid">
                             {LOCK_OPTIONS_INFO.map((option) => (
                                 <button type="button" aria-pressed={selectedLockOption === option.id}
-                                    key={option.id}
+                                    key={option.id} data-tier={option.id}
                                     className={`lock-card ${selectedLockOption === option.id ? 'selected' : ''}`}
                                     onClick={(e) => { e.stopPropagation(); setSelectedLockOption(option.id); }}
                                 >
                                     <div className="lock-card-name">
                                         {option.nameKey ? t(option.nameKey as keyof StakingTranslations) : option.name}
                                     </div>
-                                    <div className="lock-card-multiplier">{option.multiplier}x</div>
+                                    <div className="lock-card-multiplier">{selectedLockOption === option.id ? <Count locale={locale} value={option.multiplier} digits={4} suffix="x"/> : option.multiplier + "x"}</div>
                                 </button>
                             ))}
                         </div>
                     </div>
 
                     {/* Reward Calculator Section */}
-                    {stakeNum > 0 && !!rewardRatePerSecond && !!totalShares && (
+                    {estimatesAvailable && stakeNum > 0 && !!rewardRatePerSecond && !!totalShares && (
                         <div className="reward-calculator" style={{
                             background: 'linear-gradient(135deg, rgba(34, 197, 94, 0.1) 0%, rgba(6, 182, 212, 0.1) 100%)',
                             borderRadius: '12px',
@@ -139,112 +141,52 @@ export function StakePanel({
                             </div>
 
                             {(() => {
-                                const userShares = stakeNum * multiplier;
-                                const currentTotalShares = Number(totalShares) / 1e18;
-                                const newTotalShares = currentTotalShares + userShares;
-                                const userPercentage = (userShares / newTotalShares) * 100;
-
-                                const ratePerSecond = Number(rewardRatePerSecond) / 1e18;
-                                const userRewardPerSecond = (userShares / newTotalShares) * ratePerSecond;
-                                const userRewardPerHour = userRewardPerSecond * 3600;
-                                const userRewardPerDay = userRewardPerSecond * 86400;
-                                const userRewardPerMonth = userRewardPerDay * 30;
-
-                                const lockDays = selectedOption?.days || 0;
-                                const totalRewardAfterLock = userRewardPerDay * lockDays;
-
+                                const shares = Number(totalShares) / 1e18;
+                                const rate = Number(rewardRatePerSecond) / 1e18;
                                 const devFee = Number(feeBps) / 100;
-                                const netRewardPerDay = userRewardPerDay * (1 - devFee / 100);
-                                const netTotalReward = totalRewardAfterLock * (1 - devFee / 100);
+                                const rows = LOCK_OPTIONS_INFO.map(option => {
+                                    const added = stakeNum * option.multiplier;
+                                    const fraction = added / (shares + added);
+                                    const daily = rate * fraction * 86400 * (1 - devFee / 100);
+                                    const days = option.days ?? 0;
+                                    return {option, days, fraction, daily, total:daily * days, apr:daily * 36500 / stakeNum};
+                                });
+                                const max = Math.max(...rows.map(row => row.total));
+                                const selected = rows.find(row => row.option.id === selectedLockOption);
+                                if (!selected) return null;
+                                const {daily:netRewardPerDay, total:netTotalReward, days:lockDays} = selected;
+                                const userPercentage = selected.fraction * 100;
+                                const unlock = new Date(Date.now() + lockDays * 86400000);
+                                const display = (n: number) => n.toLocaleString(locale, {maximumFractionDigits: 6});
 
                                 return (
                                     <div style={{ fontSize: '11px', color: 'var(--hub-ink)' }}>
-                                        {/* Summary Row */}
-                                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '10px' }}>
-                                            <div style={{ background: 'var(--hub-field)', padding: '8px', borderRadius: '20px', textAlign: 'center' }}>
-                                                <div style={{ color: 'var(--hub-muted)', fontSize: '10px' }}>Shares</div>
-                                                <div style={{ fontWeight: 600, color: 'var(--hub-ink)' }}>{userShares.toLocaleString()}</div>
-                                            </div>
-                                            <div style={{ background: 'var(--hub-field)', padding: '8px', borderRadius: '20px', textAlign: 'center' }}>
-                                                <div style={{ color: 'var(--hub-muted)', fontSize: '10px' }}>{t('poolPercentNote')}</div>
-                                                <div style={{ fontWeight: 600, color: 'var(--hub-ink)' }}>{userPercentage.toFixed(4)}%</div>
-                                            </div>
+                                        <dl className="estimate-grid">
+                                            <div><dt>APR</dt><dd><Count value={selected.apr} locale={locale} fixed suffix="%"/></dd></div>
+                                            <div><dt>{t('unlock')}</dt><dd>{unlock.toLocaleDateString(locale, {day:'numeric', month:'short', year:'numeric'})}</dd></div>
+                                            <div><dt>BANMAO / {t('perDay')}</dt><dd><Count locale={locale} value={netRewardPerDay} digits={6}/></dd></div>
+                                            <div><dt>{selectedOption?.nameKey ? t(selectedOption.nameKey as keyof StakingTranslations) : selectedOption?.name}</dt><dd><Count locale={locale} value={netTotalReward} digits={6}/> BANMAO</dd></div>
+                                        </dl>
+                                        <p className="estimate-month">{t('monthlyEarnings')} · {display(netRewardPerDay * 30)} BANMAO</p>
+                                        <div className="yield-bars">
+                                            <div><span>{t("selectLockDuration")}</span><span>BANMAO</span><span>APR</span></div>
+                                            {rows.map(({option, total, apr}) =>
+                                                <button key={option.id} type="button" data-tier={option.id}
+                                                    aria-pressed={option.id === selectedLockOption}
+                                                    onClick={() => setSelectedLockOption(option.id)}>
+                                                    <span>{option.nameKey ? t(option.nameKey as keyof StakingTranslations) : option.name}</span>
+                                                    <i aria-hidden="true"><i style={{transform:"scaleX("+(max ? total/max : 0)+")"}}/></i>
+                                                    <span>{total.toLocaleString(locale,{maximumFractionDigits:3})}</span>
+                                                    <span>{apr.toFixed(2)}%</span>
+                                                </button>)}
                                         </div>
-
-                                        {/* Rate Info */}
-                                        <div style={{ background: 'var(--hub-field)', padding: '8px', borderRadius: '12px', marginBottom: '10px' }}>
-                                            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-                                                <span style={{ color: 'var(--hub-muted)' }}>{t('ratePerSecond')}</span>
-                                                <span>{ratePerSecond.toFixed(4)} BANMAO</span>
-                                            </div>
-                                            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                                <span style={{ color: 'var(--hub-muted)' }}>{t('yourRewardPerSecond')}</span>
-                                                <span style={{ color: 'var(--hub-ok)' }}>{userRewardPerSecond.toFixed(6)} BANMAO</span>
-                                            </div>
-                                        </div>
-
-                                        {/* Earnings Breakdown */}
-                                        <div style={{ background: 'rgba(34, 197, 94, 0.1)', padding: '10px', borderRadius: '12px', border: '1px solid rgba(34, 197, 94, 0.2)' }}>
-                                            <div style={{ fontWeight: 600, marginBottom: '8px', color: 'var(--hub-ok)' }}>{t('estimateAfterFee').replace('2%', devFee + '%')}</div>
-                                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
-                                                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                                    <span style={{ color: 'var(--hub-muted)' }}>{t('perHour')}</span>
-                                                    <span>{(userRewardPerHour * (1 - devFee / 100)).toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
-                                                </div>
-                                                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                                    <span style={{ color: 'var(--hub-muted)' }}>• {t('perDay')}:</span>
-                                                    <span style={{ color: 'var(--hub-ink)' }}>{netRewardPerDay.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
-                                                </div>
-                                                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                                    <span style={{ color: 'var(--hub-muted)' }}>{t('perMonth')}</span>
-                                                    <span>{(userRewardPerMonth * (1 - devFee / 100)).toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
-                                                </div>
-                                                {lockDays > 0 && (
-                                                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                                        <span style={{ color: 'var(--hub-muted)' }}>{t('afterDays')} {lockDays}d:</span>
-                                                        <span style={{ color: 'var(--hub-ok)', fontWeight: 600 }}>+{netTotalReward.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
-                                                    </div>
-                                                )}
-                                            </div>
-
-                                            {/* Total Receive Highlight */}
-                                            {lockDays > 0 && (
-                                                <div style={{
-                                                    marginTop: '10px',
-                                                    paddingTop: '10px',
-                                                    borderTop: '1px dashed rgba(34, 197, 94, 0.3)',
-                                                }}>
-                                                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-                                                        <span style={{ color: 'var(--hub-muted)', fontSize: '10px' }}>{t('principalLabel')}</span>
-                                                        <span style={{ fontSize: '10px' }}>{stakeNum.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
-                                                    </div>
-                                                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-                                                        <span style={{ color: 'var(--hub-muted)', fontSize: '10px' }}>{t('estimatedInterest')} ({lockDays}d):</span>
-                                                        <span style={{ color: 'var(--hub-ink)', fontSize: '10px' }}>+{netTotalReward.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
-                                                    </div>
-                                                    <div style={{
-                                                        display: 'flex',
-                                                        justifyContent: 'space-between',
-                                                        alignItems: 'center',
-                                                        background: 'rgba(34, 197, 94, 0.15)',
-                                                        padding: '6px 8px',
-                                                        borderRadius: '8px'
-                                                    }}>
-                                                        <span style={{ color: 'var(--hub-ok)', fontWeight: 600 }}>{t('totalReceive')}</span>
-                                                        <span style={{
-                                                            color: 'var(--hub-ok)',
-                                                            fontWeight: 700,
-                                                            fontSize: '14px',
-                                                            textShadow: '0 0 8px rgba(34, 197, 94, 0.5)'
-                                                        }}>
-                                                            {(stakeNum + netTotalReward).toLocaleString(undefined, { maximumFractionDigits: 2 })} BANMAO
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            )}
-                                        </div>
-
-                                        <div style={{ fontSize: '9px', color: 'var(--hub-ink)', marginTop: '8px', textAlign: 'center' }}>
+                                        <details className="estimate-more">
+                                            <summary>{t('estimateAfterFee').replace('2%', devFee + '%')}</summary>
+                                            <p>{t('perHour')} {display(netRewardPerDay / 24)} BANMAO</p>
+                                            <p>{t('poolPercentNote')} {display(userPercentage)}%</p>
+                                            <p>{t('principalLabel')} {display(stakeNum)} BANMAO</p>
+                                        </details>
+                                        <div style={{ fontSize: '12px', color: 'var(--hub-ink)', marginTop: '8px', textAlign: 'center' }}>
                                             {t('estimateDisclaimer')}
                                         </div>
                                     </div>

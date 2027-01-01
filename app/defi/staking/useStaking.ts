@@ -148,7 +148,7 @@ export function useStaking() {
     });
 
     // ============ Read Global Stats ============
-    const { data: totalStaked, error: totalStakedError } = useReadContract({
+    const { data: totalStaked, dataUpdatedAt: sampleTime, error: totalStakedError } = useReadContract({
         address: STAKING_CONTRACT_ADDRESS,
         abi: STAKING_ABI,
         functionName: 'totalStaked',
@@ -156,7 +156,7 @@ export function useStaking() {
         query: { refetchInterval: 15000 },
     });
 
-    const { data: totalShares } = useReadContract({
+    const { data: totalShares, error: sharesError } = useReadContract({
         address: STAKING_CONTRACT_ADDRESS,
         abi: STAKING_ABI,
         functionName: 'totalShares',
@@ -164,7 +164,7 @@ export function useStaking() {
         query: { refetchInterval: 15000 }, // Reduced from 5s to 15s
     });
 
-    const { data: rewardBucket } = useReadContract({
+    const { data: rewardBucket, dataUpdatedAt: bucketTime, error: bucketError } = useReadContract({
         address: STAKING_CONTRACT_ADDRESS,
         abi: STAKING_ABI,
         functionName: 'rewardBucket',
@@ -172,7 +172,7 @@ export function useStaking() {
         query: { refetchInterval: 15000 }, // Reduced from 5s to 15s
     });
 
-    const { data: rewardRate } = useReadContract({
+    const { data: rewardRate, error: rateError } = useReadContract({
         address: STAKING_CONTRACT_ADDRESS,
         abi: STAKING_ABI,
         functionName: 'rewardRatePerSecond',
@@ -252,7 +252,7 @@ export function useStaking() {
     });
 
     const accRewardPerShare = (accRewardPerShareData as bigint) || BigInt(0);
-    const devFee = (devFeeData as bigint) || BigInt(200); // Default 2%
+    const devFee = (devFeeData as bigint | undefined) ?? BigInt(200); // Default 2%
 
 
     const { data: lockOption0 } = useReadContract({
@@ -337,11 +337,13 @@ export function useStaking() {
     };
 
     // ============ Write Contract Functions ============
-    const { writeContract, data: writeHash, isPending: isWritePending, error: writeError } = useWriteContract();
+    const { writeContract, data: writeHash, variables: submitted, isPending: isWritePending, error: writeError } = useWriteContract();
 
-    const { isLoading: isConfirming, isSuccess: isConfirmed } = useWaitForTransactionReceipt({
+    const { isLoading: isConfirming, data: receipt, error: receiptError } = useWaitForTransactionReceipt({
         hash: writeHash,
     });
+
+    const isConfirmed = !!writeHash && receipt?.transactionHash === writeHash && receipt.status === "success";
 
     // Approve token - uses unlimited approval for better UX
     const MAX_UINT256 = BigInt('0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff');
@@ -555,7 +557,7 @@ export function useStaking() {
         isCorrectChain,
         accRewardPerShare,   // For detailed reward calculation
         devFee,              // DEV fee percentage (basis points)
-        hasRpcError: !!(totalStakedError || healthCheckError), // RPC failure indicator
+        hasRpcError: !!(totalStakedError || healthCheckError || bucketError || sharesError || rateError), // RPC failure indicator
 
         // Actions
         approve,
@@ -574,7 +576,11 @@ export function useStaking() {
         isWritePending,
         isConfirming,
         isConfirmed,
-        writeError,
+        confirmedHash: isConfirmed ? writeHash : undefined,
+        confirmedAction: isConfirmed ? submitted?.functionName : undefined,
+        sampleTime, bucketTime,
+        metricsReady: [isPaused,totalStaked,totalShares,rewardBucket,rewardRate,devFeeData,lockOption0,lockOption1,lockOption2,lockOption3].every(v => v !== undefined),
+        writeError: writeError ?? receiptError,
 
         // Utilities
         needsApproval,
