@@ -35,14 +35,14 @@ export const metadata: Metadata = {
   // Icons - Enhanced for PWA
   icons: {
     icon: [
-      { url: "/pwa/main/icon-192x192.png", sizes: "192x192", type: "image/png" },
-      { url: "/pwa/main/icon-512x512.png", sizes: "512x512", type: "image/png" },
+      { url: "/pwa/main/icon-192x192.png?v=banmao-gold", sizes: "192x192", type: "image/png" },
+      { url: "/pwa/main/icon-512x512.png?v=banmao-gold", sizes: "512x512", type: "image/png" },
     ],
     apple: [
-      { url: "/pwa/main/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+      { url: "/pwa/main/apple-touch-icon.png?v=banmao-gold", sizes: "180x180", type: "image/png" },
     ],
     other: [
-      { rel: "mask-icon", url: "/pwa/main/icon-maskable-512x512.png", color: "#a855f7" },
+      { rel: "mask-icon", url: "/pwa/main/icon-maskable-512x512.png?v=banmao-gold", color: "#a855f7" },
     ],
   },
 
@@ -64,7 +64,7 @@ export const metadata: Metadata = {
     "mobile-web-app-capable": "yes",
     "theme-color": "#a855f7",
     "msapplication-TileColor": "#000000",
-    "msapplication-TileImage": "/pwa/main/icon-144x144.png",
+    "msapplication-TileImage": "/pwa/main/icon-144x144.png?v=banmao-gold",
   },
 };
 

@@ -4318,6 +4318,28 @@ html:has(.box-ops) body {
   overflow-y: auto !important;
 }
 
+/* Only the document scrolls. Let dialogs keep their own bounded overflow. */
+html:has(.defi-app-shell .box-page) body,
+.defi-app-shell:has(.box-page),
+.defi-app-shell .defi-app-shell__content:has(.box-page),
+.defi-app-shell .box-page {
+  overflow-x: clip !important;
+  overflow-y: visible !important;
+  height: auto !important;
+  max-height: none !important;
+}
+.defi-app-shell .box-page {
+  min-height: calc(100dvh - var(--defi-shell-header-height, 68px));
+}
+html:has(.box-page):has(.box-dialog-backdrop, .box-collection-layer.is-open, .box-image-preview-backdrop, dialog[open]) {
+  overflow-y: hidden !important;
+}
+.box-page button.box-back {
+  cursor: pointer;
+  background: transparent;
+  border: none;
+}
+
 html:has(.box-dialog-backdrop) body,
 html:has(.box-collection-layer.is-open) body {
   overflow-y: hidden !important;

@@ -109,7 +109,7 @@ const connectors = [
             description:
               "BANMAO GameFi, DeFi and NFT ecosystem on X Layer",
             url: "https://www.banmao.fun",
-            icons: ["https://www.banmao.fun/pwa/main/icon-512x512.png"],
+            icons: ["https://www.banmao.fun/pwa/main/icon-512x512.png?v=banmao-gold"],
             redirect: {
               universal: "https://www.banmao.fun",
             },

@@ -1,6 +1,9 @@
 "use client";
 
 import Image from "next/image";
+import dynamic from "next/dynamic";
+import quantumStyles from "./quantum/quantum.module.css";
+import {collections as quantumCollections,explorer as quantumExplorer} from "./quantum/deployment";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -503,7 +506,30 @@ function BoxCard({
   );
 }
 
+const QuantumPanel = dynamic(() => import("./quantum/Panel"));
+
 export default function BanmaoBoxPage() {
+  const [quantum, setQuantum] = useState(true);
+  const [quantumBusy, setQuantumBusy] = useState(false);
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("quantum")) {
+      url.searchParams.delete("quantum");
+      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    }
+    const query = url.search;
+    if (new URLSearchParams(query).get("box") === "classic" || getCollectionLifecycleFixture(query)) {
+      setQuantum(false);
+    }
+  }, []);
+  function chooseBox(next: boolean) {
+    if (next === quantum || quantumBusy || isBusy || collectionPending) return;
+    const url = new URL(window.location.href);
+    if (next) url.searchParams.delete("box");
+    else url.searchParams.set("box", "classic");
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    setQuantum(next);
+  }
   const [language, setLanguage] = useState<BoxLanguage>("en");
   const [selectedChainId, setSelectedChainId] =
     useState<BoxChainId>(XLAYER_CHAIN_ID);
@@ -1329,7 +1355,7 @@ export default function BanmaoBoxPage() {
 
   const handleNetworkChange = async (nextChainId: BoxChainId) => {
     if (
-      nextChainId === selectedChainId ||
+      nextChainId === selectedChainId || quantumBusy ||
       isBusy ||
       (nextChainId === XLAYER_TESTNET_CHAIN_ID && !BANMAOBOX_TESTNET_UI_ENABLED)
     ) return;
@@ -1905,25 +1931,28 @@ export default function BanmaoBoxPage() {
       <div className="box-orb box-orb--two" aria-hidden="true" />
 
       <header className="box-header">
-        <Link href="/defi" className="box-back">
-          <ArrowLeft />
-          <span>{copy.back}</span>
-        </Link>
+        {!quantum && <button type="button" className="box-back" disabled={isBusy || collectionPending}
+          aria-label={language === "vi" ? "Về BanmaoBoxQuantum" : "Back to BanmaoBoxQuantum"}
+          onClick={() => chooseBox(true)}>
+          <ArrowLeft aria-hidden="true" />
+          <span>BanmaoBoxQuantum</span>
+        </button>}
         <div className="box-header__brand" aria-label="BanmaoBox">
           <span className="box-header__mark">
             <Gift />
           </span>
-          <strong>BanmaoBox</strong>
-          <span>BMAO-BOX</span>
+          <strong className={quantum ? quantumStyles.brand : undefined}>{quantum ? "BanmaoBoxQuantum" : "BanmaoBox"}</strong>
+          {!quantum && <span>BMAO-BOX</span>}
         </div>
         <div className="box-header__actions">
+          {quantum && <button type="button" className={quantumStyles.classicLink} disabled={quantumBusy || isBusy || collectionPending} onClick={() => chooseBox(false)}>Classic ↗</button>}
           <div className="box-network-switcher" aria-label="BanmaoBox network">
             <Wallet aria-hidden="true" />
             <button
               type="button"
               className={selectedChainId === XLAYER_CHAIN_ID ? "active" : ""}
               onClick={() => void handleNetworkChange(XLAYER_CHAIN_ID)}
-              disabled={isBusy}
+              disabled={isBusy || quantumBusy}
             >
               Mainnet
             </button>
@@ -1932,21 +1961,24 @@ export default function BanmaoBoxPage() {
                 type="button"
                 className={selectedChainId === XLAYER_TESTNET_CHAIN_ID ? "active" : ""}
                 onClick={() => void handleNetworkChange(XLAYER_TESTNET_CHAIN_ID)}
-                disabled={isBusy}
+                disabled={isBusy || quantumBusy}
               >
                 Testnet
               </button>
             ) : null}
           </div>
-          <Link
+          {quantum&&quantumCollections[selectedChainId]?<a
+            href={quantumExplorer+quantumCollections[selectedChainId]}
+            aria-label="BanmaoBoxQuantum Explorer" className="box-explorer-link" target="_blank" rel="noopener noreferrer"
+          ><Search aria-hidden="true"/><span>Explorer ↗</span></a>:<Link
             href="/defi/box/explorer"
             className="box-explorer-link"
             aria-label="Open BanmaoBox Collection Explorer"
           >
             <Search aria-hidden="true" />
-            <span>Explorer</span>
-          </Link>
-          {rendererAdminAccess.isAuthorized ? (
+            <span>{quantum ? "Classic Explorer" : "Explorer"}</span>
+          </Link>}
+          {!quantum && rendererAdminAccess.isAuthorized ? (
             <Link href="/defi/box/admin" className="box-ops-link">
               <ShieldCheck />
               {copy.operations}
@@ -1965,6 +1997,11 @@ export default function BanmaoBoxPage() {
         </div>
       ) : null}
 
+      {!quantum && <nav className={quantumStyles.switcher} aria-label="Box collection">
+        <button type="button" aria-pressed={quantum} disabled={isBusy || collectionPending} onClick={() => chooseBox(true)}>BanmaoBoxQuantum</button>
+        <button type="button" aria-pressed={!quantum} disabled={quantumBusy || isBusy || collectionPending} onClick={() => chooseBox(false)}>BanmaoBox Classic</button>
+      </nav>}
+      {quantum ? <QuantumPanel key={selectedChainId} vi={language === "vi"} chain={selectedChainId} onBusy={setQuantumBusy} /> : <>
       <section className="box-hero">
         <div className="box-hero__copy">
           <span className="box-eyebrow">
@@ -3613,6 +3650,7 @@ export default function BanmaoBoxPage() {
           </section>
         </div>
       ) : null}
+      </>}
     </main>
   );
 }
